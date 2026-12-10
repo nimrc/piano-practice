@@ -1,0 +1,103 @@
+package com.nimrc.piano.practice
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WaitFollowerTest {
+    private fun r(vararg m: Int) = m.map { ScoreNote(it, Hand.RIGHT) }
+    private fun l(vararg m: Int) = m.map { ScoreNote(it, Hand.LEFT) }
+
+    // 4/4, two measures:
+    // m0: RH C4 | E4 | G4+C5 (chord) | rest ;  LH C3 whole (with C4)
+    // m1: RH D4 (tied on into next step) | D4 tie continuation | LH G2 on beat 3 only
+    private val score = Score(
+        steps = listOf(
+            ScoreStep(0, 0, 0.0, r(60) + l(48)),
+            ScoreStep(1, 0, 0.25, r(64)),
+            ScoreStep(2, 0, 0.5, r(67, 72)),
+            ScoreStep(3, 0, 0.75, emptyList()),
+            ScoreStep(4, 1, 1.0, r(62)),
+            ScoreStep(5, 1, 1.25, listOf(ScoreNote(62, Hand.RIGHT, tieContinuation = true))),
+            ScoreStep(6, 1, 1.5, l(43)),
+        ),
+        endTime = 2.0,
+    )
+
+    @Test
+    fun advancesOnlyWhenEveryKeyOfTheStepIsPlayed() {
+        val f = WaitFollower(score, HandSelection.BOTH)
+        assertEquals(0, f.position)
+        assertEquals(FollowEvent.Partial(0, setOf(48)), f.onNoteOn(60))
+        assertEquals(0, f.position)
+        assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.onNoteOn(48))
+        assertEquals(FollowEvent.Advanced(1, 2, wrapped = false), f.onNoteOn(64))
+    }
+
+    @Test
+    fun chordsMayBeRolledInAnyOrder() {
+        val f = WaitFollower(score, HandSelection.RIGHT)
+        f.onNoteOn(60)
+        f.onNoteOn(64)
+        assertEquals(FollowEvent.Partial(2, setOf(67)), f.onNoteOn(72))
+        assertEquals(FollowEvent.Ignored, f.onNoteOn(72))
+        // The empty step 3 is skipped.
+        assertEquals(FollowEvent.Advanced(2, 4, wrapped = false), f.onNoteOn(67))
+    }
+
+    @Test
+    fun wrongKeysAreRecordedAndDoNotAdvance() {
+        val f = WaitFollower(score, HandSelection.RIGHT)
+        assertEquals(FollowEvent.Wrong(0, 62), f.onNoteOn(62))
+        assertEquals(0, f.position)
+        assertEquals(1, f.mistakes.size)
+        f.onNoteOn(60)
+        assertEquals(1, f.position)
+        f.onNoteOn(64)
+        // Step 0 had a mistake, step 1 did not.
+        assertEquals(1, f.correctSteps)
+    }
+
+    @Test
+    fun handSelectionSkipsTheOtherHand() {
+        val f = WaitFollower(score, HandSelection.LEFT)
+        assertEquals(0, f.position)
+        assertEquals(setOf(48), f.remaining)
+        // The right hand's C4 is not wanted now.
+        assertTrue(f.onNoteOn(60) is FollowEvent.Wrong)
+        assertEquals(FollowEvent.Advanced(0, 6, wrapped = false), f.onNoteOn(48))
+        assertEquals(FollowEvent.Finished(6), f.onNoteOn(43))
+        assertTrue(f.finished)
+    }
+
+    @Test
+    fun tieContinuationsAreNotReplayed() {
+        val f = WaitFollower(score, HandSelection.RIGHT)
+        listOf(60, 64, 67, 72).forEach(f::onNoteOn)
+        assertEquals(4, f.position)
+        // Step 5 only continues the tied D4, so the right hand is done after step 4.
+        assertEquals(FollowEvent.Finished(4), f.onNoteOn(62))
+    }
+
+    @Test
+    fun loopWrapsToTheFirstMeasureOfTheRange() {
+        val f = WaitFollower(score, HandSelection.RIGHT, loop = 0..0)
+        listOf(60, 64, 67).forEach(f::onNoteOn)
+        assertEquals(FollowEvent.Advanced(2, 0, wrapped = true), f.onNoteOn(72))
+        assertEquals(0, f.position)
+    }
+
+    @Test
+    fun loopStartingMidScore() {
+        val f = WaitFollower(score, HandSelection.BOTH, loop = 1..1)
+        assertEquals(4, f.position)
+        assertEquals(FollowEvent.Advanced(4, 6, wrapped = false), f.onNoteOn(62))
+        assertEquals(FollowEvent.Advanced(6, 4, wrapped = true), f.onNoteOn(43))
+    }
+
+    @Test
+    fun skipMovesOn() {
+        val f = WaitFollower(score, HandSelection.RIGHT)
+        assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.skip())
+    }
+}
