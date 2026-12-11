@@ -1569,5 +1569,31 @@
     "focus": "3/8 拍，活泼（munter）；十六分音符轻快均匀，中段右手三音和弦要整齐",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-097",
+    "number": 97,
+    "label": "第97条",
+    "file": "beyer/097.musicxml",
+    "key": "C",
+    "time": "3/8",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "右手三度双音跳音要整齐；中段左手（高音谱表）G–F♯–G 和低音 G 交替",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-098",
+    "number": 98,
+    "label": "第98条",
+    "file": "beyer/098.musicxml",
+    "key": "F",
+    "time": "3/8",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "附点八分加十六分的弱起要轻；倒三角（▼）的跳音短促；左手和弦轻弹（跳音）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
