@@ -23,13 +23,19 @@ JDK 17 and the Android SDK (compileSdk 37, minSdk 36: Android 16 or newer). The 
 ## How it fits together
 
 - `midi/` — `MidiController` uses `android.media.midi.MidiManager`: lists devices, opens the first USB (then Bluetooth) device that has an output port, reconnects on hot-plug, and opens the device's input port when it has one so reference tones play on the keyboard itself. `MidiParser` handles running status, real-time bytes and SysEx; note-on with velocity 0 is note-off; CC64 drives `HeldNotes`. `BleMidiScanner` scans for the BLE MIDI service and hands the device to `MidiManager.openBluetoothDevice`.
-- `audio/AudioEngine` — one streaming `AudioTrack`; its writer thread renders every sample, so metronome clicks and synth notes land on exact frames. `AudioTrack.getTimestamp` maps frames to `System.nanoTime`, the clock MIDI events are stamped with, which is how key presses are compared with beats and how tempo-mode following works. The synth is the fallback voice when the keyboard has no MIDI in.
+- `audio/AudioEngine` — one streaming `AudioTrack`; its writer thread renders every sample, so metronome clicks and piano notes land on exact frames. `AudioTrack.getTimestamp` maps frames to `System.nanoTime`, the clock MIDI events are stamped with, which is how key presses are compared with beats and how tempo-mode following works. The piano voice (sampled, see below) is used when the keyboard has no MIDI in; a small additive synth stands in while the samples load or if they cannot.
 - `practice/` — pure Kotlin, unit-tested: `SightReadingSession`, `IntervalQuiz`, `WaitFollower` / `TempoFollower` (score following over repeats and time-signature changes), `Accompaniment` (what the app plays and when), `Scoring` (pass scores, heat map, hardest measure, speed ladder), `Recording` (pass recording, replay, SMF writer), `PracticeStore` (per-piece JSON under `filesDir/practice`), `Rhythm`, `TapTempo`.
 - `course/Beyer` — reads `scores/beyer/index.json` and works out course progress.
-- `audio/Player` — the app's own notes at absolute times: on the keyboard over MIDI when it has MIDI in, else on the synth.
+- `audio/Player` — the app's own notes at absolute times: on the keyboard over MIDI when it has MIDI in, else on the sampled piano.
 - `music/` — spelled notes, staff geometry ported from `staff.js`, intervals spelled by number (C + m3 = E♭), chord names.
 - `ui/` — the look is specified in [`DESIGN.md`](DESIGN.md) (Slate, dark by default). Components come from [COUI](https://github.com/suqi8/coui) (`io.github.suqi8.coui.kmp`), themed from `ui/theme/Tokens.kt`; liquid glass (coui-blur `textureBlur`) is used only on the floating top bar, side rail and sheets (`ui/Glass.kt`), never over the score or keys. `PianoApp` is the shell; each page puts its few playing-time controls in the top bar with `TopBarActions` and the rest in a glass sheet.
 - `ui/GrandStaff` draws single notes, chords and intervals with Compose `Canvas` using the web page's geometry; scores use OpenSheetMusicDisplay 2.3.1 bundled in `app/src/main/assets/osmd/` and loaded offline in a `WebView` (`score.html`, `score.js`). The page only renders, moves the cursor and colours notes; following logic lives in Kotlin.
+
+## Piano sound
+
+`app/src/main/assets/piano/` holds FreePats' [Upright Piano KW](http://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW), a Kawai upright recorded in a living room (CC0): two velocity layers, a recording every two or three semitones, as mono Ogg Vorbis with a `manifest.json` (1.5 MB). `audio/PianoSamples` decodes them once at startup with `MediaCodec` into 16-bit PCM (about 33 MB) and picks the recording for each note; the notes in between are pitch-shifted by resampling. `AudioEngine` crossfades the two layers by velocity, darkens soft notes with a lowpass, lets the dampers fall more slowly in the bass and leaves F6 and above undamped. The converter and the playback follow the mechanical-pianist project's.
+
+To rebuild the files, or use another SoundFont 2 piano: `uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano`. It mixes each note to mono, evens out levels along the keyboard, unrolls the bass sustain loops into decaying tails and cuts each tail where it has died away (at most 10 s, which bounds memory).
 
 ## Bundled scores
 

@@ -4,8 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import com.nimrc.piano.audio.AudioEngine
+import com.nimrc.piano.audio.PianoSamples
 import com.nimrc.piano.audio.Player
 import com.nimrc.piano.course.PassCriteria
 import com.nimrc.piano.course.BeyerEntry
@@ -16,6 +18,7 @@ import com.nimrc.piano.practice.Mix
 import com.nimrc.piano.practice.PracticeStore
 import com.nimrc.piano.score.MusicXml
 import java.io.File
+import kotlin.concurrent.thread
 import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.CC_SUSTAIN
 import com.nimrc.piano.midi.HeldNotes
@@ -149,6 +152,16 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     init {
         current = this
+        thread(name = "piano-samples", isDaemon = true) {
+            val t0 = System.nanoTime()
+            audio.samples = runCatching { PianoSamples.load(app.assets) }
+                .onSuccess { p ->
+                    val seconds = p.layers.sumOf { l -> l.zones.sumOf { it.pcm.size.toDouble() / it.rate } }
+                    Log.i("AppState", "piano samples: %.0f s decoded in %d ms".format(seconds, (System.nanoTime() - t0) / 1_000_000))
+                }
+                .onFailure { Log.w("AppState", "piano samples unavailable, using the synth", it) }
+                .getOrNull()
+        }
     }
 
     /** Feeds raw MIDI bytes through the same path as a keyboard; used by the debug-only broadcast receiver. */

@@ -8,16 +8,23 @@ import android.media.AudioTrack
 import android.os.Process
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.roundToLong
+import kotlin.math.sign
 import kotlin.math.sin
+import kotlin.math.tanh
 
 /**
  * One streaming AudioTrack whose writer thread renders every sample. Metronome clicks
- * and synth notes are placed at exact frame offsets, so timing follows the audio clock
+ * and piano notes are placed at exact frame offsets, so timing follows the audio clock
  * rather than a Handler or coroutine delay. AudioTrack.getTimestamp maps frames to
  * System.nanoTime, which is the clock MIDI events are stamped with.
+ *
+ * Notes play [samples] once they are loaded (the playback follows mechanical-pianist's:
+ * velocity layers crossfaded, brightness from velocity, dampers that let the bass ring a
+ * little longer, undamped top octaves); until then, or if loading fails, a small additive synth.
  */
 class AudioEngine {
     val sampleRate: Int = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC).takeIf { it > 0 } ?: 48_000
@@ -37,6 +44,9 @@ class AudioEngine {
     @Volatile private var bufferFrames = 0
     @Volatile var metronome: MetronomeTiming? = null
         private set
+
+    /** The sampled piano; null while loading, and if it cannot be loaded. */
+    @Volatile var samples: PianoSamples? = null
 
     data class MetronomeTiming(
         val anchorFrame: Long,
@@ -66,7 +76,21 @@ class AudioEngine {
         var release: Long = Long.MAX_VALUE,
         /** Who started it, so [cancel] can silence the app's own playback without touching the student's notes. */
         val tag: Int = 0,
-    )
+        /** Recordings to play; null for the synth and clicks. */
+        val parts: Array<SamplePart>? = null,
+        /** Coefficient of the two one-pole lowpasses that make soft notes darker. */
+        val lowpass: Float = 1f,
+        /** Seconds the sound takes to fall by 1/e once released, after [releaseHold] frames. */
+        var releaseTau: Double = SYNTH_RELEASE,
+        var releaseHold: Long = 0,
+    ) {
+        var lp1 = 0f
+        var lp2 = 0f
+    }
+
+    private class SamplePart(val pcm: ShortArray, val step: Double, val gain: Float) {
+        var pos = 0.0
+    }
 
     fun start() {
         if (running) return
@@ -100,13 +124,41 @@ class AudioEngine {
     /** Silences every note started with [tag], including scheduled ones that have not started. */
     fun cancel(tag: Int) = post { now ->
         voices.removeAll { !it.click && it.tag == tag && it.start > now }
-        voices.forEach { if (!it.click && it.tag == tag) it.release = minOf(it.release, now) }
+        voices.forEach { if (!it.click && it.tag == tag) silence(it, now) }
     }
 
     private fun startVoice(midi: Int, velocity: Int, at: Long, tag: Int) {
         releaseVoice(midi, at, tag)
-        voices += Voice(midi, midiFreq(midi), 0.28f * (velocity / 127f).coerceIn(0.05f, 1f), at, click = false, tag = tag)
+        val s = samples
+        voices += if (s != null) {
+            sampledVoice(s, midi, velocity, at, tag)
+        } else {
+            Voice(midi, midiFreq(midi), 0.28f * (velocity / 127f).coerceIn(0.05f, 1f), at, click = false, tag = tag)
+        }
         if (voices.size > MAX_VOICES) voices.removeAt(0)
+    }
+
+    private fun sampledVoice(s: PianoSamples, midi: Int, velocity: Int, at: Long, tag: Int): Voice {
+        val vel = (velocity / 127f).coerceIn(0f, 1f)
+        val loud = 0.12f + 0.88f * vel.pow(1.6f)
+        val parts = s.pick(midi, vel, sampleRate).map { SamplePart(it.zone.pcm, it.step, it.gain) }.toTypedArray()
+        val cutoff = 1400.0 + 15000.0 * vel.toDouble().pow(1.7)
+        val damped = midi < UNDAMPED_FROM
+        return Voice(
+            midi, 0.0, loud * 0.9f * s.gain * SAMPLE_LEVEL, at, click = false, tag = tag,
+            parts = parts,
+            lowpass = (1 - exp(-2 * PI * cutoff / sampleRate)).toFloat(),
+            // The dampers fall back on the strings: low strings ring on a little longer.
+            releaseTau = if (damped) 0.06 + 0.22 * maxOf(0.0, (72 - midi) / 51.0) else 0.8,
+            releaseHold = if (damped) 0 else msToFrames(1500.0),
+        )
+    }
+
+    /** Stops a note quickly, undamped or not: the app's playback was stopped, not a key let go. */
+    private fun silence(v: Voice, now: Long) {
+        v.release = minOf(v.release, now)
+        v.releaseHold = 0
+        v.releaseTau = minOf(v.releaseTau, SYNTH_RELEASE)
     }
 
     private fun releaseVoice(midi: Int, at: Long, tag: Int) {
@@ -114,7 +166,7 @@ class AudioEngine {
             .forEach { it.release = at }
     }
 
-    fun allNotesOff() = post { now -> voices.forEach { if (!it.click) it.release = minOf(it.release, now) } }
+    fun allNotesOff() = post { now -> voices.forEach { if (!it.click) silence(it, now) } }
 
     /** Plays [midis] for [durationMs]; with [stepMs] > 0 they play one after another. */
     fun play(midis: List<Int>, durationMs: Double, stepMs: Double = 0.0, velocity: Int = 90) {
@@ -270,7 +322,11 @@ class AudioEngine {
                 val frame = blockStart + i
                 if (frame < v.start) continue
                 val t = (frame - v.start) / sr
-                val s = if (v.click) clickSample(v, t) else pianoSample(v, t, frame, sr)
+                val s = when {
+                    v.click -> clickSample(v, t)
+                    v.parts != null -> sampledSample(v, v.parts, frame, sr)
+                    else -> pianoSample(v, t, frame, sr)
+                }
                 if (s.isNaN()) {
                     done = true
                     break
@@ -279,7 +335,14 @@ class AudioEngine {
             }
             if (done) it.remove()
         }
-        for (i in buf.indices) buf[i] = buf[i].coerceIn(-1f, 1f)
+        for (i in buf.indices) buf[i] = softClip(buf[i])
+    }
+
+    // Linear up to the knee, then bends smoothly toward ±1, so a loud chord flattens instead of crackling.
+    private fun softClip(x: Float): Float {
+        val a = abs(x)
+        if (a <= KNEE) return x
+        return sign(x) * (KNEE + (1 - KNEE) * tanh((a - KNEE) / (1 - KNEE)))
     }
 
     // Returns NaN once the voice is silent so it can be dropped.
@@ -292,7 +355,7 @@ class AudioEngine {
     private fun pianoSample(v: Voice, t: Double, frame: Long, sr: Double): Float {
         val attack = (t / 0.004).coerceAtMost(1.0)
         val decay = exp(-t / (1.6 - (v.midi - 21) / 88.0))
-        val rel = if (frame >= v.release) exp(-(frame - v.release) / sr / 0.07) else 1.0
+        val rel = if (frame >= v.release) exp(-(frame - v.release) / sr / v.releaseTau) else 1.0
         val env = attack * decay * rel
         if (env < 1e-4 && t > 0.01) return Float.NaN
         val w = 2 * PI * v.freq * t
@@ -300,9 +363,34 @@ class AudioEngine {
         return (v.gain * env * s / 1.5).toFloat()
     }
 
+    private fun sampledSample(v: Voice, parts: Array<SamplePart>, frame: Long, sr: Double): Float {
+        // frame - release cannot overflow: release is Long.MAX_VALUE until set, and frame >= 0.
+        val since = frame - v.release
+        val rel = if (since >= v.releaseHold) exp(-(since - v.releaseHold) / sr / v.releaseTau) else 1.0
+        if (rel < 1e-4) return Float.NaN
+        var x = 0f
+        var playing = false
+        for (p in parts) {
+            val i = p.pos.toInt()
+            if (i + 1 >= p.pcm.size) continue
+            val a = p.pcm[i].toFloat()
+            x += p.gain * (a + (p.pos - i).toFloat() * (p.pcm[i + 1] - a))
+            p.pos += p.step
+            playing = true
+        }
+        if (!playing) return Float.NaN
+        v.lp1 += v.lowpass * (x - v.lp1)
+        v.lp2 += v.lowpass * (v.lp1 - v.lp2)
+        return (v.gain * rel * v.lp2 / 32768f).toFloat()
+    }
+
     companion object {
         private const val BLOCK = 192
         private const val MAX_VOICES = 48
+        private const val SYNTH_RELEASE = 0.07
+        private const val UNDAMPED_FROM = 89 // F6 and above have no dampers
+        private const val SAMPLE_LEVEL = 0.8f
+        private const val KNEE = 0.7f
 
         fun midiFreq(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
     }
