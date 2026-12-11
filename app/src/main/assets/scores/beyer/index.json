@@ -1062,5 +1062,31 @@
     "focus": "p（piano）弱、f（forte）强的对比",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-058",
+    "number": 58,
+    "label": "第58条 晚歌",
+    "file": "beyer/058.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "渐强、渐弱记号和延长记号；晚歌《月亮升起来了》",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-059",
+    "number": 59,
+    "label": "第59条",
+    "file": "beyer/059.musicxml",
+    "key": "C",
+    "time": "3/8",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "3/8 拍子；重音记号（>）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
