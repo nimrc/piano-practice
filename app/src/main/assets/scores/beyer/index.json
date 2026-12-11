@@ -1621,5 +1621,18 @@
     "focus": "倚音（小音符）短而轻，落在后面的主音上；中段右手在高、低音谱号之间跳；8va 处高八度弹",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-101",
+    "number": 101,
+    "label": "第101条",
+    "file": "beyer/101.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 92,
+    "teacherPart": false,
+    "focus": "右手十六分音符五指位置要均匀流畅；中段右手长音按住，左手十六分音符换到高音谱表",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
