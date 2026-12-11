@@ -48,6 +48,17 @@ adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es hex "'B0 40 7F
 adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es beat 3.98 --es seq "'90 48 64,+600,80 48 00,+400,90 4A 64,+600,80 4A 00'"
 ```
 
+## Release
+
+Push a tag on a `main` commit and CI builds and publishes it. The tag's version must match `versionName` in `app/build.gradle.kts`.
+
+```sh
+git tag v0.4.1-debug.1 && git push origin v0.4.1-debug.1   # pre-release "0.4.1 debug build 1", assembleDebug
+git tag v0.4.1 && git push origin v0.4.1                   # release "0.4.1", assembleRelease, marked latest
+```
+
+The APK is attached as `piano-practice-<tag without v>.apk`, with notes listing the PRs merged since the previous tag. Both build types are signed with the debug key stored in the `DEBUG_KEYSTORE_BASE64` secret, so new builds install over old ones. Pull requests run the unit tests and both builds and upload the APKs as workflow artifacts.
+
 ## Architecture
 
 Kotlin and Jetpack Compose, one module (`app/`), sources under `app/src/main/java/com/nimrc/piano/`.
