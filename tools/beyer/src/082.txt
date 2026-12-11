@@ -1,0 +1,26 @@
+% Nr. 82 (Peters p. 58)
+id: beyer-082
+number: 82
+label: 第82条
+key: E
+time: 3/4
+bpm: 104
+clefs: G F
+pickup: yes
+pages: 58
+focus: E 大调（四个升号），弱起；反复记号在小节中间，中段左手跳音和弦
+
+[S1]
+{T:Allegretto} {w:dolce} e4:8-1 f#4 | g#4:8 a4-4 b4:4 a4:8 g#4 | f#4:2 f#4:8 g#4 | a4:8-1 b4 c#5 d#5 e5-1 f#5 | g#5:2 {mf} e5:8 f#5 |
+g#5:8 a5 b5:4 a5:8 g#5 | f#5:2 f#5:8-2 e5-1 | {w:dim.} d#5:8-4 c#5 b4 a4 g#4 f#4-3 | {short} e4:2 :|
+|: {short} {mf} c#5:8-2 dn5-1 | e5:8-2> f#5-3 e5-2' r:8 c#6-2 dn6-1 | e6:8> f#6 e6' r:8 e5-2 f#5-3 | g#5:8-4 f#5 e5 dn5 c#5-3 b4 | a4:8 b4 c#5:4 c#5:8-2 dn5-1 |
+e5:8> f#5 e5' r:8 c#6-2 dn6-1 | e6:8> f#6 e6' r:8 e6-2 f#6 | g#6:8 f#6 e6 dn6 c#6-3 b5 | {short} a5:4 r :|
+{short} {p} e4:8 f#4 | g#4:8 a4 b4:4 a4:8 g#4 | f#4:2 f#4:8 g#4 | a4:8 b4 c#5 d#5 e5 f#5 | g#5:2 {mf} e5:8 f#5 | g#5:8 a5 b5:4 a5:8 g#5 |
+{f} f#5:2 f#5:8-2 e5-1 | {w:dimin.} d#5:8-4 c#5 b4 a4 g#4 f#4-3 | {p} e4:8 f#4 g#4 a4 b4 c#5 | d#5 c#5 b4 a4 g#4 f#4 | e4 f#4 g#4 a4 b4 c#5 | d#5 c#5 b4 a4 g#4 f#4 | e4 f#4 g#4 a4 b4 g#4 | e4:2 |.
+[S2]
+r:4 | e3:4 g#3 b3 | e3 a3 b3 | e3 a3 b3 | e3 g#3 b3 |
+e3 g#3 b3 | e3 a3 b3 | e3 a3 b3 | <e3 g#3>:4' <e3 g#3>' :|
+|: r:4 | a3:4' <c#4 e4>' <c#4 e4>' | a3' <c#4 e4>' <c#4 e4>' | e3' <dn4 e4>' <d4 e4>' | a3' <c#4 e4>' <c#4 e4>' |
+a3' <c#4 e4>' <c#4 e4>' | a3' <c#4 e4>' <c#4 e4>' | e3' <dn4 e4>' <d4 e4>' | <a3 c#4>:4' <a3 c#4>' :|
+r:4 | e3:4 g#3 b3 | e3 a3 b3 | e3 a3 b3 | e3 g#3 b3 | e3 g#3 b3 |
+<a3-4 c#4-2>:4' <a3 c#4>' r | <b3-4 d#4-2>' <b3 d#4>' r | e3-5 g#3-3 b3-1 | e3 a3 b3 | e3 g#3 b3 | e3 a3 b3 | e3:8 f#3 g#3 a3 b3 g#3 | e3:2 |.

@@ -1374,5 +1374,18 @@
     "focus": "同音换指（3 2 1）弹重复音；中段转 D 大调，带第一、第二结尾",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-082",
+    "number": 82,
+    "label": "第82条",
+    "file": "beyer/082.musicxml",
+    "key": "E",
+    "time": "3/4",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "E 大调（四个升号），弱起；反复记号在小节中间，中段左手跳音和弦",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
