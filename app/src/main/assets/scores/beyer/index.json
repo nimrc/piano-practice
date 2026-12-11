@@ -1699,5 +1699,18 @@
     "focus": "两手轮流弹旋律；中段右手三音和弦要整齐有力（f）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-107",
+    "number": 107,
+    "label": "第107条 圣诞歌",
+    "file": "beyer/107.musicxml",
+    "key": "F",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "两只手都有两个声部：长音按住，另一声部连奏；中段左手移到高音谱表",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
