@@ -1348,5 +1348,18 @@
     "focus": "A 大调（F♯、C♯、G♯），弱起；后半段右手三度双音，延长记号处稍停",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-080",
+    "number": 80,
+    "label": "第80条",
+    "file": "beyer/080.musicxml",
+    "key": "D",
+    "time": "3/4",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "倚音（小音符）要轻快地带到主音上；中段右手在高音和低音谱号之间跳跃",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
