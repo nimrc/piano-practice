@@ -1387,5 +1387,18 @@
     "focus": "E 大调（四个升号），弱起；反复记号在小节中间，中段左手跳音和弦",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-083",
+    "number": 83,
+    "label": "第83条",
+    "file": "beyer/083.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "两手轮流弹音阶，大拇指穿过要平稳；左手进入高音谱表",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
