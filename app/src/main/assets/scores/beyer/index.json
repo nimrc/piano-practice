@@ -1114,5 +1114,18 @@
     "focus": "左手用低音谱表；右手在高音区弹附点节奏；dolce（柔和）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-062",
+    "number": 62,
+    "label": "第62条",
+    "file": "beyer/062.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "跳音（音符上的点）：弹下后立刻离开琴键；右手在三个八度上弹 c–g",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
