@@ -1,0 +1,15 @@
+% Nr. 14, Zweihändige Übungsstücke (Peters p. 24)
+id: beyer-014
+number: 14
+label: 第14条
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+pages: 24
+focus: 两手轮流弹四分音符
+
+[S1]
+c5:4 d5 e5 f5 | g5 f5 e5 d5 | c5:1 | g5 :| c5:4 d5 e5 f5 | g5 f5 e5 d5 | c5 g5 c5 g5 | c5:1 |.
+[S2]
+c4:1 | g4 | c4:4 d4 e4 f4 | g4 f4 e4 d4 :| c4 d4 e4 f4 | g4 f4 e4 d4 | c4 g4 c4 g4 | c4:1 |.

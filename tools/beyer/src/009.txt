@@ -1,0 +1,32 @@
+% Nr. 9, Vierhändig: Prima p. 21 (student), Seconda p. 20 (teacher)
+id: beyer-009
+number: 9
+label: 第9条
+key: C
+time: 3/4
+bpm: 100
+clefs: G G
+tclefs: F F
+pages: 20-21
+focus: 右手旋律加左手同音反复（g¹）
+
+[S1]
+{T:Allegretto} c5:2.-1 | e5:4-3 d5-2 c5-1 | d5:2.-2 | g5:2.-5 | c5:2. | e5:4 d5 c5 | d5:2. | d5:4 e5 d5 |
+c5:2. | e5:4 d5 c5 | d5:2. | g5:2. | c5:2. | e5:4 d5 c5 | d5:2 g5:4 | c5:2. ||
+|: d5:2.-2 | g5:2.-5 | c5:2.-1 | e5:2.-3 | d5:2. | g5:2. | c5:2. | d5:4 e5 d5 |
+c5:2. | e5:4 d5 c5 | d5:2. | g5:2. | c5:2. | e5:4 d5 c5 | d5:2 g5:4 | c5:2. :|
+[S2]
+g4:4-3 g4-3 g4-3 | g4:2.-3 | g4:4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4:2. | g4:4 g4 g4 | g4:2. |
+g4:4 g4 g4 | g4:2. | g4:4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4:2. | g4:4 g4 g4 | g4 g4 g4 ||
+|: g4:4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4:2. |
+g4:4 g4 g4 | g4:2. | g4:4 g4 g4 | g4 g4 g4 | g4 g4 g4 | g4:2. | g4:4 g4 g4 | g4:2. :|
+[T1]
+{T:Allegretto} e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | f3:4 g3 b3 | e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | f3:4 g3 b3 |
+e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | f3:4 g3 b3 | e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | e3:4 g3 c4 ||
+|: f3:4 g3 b3 | f3:4 g3 b3 | e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | f3:4 g3 b3 | e3:4 g3 c4 | f3:4 g3 b3 |
+e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | f3:4 g3 b3 | e3:4 g3 c4 | e3:4 g3 c4 | f3:4 g3 b3 | <e3 g3 c4>:2. :|
+[T2]
+<c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <g1 g2>:2. | <c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <g1 g2>:2. |
+<c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <g1 g2>:2. | <c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <c2 c3>:2. ||
+|: <g1 g2>:2. | <g1 g2>:2. | <c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <g1 g2>:2. | <c2 c3>:2. | <g1 g2>:2. |
+<c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <g1 g2>:2. | <c2 c3>:2. | <c2 c3>:2. | <g1 g2>:2. | <c2 c3>:2. :|

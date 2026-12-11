@@ -1,0 +1,15 @@
+% Nr. 13, Zweihändige Übungsstücke (Peters p. 24)
+id: beyer-013
+number: 13
+label: 第13条
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+pages: 24
+focus: 换左手弹四分音符，右手弹全音符
+
+[S1]
+c5:1-1 | g5-5 | c5 | g5 | c5 | g5 | c5:2 g5 | c5:1 |.
+[S2]
+c4:4-5 d4-4 e4-3 f4-2 | g4-1 f4 e4 d4 | c4 d4 e4 f4 | g4 f4 e4 d4 | c4 d4 e4 f4 | g4 f4 e4 d4 | e4-3 g4-1 e4 g4 | c4:1 |.

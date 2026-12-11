@@ -1,0 +1,36 @@
+% Nr. 2, Dreihändig: Schüler p. 17 (left hand alone, one treble staff, no key signature), Lehrer p. 16 (G major)
+id: beyer-002-v08
+number: 2
+label: 第2条 变奏8
+key: G
+skey: C
+time: 3/4
+bpm: 88
+clefs: G
+hand: left
+fingering: above
+tclefs: F
+pages: 16-17
+focus: 左手同音反复和跳进，后半段反复
+
+[S1]
+g4:4-5 d5-1 d5-1 | b4-3 d5-1 d5-1 | a4-4 d5-1 d5-1 | b4:2-3 d5:4-1 | g4-5 d5 d5 | b4-3 d5 d5 | c5-2 a4-4 d5-1 | g4:2-5 r:4 ||
+|: c5:4-2 d5-1 c5-2 | b4 d5 d5 | a4-4 d5 c5 | b4:2 d5:4-1 | g4-5 d5 d5 | b4-3 d5 d5 | c5-2 a4-4 d5-1 | g4:2-5 r:4 :|
+
+[T1]
+{p} r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 f#3 a3 f#3 d3 && d2:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 f#3 c4 f#3 d3 && d2:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 f#3 a3 f#3 d3 && d2:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 f#3 a3 f#3 d3 && d2:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 g3 b3 g3 d3 && <g1 g2>:2. |
+r:8 d3 f#3 c4 f#3 d3 && d2:2 d2:4 |
+r:8 d3 g3 b3 g3:4 && <g1 g2>:2. |
