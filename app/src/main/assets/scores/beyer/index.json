@@ -893,5 +893,31 @@
     "focus": "八度记号：右手比写的高一个八度；全音符到八分音符的时值练习",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-045",
+    "number": 45,
+    "label": "第45条",
+    "file": "beyer/045.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "八分音符：一拍弹两个音",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-046",
+    "number": 46,
+    "label": "第46条",
+    "file": "beyer/046.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 92,
+    "teacherPart": false,
+    "focus": "反复记号里的第一、第二结尾（1. 2.）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]

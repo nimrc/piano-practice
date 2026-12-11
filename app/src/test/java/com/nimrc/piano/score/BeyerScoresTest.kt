@@ -159,19 +159,33 @@ class BeyerScoresTest {
                 .put("sigs", sigs).put("steps", steps).toString()
         }
 
-        /** Measure indices in playing order: each backward repeat jumps once to the last forward repeat. */
+        /**
+         * Measure indices in playing order: each backward repeat jumps once to the last forward
+         * repeat; on the second pass a first-ending bar is skipped.
+         */
         private fun unrollRepeats(measures: List<Element>): List<Int> {
             val out = mutableListOf<Int>()
             var start = 0
             val done = HashSet<Int>()
+            var secondPass = false
             var i = 0
             while (i < measures.size) {
                 val bars = measures[i].childElements("barline")
+                val ending = bars.firstNotNullOfOrNull { b -> b.child("ending")?.getAttribute("number") }
+                if (secondPass && ending == "1") {
+                    i++
+                    continue
+                }
+                if (ending != null && ending != "1") secondPass = false
                 if (bars.any { it.child("repeat")?.getAttribute("direction") == "forward" }) start = i
                 out += i
-                if (bars.any { it.child("repeat")?.getAttribute("direction") == "backward" } && done.add(i)) {
-                    i = start
-                    continue
+                if (bars.any { it.child("repeat")?.getAttribute("direction") == "backward" }) {
+                    if (done.add(i)) {
+                        secondPass = true
+                        i = start
+                        continue
+                    }
+                    secondPass = false
                 }
                 i++
             }
