@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; background: #fffdf8; }
+  #wrap { position: relative; padding-bottom: 40px; }
+  .tag {
+    position: absolute; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    font: 600 13px sans-serif; border-radius: 6px; padding: 0 4px; background: rgba(255, 255, 255, .9);
+  }
+  .tag.wrong { color: #d64545; border: 1px solid #d64545; }
+  .tag.missed { color: #b0721a; border: 1px solid #b0721a; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="osmd"></div></div>
+<script src="osmd/opensheetmusicdisplay.min.js"></script>
+<script src="score.js"></script>
+</body>
+</html>

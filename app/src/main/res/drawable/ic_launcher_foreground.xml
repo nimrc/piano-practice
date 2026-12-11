@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three white keys with two black keys, inside the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M33,34h13v40h-13z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M47.5,34h13v40h-13z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M62,34h13v40h-13z" />
+    <path android:fillColor="#1F232A" android:pathData="M41.5,34h8v24h-8z" />
+    <path android:fillColor="#1F232A" android:pathData="M56,34h8v24h-8z" />
+</vector>
