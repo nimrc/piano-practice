@@ -2128,5 +2128,70 @@
     "focus": "左手分解三度（5 3 4 2 3 1），两个八度上行再下行",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "scale-29",
+    "number": null,
+    "label": "手指练习 21（双手）",
+    "file": "beyer/scale-29.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手同向三个音一组（三连音），左手低一个八度",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-30",
+    "number": null,
+    "label": "手指练习 22（双手）",
+    "file": "beyer/scale-30.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手三度反复，始终连奏（sempre legato）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-31",
+    "number": null,
+    "label": "手指练习 23（双手）",
+    "file": "beyer/scale-31.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手分解三度上行再下行；延长记号处稍停",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-32",
+    "number": null,
+    "label": "手指练习 24（双手）",
+    "file": "beyer/scale-32.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手四指连奏上行，再从高处下行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-33",
+    "number": null,
+    "label": "手指练习 25（双手）",
+    "file": "beyer/scale-33.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手 1 2 3 4 后接 3 4，六个音一组（三连音），上行再下行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
