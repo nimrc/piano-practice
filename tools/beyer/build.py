@@ -35,7 +35,8 @@ rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
-`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`, `{ending:1}` one-bar volta and
+`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}` (at the start of a staff's measure, or
+before any event for a mid-measure change), `{ending:1}` one-bar volta and
 `{short}` an intentionally incomplete bar (both in S1).
 """
 import json
@@ -413,6 +414,8 @@ class Builder:
             for si in range(nst):
                 toks = staves[f"{prefix}{si+1}"][mi][0]
                 for t in toks:
+                    if not t.startswith("{"):
+                        break  # a later {clef:} is a mid-measure change, emitted with its note
                     if t.startswith("{clef:"):
                         c = t[6:-1]
                         if mi > 0 or c != cur_clefs[si]:
@@ -426,8 +429,11 @@ class Builder:
                 out.append(f'      <direction placement="above"><direction-type><words font-weight="bold" font-size="12">{escape(info["drill"])}.</words></direction-type><staff>1</staff></direction>')
             first = True
             for si in range(nst):
-                toks = [t for t in staves[f"{prefix}{si+1}"][mi][0]
-                        if not re.match(r"^\{(time|key|clef|n|ending):", t) and t != "{short}"]
+                raw = staves[f"{prefix}{si+1}"][mi][0]
+                lead = next((k for k, t in enumerate(raw) if not t.startswith("{")), len(raw))
+                toks = [t for k, t in enumerate(raw)
+                        if not re.match(r"^\{(time|key|n|ending):", t) and t != "{short}"
+                        and not (k < lead and t.startswith("{clef:"))]
                 voices = [[]]
                 for t in toks:
                     if t == "&&":
@@ -515,7 +521,11 @@ class Builder:
         total = Fraction(0)
         for n, nb in zip(notes, beams):
             for d in n.directions:
-                out.append(self.direction(d, staff))
+                if d.startswith("clef:"):
+                    sign, line = CLEFS[d[5:]]
+                    out.append(f'      <attributes><clef number="{staff}"><sign>{sign}</sign><line>{line}</line></clef></attributes>')
+                else:
+                    out.append(self.direction(d, staff))
             if getattr(n, "zero", False):
                 continue
             length = mlen if n.measure_rest else n.length()

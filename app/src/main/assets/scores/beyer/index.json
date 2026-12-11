@@ -1439,5 +1439,18 @@
     "focus": "四手联弹：两手同音相隔八度，练习全音符到十六分音符的时值；结尾跳音（staccato）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-087",
+    "number": 87,
+    "label": "第87条",
+    "file": "beyer/087.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 92,
+    "teacherPart": true,
+    "focus": "四手联弹：十六分音符要流畅均匀（练习手指灵活）；两手同音相隔八度",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
