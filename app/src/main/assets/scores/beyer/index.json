@@ -1727,6 +1727,19 @@
     "license": "Public Domain"
   },
   {
+    "id": "beyer-109",
+    "number": 109,
+    "label": "第109条",
+    "file": "beyer/109.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 92,
+    "teacherPart": false,
+    "focus": "半音阶八分音符，两手同向；f 与 p 交替；中段左手两个声部（上声部 G–F♯ 颤动，下声部长音）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
     "id": "scale-01",
     "number": null,
     "label": "半音阶 I（右手）",
