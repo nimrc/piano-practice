@@ -1,0 +1,13 @@
+% Chromatische Tonleiter IV (Peters p. 74-75)
+id: scale-04
+label: 半音阶 IV（左手）
+key: C
+time: 3/4
+bpm: 88
+clefs: F
+hand: left
+pages: 74
+focus: 左手半音阶，从 g 上行到 g¹ 再下行；最常用的指法
+
+[S1]
+g3:8-4 g#3-3 a3-1 a#3-3 b3-2 c4-1 | c#4:8-3 d4-1 d#4-3 e4-2 f4-1 f#4-3 | g4:8-1 gb4-3 f4-1 e4-2 eb4-3 d4-1 | db4:8-3 c4-1 b3-2 bb3-3 a3-1 ab3-3 :| g3:2.-4 |.

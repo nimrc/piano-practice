@@ -1,0 +1,13 @@
+% Chromatische Tonleiter V (Peters p. 74-75)
+id: scale-05
+label: 半音阶 V（右手）
+key: C
+time: 3/4
+bpm: 60
+clefs: G
+hand: right
+pages: 74
+focus: 右手两个八度的半音阶，十六分音符；白键用大拇指
+
+[S1]
+c4:16-1 c#4 d4-1 d#4 e4-1 f4 f#4 g4-1 g#4 a4-1 a#4 b4 | c5:16-1 c#5 d5-1 d#5 e5-1 f5 f#5 g5-1 g#5 a5-1 a#5 b5 | c6:16-1 b5 bb5 a5-1 ab5 g5-1 gb5 f5 e5-1 eb5 d5-1 db5 | c5:16-1 b4 bb4 a4-1 ab4 g4-1 gb4 f4 e4-1 eb4 d4-1 db4 :| c4:2.-1 |.

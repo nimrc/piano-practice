@@ -639,8 +639,11 @@ class Builder:
 
 
 def sort_key(entry_id):
+    """preparatory drills, then the numbered pieces, then the scale appendix"""
     if entry_id.startswith("prep-"):
         return (0, entry_id)
+    if entry_id.startswith("scale-"):
+        return (2, entry_id)
     return (1, entry_id)
 
 

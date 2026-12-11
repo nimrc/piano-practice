@@ -1,0 +1,13 @@
+% Chromatische Tonleiter VI (Peters p. 74-75)
+id: scale-06
+label: 半音阶 VI（左手）
+key: C
+time: 3/4
+bpm: 60
+clefs: F
+hand: left
+pages: 74
+focus: 左手两个八度的半音阶，十六分音符；中间换到高音谱表
+
+[S1]
+c3:16-1 c#3 d3-1 d#3 e3-1 f3 f#3 g3-1 g#3 a3-1 a#3 b3 | {clef:G} c4:16-1 c#4 d4-1 d#4 e4-1 f4 f#4 g4-1 g#4 a4-1 a#4 b4 | c5:16-1 b4 bb4 a4-1 ab4 g4-1 gb4 f4 e4-1 eb4 d4-1 db4 | {clef:F} c4:16-1 b3 bb3 a3-1 ab3 g3-1 gb3 f3 e3-1 eb3 d3-1 db3 :| c3:2. |.
