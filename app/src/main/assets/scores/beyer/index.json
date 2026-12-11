@@ -1504,5 +1504,31 @@
     "focus": "A 小调，十六分音符要均匀连贯；左手上声部轻、下声部二分音符按住；结尾 G♯ 导音",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-092",
+    "number": 92,
+    "label": "第92条 民歌",
+    "file": "beyer/092.musicxml",
+    "key": "a",
+    "time": "3/4",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "A 小调民歌；右手有两个声部时上声部唱出旋律，下声部按住；G♯ 导音",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-093",
+    "number": 93,
+    "label": "第93条 俄罗斯民歌",
+    "file": "beyer/093.musicxml",
+    "key": "a",
+    "time": "4/4",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "附点四分音符要拍满；中段右手六度双音；左手两个声部，全音符按住",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]

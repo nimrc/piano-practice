@@ -1,0 +1,20 @@
+% Nr. 92, Volkslied "Schwesterlein, Schwesterlein" (Peters p. 65)
+id: beyer-092
+number: 92
+label: 第92条 民歌
+key: a
+time: 3/4
+bpm: 72
+clefs: G F
+pickup: yes
+pages: 65
+focus: A 小调民歌；右手有两个声部时上声部唱出旋律，下声部按住；G♯ 导音
+
+[S1]
+{T:Andante} {p} e4:8-1 a4-3 | c5:2-5 e4:8 a4 | c5:2 e4:8 a4 | c5:8-5 b4 a4:4-3 g#4-2 && f4:4-1 e4:2-1 | a4:2 r:4 | {mf} g4:4-1 c5-3 e5-5 | e5:8 d5 c5 b4 c5:4 | g4:4 c5 e5 |
+e5:8-4 d5 c5 b4 c5:4 | {p} c5:8-3 c5-2 a4:2-1 | g#4:8-3 g#4-2 b4:2-4 | c5:8-5 b4 a4:4 g#4:8 g#4 && f4:4 e4:2 | a4:2 r:4 | {p} e4:8-1 a4-2 c5:2-4 | e4:8 a4 c5:2 | e4:8 a4 c5 d5 c5 b4 |
+c5:8-4 b4-3 a4-1 g#4-2 a4:4-1 | r:8 c5-3 e5-5 d5 c5 b4 | c5:8-5 b4 a4 g4-2 e4-1 g4 | r:8 c5-3 e5 d5 c5 b4 | c5:8-3 b4-1 a4-2 g#4-1 a4-3 c5 | e5:4.-5 c5:8 e5:4 | e5:4. b4:8 e5:4 | e4:8-1 a4-2 c5-4 d5 b4:4 | c5:8 b4 a4:4 |.
+[S2]
+r:4 | a2:4 <e3-5 a3-2 c4-1> r | a2 <e3 a3 c4> r | a3:8-2 b3 c4:4-1 b3 && d3:4-5 e3:2-5 | <a3-3 c4-1>:4 a2-5 r | c3-5 <c4 e4> <c4 e4> | b2-5 <d4-3 f4-1> <c4-4 e4-2> | c3 <c4 e4> <c4 e4> |
+b2 <g#3-4 d4-1> <a3-3 c4-1> | a2 <c4-3 e4-1>:8 <c4 e4> <a3-4 c4-2>:4 | e3 <b3-3 d4-1>:8 <b3 d4> <g#3-4 b3-2>:4 | a3:8-2 b3 c4:4-1 b3 && d3:4-5 e3:2-5 | <a3 c4>:4 a2 e3:8-5 a3-2 | {wb:marcato} c4:2-1 e3:8 a3 | c4:2 e3:8 a3 | c4:8 b3 a3:4 g#3 |
+a3:2 r:4 | {mf} g3:4-5 c4-2 e4-1 | e4:8 d4 c4 b3 c4:4 | g3:4 c4 e4 | e4:8 d4 c4 b3 c4:4 | {p} c4:8-1 c4 a3:2 | g#3:8 g#3 b3:2-2 | c4:8 b3 a3:4 g#3:8-4 g#3-2 | a3:4 a2 |.
