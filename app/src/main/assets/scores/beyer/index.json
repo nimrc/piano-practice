@@ -1192,5 +1192,44 @@
     "focus": "右手六度双音（两个音同时弹），手腕放松；倒三角（▼）表示很短的跳音",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-068",
+    "number": 68,
+    "label": "第68条",
+    "file": "beyer/068.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "右手三度双音，两个音要同时按下，严格连奏",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-069",
+    "number": 69,
+    "label": "第69条",
+    "file": "beyer/069.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手三度双音，两个音同时按下，严格连奏；右手弹分解和弦",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-070",
+    "number": 70,
+    "label": "第70条",
+    "file": "beyer/070.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "G 大调，右手三度双音四分音符要整齐；左手 F♯ 记得弹黑键",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]

@@ -1,0 +1,16 @@
+% Nr. 70 (Peters p. 50)
+id: beyer-070
+number: 70
+label: 第70条
+key: G
+time: 4/4
+bpm: 88
+clefs: G F
+pages: 50
+focus: G 大调，右手三度双音四分音符要整齐；左手 F♯ 记得弹黑键
+
+[S1]
+{T:Moderato} {mf} <g4-1 b4-3>:4 <a4-2 c5-4> <b4-3 d5-5> <a4 c5> | <g4 b4>:1 | <a4-2 c5-4>:4 <g4 b4> <a4 c5> <b4 d5> | <a4 c5>:1 |
+<g4 b4>:4 <a4 c5> <b4 d5> <a4 c5> | <g4 b4>:1 | <a4 c5>:2 <b4 d5>:4 <a4 c5> | <g4 b4>:1 |.
+[S2]
+R | r:4 g3-5 b3-3 g3 | d4:1-1 | r:4 d3-4 e3 f#3 | g3:1 | r:4 g3-5 b3-3 g3 | d4:4-1' d3:2-5 f#3:4-2 | g3:1-1 |.
