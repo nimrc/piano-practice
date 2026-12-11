@@ -1,0 +1,20 @@
+{
+  "name": "piano-practice-hands",
+  "private": true,
+  "type": "module",
+  "description": "Overhead robot-hands animation for the demo, built into app/src/main/assets/hands",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tonejs/midi": "2.0.28",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.5"
+  }
+}

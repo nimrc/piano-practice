@@ -92,6 +92,7 @@ import com.nimrc.piano.practice.playNotes
 import com.nimrc.piano.practice.waitAccompaniment
 import com.nimrc.piano.score.LoadedScore
 import com.nimrc.piano.score.MusicXml
+import com.nimrc.piano.score.HandsWeb
 import com.nimrc.piano.score.ScoreWeb
 import org.json.JSONArray
 import kotlin.math.abs
@@ -156,6 +157,9 @@ fun ScoreScreen(state: AppState) {
             web.destroy()
         }
     }
+    // The robot hands, created only while they are wanted: the page and its planning cost memory and a few seconds of CPU.
+    val robot = remember(settings.showHands) { if (settings.showHands) HandsWeb(context) else null }
+    DisposableEffect(robot) { onDispose { robot?.destroy() } }
     LaunchedEffect(t) {
         web.setTheme(
             paper = t.paper.hex(), ink = t.music.hex(), cursor = t.accent.hex(), cursorAlpha = if (t.dark) 0.4 else 0.28,
@@ -198,6 +202,11 @@ fun ScoreScreen(state: AppState) {
     val targetBpm = (targetQuarter * beatUnit / 4).roundToInt()
     val bpm = (targetBpm * percent / 100.0).roundToInt().coerceIn(20, 300)
     val msPerWhole = 60_000.0 / bpm * beatUnit
+    // Planned at the target tempo; slower demos play the same motion slower.
+    LaunchedEffect(robot, loaded, targetBpm, beatUnit) {
+        val l = loaded ?: return@LaunchedEffect
+        robot?.load(l.score, 60.0 / targetBpm * beatUnit)
+    }
 
     // ---- Practice options ----
 
@@ -426,20 +435,26 @@ fun ScoreScreen(state: AppState) {
         web.clearMarks()
         status = "示范中（$bpm / 分钟）"
         var cursor = -1
-        while (true) {
-            withFrameNanos { }
-            val elapsed = (System.nanoTime() - t0) / 1e6 / msPerWhole
-            for (n in queue.due(elapsed + LOOKAHEAD_MS / msPerWhole)) {
-                val vel = mix.velocity(n.channel) ?: continue
-                state.player.note(n.midi, vel, nanosOf(n.time), nanosOf(n.time + n.duration * GATE))
+        robot?.play(span.start, msPerWhole, t0)
+        // However the demo ends (finished or stopped), the hands go back to its start.
+        try {
+            while (true) {
+                withFrameNanos { }
+                val elapsed = (System.nanoTime() - t0) / 1e6 / msPerWhole
+                for (n in queue.due(elapsed + LOOKAHEAD_MS / msPerWhole)) {
+                    val vel = mix.velocity(n.channel) ?: continue
+                    state.player.note(n.midi, vel, nanosOf(n.time), nanosOf(n.time + n.duration * GATE))
+                }
+                val i = steps.indexOfLast { it.time - span.start <= elapsed }
+                if (i >= 0 && steps[i].index != cursor) {
+                    cursor = steps[i].index
+                    web.gotoStep(cursor)
+                }
+                playing = all.filter { it.channel != Channel.TEACHER && elapsed >= it.time && elapsed < it.time + it.duration * GATE }.mapTo(HashSet()) { it.midi }
+                if (elapsed * msPerWhole > length * msPerWhole + 400) break
             }
-            val i = steps.indexOfLast { it.time - span.start <= elapsed }
-            if (i >= 0 && steps[i].index != cursor) {
-                cursor = steps[i].index
-                web.gotoStep(cursor)
-            }
-            playing = all.filter { it.channel != Channel.TEACHER && elapsed >= it.time && elapsed < it.time + it.duration * GATE }.mapTo(HashSet()) { it.midi }
-            if (elapsed * msPerWhole > length * msPerWhole + 400) break
+        } finally {
+            robot?.seek(span.start)
         }
         playing = emptySet()
         status = "示范结束"
@@ -656,10 +671,16 @@ fun ScoreScreen(state: AppState) {
             }
         }
         // The score stays sharp: no glass over it, ever.
-        AndroidView(
-            { web.view },
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 4.dp).clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
-        )
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            AndroidView(
+                { web.view },
+                Modifier.fillMaxSize().padding(horizontal = 4.dp).clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
+            )
+            // Shown during the demo, where it was last put; otherwise the page stays loaded but unseen.
+            robot?.let { r ->
+                RobotHandsWindow(r, activity == Activity.DEMO, compact, settings.handsPlace) { p -> state.updateSettings { it.copy(handsPlace = p) } }
+            }
+        }
         val marks = buildMap<Int, Color> {
             if (keyHint) expected.forEach { put(it, t.accent.copy(alpha = 0.55f)) }
             playing.forEach { put(it, t.correct.copy(alpha = 0.6f)) }
@@ -742,6 +763,10 @@ fun ScoreScreen(state: AppState) {
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item { SwitchPreference(keyHint, { keyHint = it }, "琴键提示", summary = "在屏幕键盘上标出下一个音") }
+                item {
+                    SwitchPreference(settings.showHands, { v -> state.updateSettings { it.copy(showHands = v) } }, "示范时显示机器手",
+                        summary = "俯视的双手动画，琴键上方标出手指（1 是拇指；有谱面指法时照谱）")
+                }
                 if (hasTeacher) {
                     item {
                         SwitchPreference(settings.showTeacher, { v ->

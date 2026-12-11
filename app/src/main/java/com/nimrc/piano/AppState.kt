@@ -47,6 +47,12 @@ sealed interface InputEvent {
 /** Dark is the main look (Slate); light is the cool stone variant. */
 enum class Appearance(val zh: String) { SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色") }
 
+/**
+ * Where the demo's robot-hands window sits over the score: [x] and [y] across the free space
+ * (0 = left / top, 1 = right / bottom); [dock] -1 or 1 when it is tucked into the left or right edge.
+ */
+data class HandsPlace(val x: Float = 1f, val y: Float = 1f, val dock: Int = 0)
+
 data class Settings(
     val naming: NoteNaming = NoteNaming.LETTER,
     val appearance: Appearance = Appearance.DARK,
@@ -63,6 +69,9 @@ data class Settings(
     val teacherVolume: Int = 70,
     val teacherMuted: Boolean = false,
     val showTeacher: Boolean = true,
+    /** The robot hands in a corner of 跟弹 during the demo. */
+    val showHands: Boolean = true,
+    val handsPlace: HandsPlace = HandsPlace(),
     val pass: PassCriteria = PassCriteria(),
 ) {
     val mix: Mix
@@ -267,6 +276,10 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putInt("teacherVolume", s.teacherVolume)
             .putBoolean("teacherMuted", s.teacherMuted)
             .putBoolean("showTeacher", s.showTeacher)
+            .putBoolean("showHands", s.showHands)
+            .putFloat("handsX", s.handsPlace.x)
+            .putFloat("handsY", s.handsPlace.y)
+            .putInt("handsDock", s.handsPlace.dock)
             .putBoolean("passBothHands", s.pass.requireBothHands)
             .putInt("passPercent", s.pass.percent)
             .putInt("passScore", s.pass.score)
@@ -292,6 +305,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
             teacherVolume = prefs.getInt("teacherVolume", d.teacherVolume),
             teacherMuted = prefs.getBoolean("teacherMuted", d.teacherMuted),
             showTeacher = prefs.getBoolean("showTeacher", d.showTeacher),
+            showHands = prefs.getBoolean("showHands", d.showHands),
+            handsPlace = HandsPlace(
+                prefs.getFloat("handsX", d.handsPlace.x),
+                prefs.getFloat("handsY", d.handsPlace.y),
+                prefs.getInt("handsDock", d.handsPlace.dock),
+            ),
             pass = PassCriteria(
                 requireBothHands = prefs.getBoolean("passBothHands", d.pass.requireBothHands),
                 percent = prefs.getInt("passPercent", d.pass.percent),

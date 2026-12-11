@@ -123,6 +123,7 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
                             },
                             tieContinuation = n.optBoolean("tie"),
                             duration = n.optDouble("dur", 0.25),
+                            finger = n.optInt("fing"),
                         )
                     },
                 )

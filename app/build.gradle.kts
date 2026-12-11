@@ -55,6 +55,7 @@ dependencies {
     implementation(libs.coui.blur)
     implementation(libs.coui.icons)
     implementation(libs.coui.preference)
+    implementation(libs.androidx.webkit)
     testImplementation(libs.junit)
     // Android's org.json is a stub in JVM unit tests.
     testImplementation(libs.org.json)
