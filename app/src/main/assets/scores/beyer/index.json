@@ -1361,5 +1361,18 @@
     "focus": "倚音（小音符）要轻快地带到主音上；中段右手在高音和低音谱号之间跳跃",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-081",
+    "number": 81,
+    "label": "第81条",
+    "file": "beyer/081.musicxml",
+    "key": "A",
+    "time": "3/4",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "同音换指（3 2 1）弹重复音；中段转 D 大调，带第一、第二结尾",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
