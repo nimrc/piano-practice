@@ -1714,6 +1714,19 @@
     "license": "Public Domain"
   },
   {
+    "id": "beyer-108",
+    "number": 108,
+    "label": "第108条",
+    "file": "beyer/108.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 92,
+    "teacherPart": false,
+    "focus": "半音阶片段（升号上行、降号下行），f 与 p 的回声对比",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
     "id": "scale-01",
     "number": null,
     "label": "半音阶 I（右手）",
