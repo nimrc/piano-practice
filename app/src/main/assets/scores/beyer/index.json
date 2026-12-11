@@ -1647,5 +1647,18 @@
     "focus": "复附点四分音符的节奏；同一个键上换指不重弹（1 换 3）；结尾十六分音符跳音渐强",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-103",
+    "number": 103,
+    "label": "第103条 民歌",
+    "file": "beyer/103.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手八分音符连奏伴奏，右手唱出民歌旋律；弱起，反复记号在小节中间",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
