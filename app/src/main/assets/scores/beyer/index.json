@@ -1634,5 +1634,18 @@
     "focus": "右手十六分音符五指位置要均匀流畅；中段右手长音按住，左手十六分音符换到高音谱表",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-102",
+    "number": 102,
+    "label": "第102条",
+    "file": "beyer/102.musicxml",
+    "key": "F",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "复附点四分音符的节奏；同一个键上换指不重弹（1 换 3）；结尾十六分音符跳音渐强",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
