@@ -1231,5 +1231,44 @@
     "focus": "G 大调，右手三度双音四分音符要整齐；左手 F♯ 记得弹黑键",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-071",
+    "number": 71,
+    "label": "第71条",
+    "file": "beyer/071.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手三度双音要整齐连奏，右手弹旋律；倒三角（▼）表示短而有力的跳音",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-072",
+    "number": 72,
+    "label": "第72条",
+    "file": "beyer/072.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "右手八分音符轻而均匀（dolce）；注意升降号等临时记号，只在本小节内有效",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-073",
+    "number": 73,
+    "label": "第73条 民歌",
+    "file": "beyer/073.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "民歌旋律要唱出来，左手和弦轻弹；后半段左手旋律要突出（marcato）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
