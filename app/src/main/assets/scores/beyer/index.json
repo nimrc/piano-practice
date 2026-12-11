@@ -919,5 +919,44 @@
     "focus": "反复记号里的第一、第二结尾（1. 2.）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-047",
+    "number": 47,
+    "label": "第47条 儿歌",
+    "file": "beyer/047.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手弹八分音符伴奏；儿歌《冬天再见》",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-048",
+    "number": 48,
+    "label": "第48条",
+    "file": "beyer/048.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "附点四分音符：先用延音线写出，再用附点",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-049",
+    "number": 49,
+    "label": "第49条 民歌",
+    "file": "beyer/049.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "弱起：乐曲从不完整的小节开始；民歌",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
