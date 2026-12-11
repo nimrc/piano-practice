@@ -1153,5 +1153,18 @@
     "focus": "弱起和分开的反复：反复记号在小节中间",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-065",
+    "number": 65,
+    "label": "第65条",
+    "file": "beyer/065.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "C 大调音阶，两手轮流弹八分音符；大拇指穿过（穿指）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
