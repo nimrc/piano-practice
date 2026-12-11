@@ -38,7 +38,7 @@ The Entertainer (simplified) is converted from `tools/entertainer/the_entertaine
 
 ## Beyer Op. 101
 
-`app/src/main/assets/scores/beyer/` holds Beyer's *Vorschule im Klavierspiel* Op. 101 as MusicXML with an `index.json` (preparatory drills and Nos. 1–40 so far, teacher secondo as a separate `Teacher` part). They were transcribed from the public-domain Edition Peters scan (IMSLP #81208) with Audiveris OMR as a cross-check. Sources live in `tools/beyer/src/`; `tools/beyer/README.md` covers the format, the validation (`tools/beyer/validate.py`, `BeyerScoresTest`) and the list of doubtful spots. `app/src/test/resources/beyer/` has small samples in the same format for the course-page tests.
+`app/src/main/assets/scores/beyer/` holds Beyer's *Vorschule im Klavierspiel* Op. 101 as MusicXML with an `index.json` (preparatory drills and Nos. 1–74 so far, teacher secondo as a separate `Teacher` part). They were transcribed from the public-domain Edition Peters scan (IMSLP #81208) with Audiveris OMR as a cross-check. Sources live in `tools/beyer/src/`; `tools/beyer/README.md` covers the format, the validation (`tools/beyer/validate.py`, `BeyerScoresTest`) and the list of doubtful spots. `app/src/test/resources/beyer/` has small samples in the same format for the course-page tests.
 
 ## Testing without a keyboard
 
