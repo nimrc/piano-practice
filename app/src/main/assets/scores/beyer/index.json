@@ -2193,5 +2193,44 @@
     "focus": "双手 1 2 3 4 后接 3 4，六个音一组（三连音），上行再下行",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "scale-34",
+    "number": null,
+    "label": "手指练习 26（双手）",
+    "file": "beyer/scale-34.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手五指位置，一个音一个手指，每小节移一级",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-35",
+    "number": null,
+    "label": "手指练习 27（双手）",
+    "file": "beyer/scale-35.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "十六分音符在五指位置里来回，始终连奏",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-36",
+    "number": null,
+    "label": "手指练习 28（双手）",
+    "file": "beyer/scale-36.musicxml",
+    "key": "C",
+    "time": "2/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手分解三和弦（1 3 5），上行再下行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
