@@ -1283,5 +1283,31 @@
     "focus": "左手三连音分解和弦，每拍三个音要均匀连奏；右手旋律唱出来",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-075",
+    "number": 75,
+    "label": "第75条",
+    "file": "beyer/075.musicxml",
+    "key": "D",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "D 大调（F♯、C♯），两手交替弹八分音符音阶片段",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-076",
+    "number": 76,
+    "label": "第76条",
+    "file": "beyer/076.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 104,
+    "teacherPart": false,
+    "focus": "左手轻弹和弦，手腕放松；右手音阶上行要均匀",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
