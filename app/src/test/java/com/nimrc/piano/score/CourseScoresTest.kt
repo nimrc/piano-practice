@@ -1,6 +1,7 @@
 package com.nimrc.piano.score
 
-import com.nimrc.piano.course.BeyerIndex
+import com.nimrc.piano.course.Book
+import com.nimrc.piano.course.CourseIndex
 import com.nimrc.piano.practice.FollowEvent
 import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.HandSelection
@@ -19,19 +20,22 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Every entry of the shipped Beyer index parses with [BeyerIndex], decodes with [MusicXml.decode]
+ * Every entry of every shipped course index parses with [CourseIndex], decodes with [MusicXml.decode]
  * and yields follow steps that [WaitFollower] can play through. [extractJson] stands in for
  * score.js extract() (OSMD is not available on the JVM); its output goes through the app's own
  * [ScoreWeb.parse] and [Score.withStudentHand].
  */
-class BeyerScoresTest {
+class CourseScoresTest {
     private val dir = File("src/main/assets/scores")
-    private val entries = BeyerIndex.parse(File(dir, BeyerIndex.PATH.removePrefix("scores/")).readText())
+    private val entries = Book.entries.flatMap { CourseIndex.parse(it, File(dir, it.indexPath.removePrefix("scores/")).readText()) }
 
     @Test
     fun everyIndexRowParses() {
-        assertEquals(JSONArray(File(dir, "beyer/index.json").readText()).length(), entries.size)
-        assertTrue(entries.isNotEmpty())
+        for (b in Book.entries) {
+            val rows = JSONArray(File(dir, b.indexPath.removePrefix("scores/")).readText()).length()
+            assertTrue(b.id, rows > 0)
+            assertEquals(b.id, rows, entries.count { it.book == b })
+        }
     }
 
     @Test
@@ -52,7 +56,7 @@ class BeyerScoresTest {
                     e.studentHand?.let { h -> check(n.hand == h) { "a ${n.hand} note in a ${e.hand}-hand piece" } }
                 }
                 checkPlaysThrough(score)
-            }.onFailure { failures += "${e.id}: ${it.message}" }
+            }.onFailure { failures += "${e.storeKey}: ${it.message}" }
         }
         if (failures.isNotEmpty()) fail(failures.joinToString("\n"))
     }

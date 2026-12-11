@@ -1,0 +1,30 @@
+% p. 37 "The Banjo Picker", adapted from Stephen Foster.
+% The accompaniment is printed as 6 bars + 1st ending (2 bars) :| + 2nd ending (2 bars); the student part
+% is written out (16 bars), so the accompaniment is unrolled: bars 1-6, 1st ending, bars 1-6, 2nd ending.
+id: th1-26
+label: 班卓琴手
+title: The Banjo Picker
+group: 新音 F（左手）
+composer: Stephen Foster (adapted)
+key: C
+time: 4/4
+bpm: 96
+clefs: G F
+tclefs: G
+pages: 37
+focus: 左手 F 位置弹 F–A–C 分解和弦，右手接旋律，节奏要轻快
+[S1]
+R | f4:1-4 | d4:4-2 d4 f4 d4 | c4:1 | f4:4 f4 f4 c4 | d4:4 d4 c4:2 |
+R | R | R | f4:1 | d4:4 d4 f4 d4 | c4:1 |
+f4:4 f4 f4 c4 | d4:4 d4 c4:2 | R | R |.
+[S2]
+f3:4-5 f3 a3-3 c4-1 | R | R | R | R | R |
+a3:4-3 a3 g3 f3 | g3:1 | f3:4 f3 a3 c4 | R | R | R |
+R | R | a3:4 a3 g3 g3 | f3:1 |.
+[T1]
+r:4 <a4 c5>:4' <a4 c5>' <a4 c5>' | r:4 c5:8 a4 c5:4' <a4 c5>' | r:4 <bb4 d5>:4' <bb4 d5>' <bb4 d5>' |
+r:4 c5:8 a4 c5:4' <a4 c5>' | r:4 <a4 c5>:4' <a4 c5>' <a4 c5>' | r:4 c5:8 a4 c5:4' <a4 c5>' |
+r:4 <a4 c5>:4' <a4 c5>' <a4 c5>' | r:4 c5:8 bb4 c5:4' <bb4 c5>' |
+r:4 <a4 c5>:4' <a4 c5>' <a4 c5>' | r:4 c5:8 a4 c5:4' <a4 c5>' | r:4 <bb4 d5>:4' <bb4 d5>' <bb4 d5>' |
+r:4 c5:8 a4 c5:4' <a4 c5>' | r:4 <a4 c5>:4' <a4 c5>' <a4 c5>' | r:4 c5:8 a4 c5:4' <a4 c5>' |
+r:4 <a4 c5>:4 <bb4 c5> <bb4 c5> | r:4 c5:8 a4 c5:4' <a4 c5>' |.

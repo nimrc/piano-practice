@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Build the Beyer Op. 101 scores from the text sources in tools/beyer/src/.
+"""Build a course book's scores from its text sources in tools/<book>/src/.
 
-Run from the repo root: python3 tools/beyer/build.py
-Writes app/src/main/assets/scores/beyer/*.musicxml and index.json. Standard library only.
+Run from the repo root: python3 tools/course/build.py [BOOK ...]   (all books in books.py by default)
+Writes app/src/main/assets/scores/<book>/*.musicxml and index.json. Standard library only.
 
 Source format (one file per index entry, `%` starts a comment):
 
     id: beyer-003            header lines, `key: value`, until the first [section]
-    number: 3                Op. 101 number; omit for preparatory drills
+    number: 3                printed number (Beyer Op. 101); omit when the book has none
     label: 第3条
+    title: The Train         optional printed title, shown next to the label
+    group: 中央 C            optional heading on the course page; consecutive entries share it
+    composer: Anton Dvorak   optional; the book's author when omitted
     key: C                   C G D F ... (major) or a e d ... (minor)
     time: 4/4
     bpm: 88                  target speed in quarter notes per minute
@@ -48,8 +51,10 @@ from fractions import Fraction
 from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "tools", "beyer", "src")
-OUT = os.path.join(ROOT, "app", "src", "main", "assets", "scores", "beyer")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from books import BOOKS  # noqa: E402
+
+BOOK = None  # the books.BOOKS entry being built
 
 DIV = 24  # divisions per quarter: covers 32nds and triplet 8ths/16ths
 TYPES = {1: "whole", 2: "half", 4: "quarter", 8: "eighth", 16: "16th", 32: "32nd"}
@@ -61,10 +66,6 @@ MINOR = {"ab": -7, "eb": -6, "bb": -5, "f": -4, "c": -3, "g": -2, "d": -1, "a": 
 SHARP_ORDER = "FCGDAEB"
 STEP_SEMI = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 CLEFS = {"G": ("G", 2), "F": ("F", 4), "C": ("C", 3)}
-
-SOURCE_URL = "https://imslp.org/wiki/Special:ReverseLookup/81208"
-LICENSE = "Public Domain"
-
 
 class SrcError(Exception):
     pass
@@ -273,7 +274,8 @@ def fmt_dur(frac):
 
 def time_xml(time):
     # Peters prints 4/4 as C and 2/2 as alla breve
-    symbol = {(4, 4): ' symbol="common"', (2, 2): ' symbol="cut"'}.get(tuple(time), "")
+    symbols = {(4, 4): ' symbol="common"', (2, 2): ' symbol="cut"'} if BOOK["common_time"] else {}
+    symbol = symbols.get(tuple(time), "")
     return f"<time{symbol}><beats>{time[0]}</beats><beat-type>{time[1]}</beat-type></time>"
 
 
@@ -354,7 +356,7 @@ class Builder:
 
     def wrap(self, parts, body):
         h = self.h
-        title = f"拜厄 {h['label']}"
+        title = f"{BOOK['short']} {h['label']}"
         plist = "\n".join(
             f'    <score-part id="{pid}"><part-name>{name}</part-name></score-part>' for pid, name, _, _ in parts
         )
@@ -364,10 +366,10 @@ class Builder:
 <score-partwise version="3.1">
   <work><work-title>{escape(title)}</work-title></work>
   <identification>
-    <creator type="composer">Ferdinand Beyer (Op. 101)</creator>
-    <rights>{LICENSE}</rights>
-    <encoding><software>tools/beyer/build.py</software></encoding>
-    <source>{escape(SOURCE_URL)} — Edition Peters No. 2721 (rev. A. Ruthardt, 1895), p. {escape(pages)}</source>
+    <creator type="composer">{escape(h.get("composer") or BOOK["composer"])}</creator>
+    <rights>{escape(BOOK["license"])}</rights>
+    <encoding><software>tools/course/build.py</software></encoding>
+    <source>{escape(BOOK["source"])} — {escape(BOOK["edition"])}, p. {escape(pages)}</source>
   </identification>
   <part-list>
 {plist}
@@ -639,7 +641,7 @@ class Builder:
 
 
 def sort_key(entry_id):
-    """preparatory drills, then the numbered pieces, then the scale appendix"""
+    """Beyer: preparatory drills, then the numbered pieces, then the scale appendix; other books: by id"""
     if entry_id.startswith("prep-"):
         return (0, entry_id)
     if entry_id.startswith("scale-"):
@@ -647,7 +649,11 @@ def sort_key(entry_id):
     return (1, entry_id)
 
 
-def main():
+def build_book(name):
+    global BOOK
+    BOOK = BOOKS[name]
+    SRC = os.path.join(ROOT, "tools", name, "src")
+    OUT = os.path.join(ROOT, "app", "src", "main", "assets", "scores", name)
     os.makedirs(OUT, exist_ok=True)
     entries = []
     errors = []
@@ -671,18 +677,19 @@ def main():
             "id": header["id"],
             "number": int(header["number"]) if header.get("number") else None,
             "label": header["label"],
-            "file": f"beyer/{out_name}",
+            "file": f"{name}/{out_name}",
             "key": header["key"],
             "time": header["time"],
             "bpm": int(header["bpm"]),
             "teacherPart": bool(b.teacher_staves),
         }
-        if header.get("hand"):
-            e["hand"] = header["hand"]
+        for k in ("title", "group", "hand"):
+            if header.get(k):
+                e[k] = header[k]
         if header.get("focus"):
             e["focus"] = header["focus"]
-        e["source"] = SOURCE_URL
-        e["license"] = LICENSE
+        e["source"] = BOOK["source"]
+        e["license"] = BOOK["license"]
         entries.append(e)
     if errors:
         print("\n".join(errors), file=sys.stderr)
@@ -695,6 +702,11 @@ def main():
         json.dump(entries, f, ensure_ascii=False, indent=2)
         f.write("\n")
     print(f"wrote {len(entries)} scores to {os.path.relpath(OUT, ROOT)}")
+
+
+def main():
+    for name in sys.argv[1:] or list(BOOKS):
+        build_book(name)
 
 
 if __name__ == "__main__":

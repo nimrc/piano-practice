@@ -1,0 +1,19 @@
+% p. 24 Funny Faces; no accompaniment printed
+id: th1-14
+label: 鬼脸
+title: Funny Faces
+group: 新音 G（左手）
+key: C
+time: 3/4
+bpm: 96
+clefs: G F
+pages: 24
+focus: 3/4 拍里双手一问一答：二分音符接四分音符，左手 C B A G 都要用上
+[S1]
+s:2 e4:4-3 | c4:2 s:4 | s:2 e4:4 | c4:2 s:4 |
+s:2 d4:4 | e4:4 d4 c4 | s:2 c4:4 | d4:4 s:2 |
+s:2 e4:4-3 | c4:2 s:4 | s:2 e4:4 | c4:2 s:4 | c4:4 d4 e4 | d4:2 e4:4 | c4:2. | s:2. |.
+[S2]
+c4:2-1 s:4 | s:2 g3:4-4 | c4:2 s:4 | s:2 g3:4 |
+c4:2 s:4 | s:2. | b3:2 s:4 | s:4 b3:4-2 a3:4 |
+c4:2 s:4 | s:2 g3:4 | c4:2 s:4 | s:2 g3:4 | s:2. | s:2. | s:2. | c4:2. |.

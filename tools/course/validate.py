@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check the Beyer scores against index.json and the shared conventions.
+"""Check each course book's scores against its index.json and the shared conventions.
 
-    pip install -r tools/beyer/requirements.txt
-    python3 tools/beyer/validate.py
+    pip install -r tools/course/requirements.txt
+    python3 tools/course/validate.py [BOOK ...]      # all books in books.py by default
 
 For every index entry: required fields; the file parses (music21); part layout (Piano, then
 Teacher when teacherPart); hand vs staff count; every voice of every measure fills the time
@@ -16,15 +16,17 @@ import xml.etree.ElementTree as ET
 
 import music21
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from books import BOOKS  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCORES = os.path.join(ROOT, "app", "src", "main", "assets", "scores")
 REQUIRED = {"id": str, "label": str, "file": str, "key": str, "time": str, "bpm": int,
             "teacherPart": bool, "source": str, "license": str}
-LICENSES = {"Public Domain", "CC0"}
 PIANO_MIDI = range(21, 109)
 
 
-def check_entry(e, problems):
+def check_entry(book, e, problems):
     def bad(msg):
         problems.append(f"{e.get('id', '?')}: {msg}")
 
@@ -35,8 +37,8 @@ def check_entry(e, problems):
         bad("number must be an int or null")
     if e.get("hand") not in (None, "left", "right"):
         bad("hand must be left or right")
-    if not (e.get("license") in LICENSES or str(e.get("license", "")).startswith("CC-BY")):
-        bad(f"license {e.get('license')!r} is not PD/CC0/CC-BY")
+    if e.get("license") != BOOKS[book]["license"]:
+        bad(f"license {e.get('license')!r} is not the book's")
     path = os.path.join(SCORES, e.get("file", ""))
     if not os.path.isfile(path):
         bad(f"missing file {e.get('file')}")
@@ -99,32 +101,42 @@ def check_entry(e, problems):
                         bad(f"m{m.number}: {p.nameWithOctave} is outside the piano")
 
 
-def main():
-    with open(os.path.join(SCORES, "beyer", "index.json"), encoding="utf-8") as f:
+def check_book(book, problems):
+    with open(os.path.join(SCORES, book, "index.json"), encoding="utf-8") as f:
         index = json.load(f)
-    problems = []
     ids = [e.get("id") for e in index]
     if len(set(ids)) != len(ids):
         problems.append("duplicate ids")
     numbers = [e["number"] for e in index if e.get("number") is not None]
     if numbers != sorted(numbers):
-        problems.append("entries are not in Op. 101 order")
-    # preparatory drills (prep-*) come first and the scale appendix (scale-*) last
-    groups = [0 if e["id"].startswith("prep-") else 2 if e["id"].startswith("scale-") else 1 for e in index]
-    if groups != sorted(groups):
-        problems.append("entries are not ordered prep-*, numbered pieces, scale-*")
-    for e, g in zip(index, groups):
-        if (g == 1) != (e.get("number") is not None):
-            problems.append(f"{e['id']}: only numbered pieces may have a number")
+        problems.append(f"{book}: numbered entries are not in order")
+    if book == "beyer":
+        # preparatory drills (prep-*) come first and the scale appendix (scale-*) last
+        groups = [0 if e["id"].startswith("prep-") else 2 if e["id"].startswith("scale-") else 1 for e in index]
+        if groups != sorted(groups):
+            problems.append("entries are not ordered prep-*, numbered pieces, scale-*")
+        for e, g in zip(index, groups):
+            if (g == 1) != (e.get("number") is not None):
+                problems.append(f"{e['id']}: only numbered pieces may have a number")
+    elif ids != sorted(ids):
+        problems.append(f"{book}: entries are not in id order")
     listed = {e["file"] for e in index}
-    for fn in os.listdir(os.path.join(SCORES, "beyer")):
-        if fn.endswith(".musicxml") and f"beyer/{fn}" not in listed:
-            problems.append(f"beyer/{fn} is not in index.json")
+    for fn in os.listdir(os.path.join(SCORES, book)):
+        if fn.endswith(".musicxml") and f"{book}/{fn}" not in listed:
+            problems.append(f"{book}/{fn} is not in index.json")
     for e in index:
-        check_entry(e, problems)
+        check_entry(book, e, problems)
+    return len(index)
+
+
+def main():
+    problems = []
+    for book in sys.argv[1:] or list(BOOKS):
+        n = check_book(book, problems)
+        print(f"{book}: {n} entries")
     for p in problems:
         print(p)
-    print(f"{len(index)} entries, {len(problems)} problems")
+    print(f"{len(problems)} problems")
     sys.exit(1 if problems else 0)
 
 

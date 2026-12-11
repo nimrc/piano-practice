@@ -1,0 +1,19 @@
+% p. 20 Marching Up and Down; accompaniment (one bass staff, two lines of 4 bars) below it
+id: th1-11
+label: 齐步上下走
+title: Marching Up and Down
+group: 新音 E、A
+key: C
+time: 2/4
+bpm: 88
+clefs: G F
+tclefs: F
+pages: 20
+focus: 2/4 拍：左手 A B C 往上走，右手 C D E 再往回走
+[S1]
+s:2 | s:2 | s:2 | s:2 | c4:4-1 d4 | e4:2 | e4:4 d4 | c4:2 |.
+[S2]
+a3:4-3 b3 | c4:2 | c4:4 b3 | a3:2 | s:2 | s:2 | s:2 | s:2 |.
+[T1]
+<c3 e3>:4' <e3 g#3>' && a2:4' e2' | <e3 a3>:2> && a1:2 | <e3 g#3>:4' <d3 g#3>' && e2:4' e2' | <c3 f3>:2> && f2:2> |
+<eb3 ab3>:4' <f3 ab3>' && ab2:4' f2' | <en3? g3>:2> && c2:2 | <g3 b3>:4' <f3 b3>' && g2:4' g1' | <e3 g3>:2> && c2:2> |.

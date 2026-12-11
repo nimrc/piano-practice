@@ -1,0 +1,21 @@
+% p. 8 "Middle C as a Whole Note — In the Treble", Let's Play With the Right Hand; accompaniment above it
+id: th1-01
+label: 右手弹中央 C
+title: Let's Play (With the Right Hand)
+group: 中央 C
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+tclefs: F F
+pages: 8
+focus: 右手大拇指弹中央 C 全音符，每个音数 4 拍
+[S1]
+c4:1-1 | c4 | c4 | c4 |.
+[S2]
+s:1 | s:1 | s:1 | s:1 |.
+[T1]
+<c3 f3 a3>:4> <c3 f3 a3> <c3 d#3 a3> <c3 d#3 a3> | <c3 e3 bb3>:4> <c3 e3 bb3> <c3 e3 bb3> <c3 e3 bb3> |
+<c3 e3 bb3>:4> <c3 e3 bb3> <c3 e3 a3> <c3 e3 g#3> | <c3 f3 a3>:4> <c3 f3 a3> <c3 f3 a3> <c3 f3 a3> |.
+[T2]
+f2:4> f2 f#2 f#2 | g2:4> g2 g2 g2 | c2:4> c2 c2 c2 | f2:4> f2 f2 f2 |.

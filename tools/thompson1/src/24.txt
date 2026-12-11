@@ -1,0 +1,28 @@
+% p. 35 "Nobody Knows the Trouble I've Seen", Spiritual; accompaniment (one bass staff) at the foot of the page
+id: th1-24
+label: 无人知晓我的忧伤
+title: Nobody Knows the Trouble I've Seen
+group: 新音 G（右手）
+composer: Spiritual
+key: C
+time: 4/4
+bpm: 72
+clefs: G F
+tclefs: F
+pages: 35
+focus: 右手 F、G 一起按成音程，左手 G–C 接旋律，注意四分休止符和连音线
+[S1]
+e4:4-3 r:4 r:2 | r:2 r:4 d4:4-2 | e4:4 e4 e4:2 | e4:1 |
+e4:4 r:4 r:2 | R | R | <f4-4 g4-5>:1 |
+e4:4-3 r:4 r:2 | r:2 r:4 d4:4-2 | e4:4 e4 e4:2 | e4:1 |
+g4:2.-5 e4:4 | d4:2 e4 | c4:1 | R |.
+[S2]
+r:4 g3:2-4 a3:4 | c4:2. r:4 | R | R |
+r:4 g3:2 a3:4 | c4:2. c4:4 | a3:2 g3:2~ | g3:1 |
+r:4 g3:2-4 a3:4 | c4:2. r:4 | R | R |
+R | R | R | c4:1 |.
+[T1]
+<c2 g2 e3>:1 | <c2 a2 e3>:1 | g3:2 g#3 && c3:1~ | a3:2 ab3 && c3:1 |
+<c2 g2 e3>:1 | <f2 c3 d3>:1 | <g2 f3~>:1 | <g1 f3>:1 |
+<c2 g2 e3>:1 | <c2 a2 e3>:1 | g3:2 g#3 && c3:1~ | a3:2 bb3 && c3:1 |
+<a2 a3 c#4>:1 | <d3 f#3 cn4?>:2 <g2 fn3 bn3?> | f3:2 d3 && <c2 a2>:2 f2 | <c2 g2 e3>:1 |.

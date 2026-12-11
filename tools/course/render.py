@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Render Beyer MusicXML files to PNG with Verovio, for proof-reading against the scan.
+"""Render a course book's MusicXML files to PNG with Verovio, for proof-reading against the scan.
 
-    pip install -r tools/beyer/requirements.txt
-    python3 tools/beyer/render.py OUT_DIR [ID ...]     # all entries when no id is given
+    pip install -r tools/course/requirements.txt
+    python3 tools/course/render.py BOOK OUT_DIR [ID ...]     # all entries when no id is given
 
 Writes OUT_DIR/<id>-<page>.png. cairosvg needs the cairo library (brew install cairo).
 """
@@ -38,10 +38,10 @@ def render(path, out_prefix, width=2100):
 
 
 def main():
-    out_dir = sys.argv[1]
-    wanted = set(sys.argv[2:])
+    book, out_dir = sys.argv[1], sys.argv[2]
+    wanted = set(sys.argv[3:])
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(SCORES, "beyer", "index.json"), encoding="utf-8") as f:
+    with open(os.path.join(SCORES, book, "index.json"), encoding="utf-8") as f:
         index = json.load(f)
     for e in index:
         if wanted and e["id"] not in wanted:

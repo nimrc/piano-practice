@@ -1,0 +1,24 @@
+% p. 27 "Blow the Man Down"; its accompaniment is printed at the foot of p. 26 (one bass staff)
+id: th1-16
+label: 水手号子
+title: Blow the Man Down
+group: 休止符
+key: C
+time: 3/4
+bpm: 96
+clefs: G F
+tclefs: F
+pages: 26-27
+focus: 两手轮流弹，不弹的手看着全休止符数满 3 拍
+[S1]
+d4:4-2 e4 d4 | R | d4:4 e4 d4 | R |
+d4:2. | e4:2. | R | R | R | R |
+R | e4:2.-3 | d4:4 d4 d4 | d4:2 c4:4 | R | R |.
+[S2]
+R | b3:4-2 g3 b3 | R | b3:2. |
+R | R | c4:4-1 b3 c4 | a3:2-3 a3:4 | a3:4 a3 a3 | c4:4 b3 a3 |
+c4:4 b3 a3 | R | R | R | b3:4 a3 b3 | g3:2. |.
+[T1]
+^c#3:8 <g2 d3>:2.~ | <g2 d3>:2. | ^c#3:8 <g2 d3>:2.~ | <g2 d3>:2. |
+<g2 f3>:2. | <g#2 e3>:2. | e3:4 d3 e3 && a2:2.~ | <a2 c3>:2. | ^d#3:8 <a2 e3>:2.~ | <a2 e3>:2. |
+^d#3:8 <a2 e3>:2.~ | <a2 e3>:2. | d3:4 e3 fn3 && d2:2.~ | f#3:2. && d2:2. | ^c#3:8 <g2 d3>:2.~ | <g2 d3>:2. |.

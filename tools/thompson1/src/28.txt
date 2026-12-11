@@ -1,0 +1,16 @@
+% p. 39 Work Sheet, the 3/4 playing exercise ("play the example on your piano, first marking the fingering").
+% The print has no fingering (the student writes it in), so none is given here.
+id: th1-28
+label: 复习练习 1
+title: Work Sheet (3/4)
+group: 复习
+key: C
+time: 3/4
+bpm: 88
+clefs: G F
+pages: 39
+focus: 先拍手念音名，再自己标指法弹奏：右手 C–G、左手 G–B，注意附点二分音符和休止符
+[S1]
+g4:4 e4 c4 | R | g4:4 f4 r | R | R | f4:4 e4 d4 | c4:4 r e4 | c4:2. |.
+[S2]
+R | g3:2. | r:4 r b3 | g3:2. | b3:4 a3 g3 | R | r:4 g3 r | R |.

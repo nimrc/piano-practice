@@ -1,0 +1,17 @@
+% p. 29 "Yankee Doodle"; no accompaniment printed
+id: th1-18
+label: 扬基歌
+title: Yankee Doodle
+group: 新音 F（右手）
+key: C
+time: 4/4
+bpm: 96
+clefs: G F
+pages: 29
+focus: 旋律在两手间交接，注意四分休止符，右手第 6 小节弹到 F
+[S1]
+c4:4-1 c4 d4 e4 | c4:4 e4 d4 r | r:4 c4 d4 e4 | c4:2 r |
+r:4 c4 d4 e4 | f4:4 e4 d4 c4 | R | r:2 c4 |.
+[S2]
+R | r:2 r:4 g3-4 | c4:4-1 r r:2 | r:2 b3:4-2 g3 |
+c4:4 r r:2 | R | b3:4 g3 a3 b3 | c4:2 r |.

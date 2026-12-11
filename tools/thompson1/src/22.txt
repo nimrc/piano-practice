@@ -1,0 +1,21 @@
+% p. 33 "Bugles!"; no accompaniment printed
+id: th1-22
+label: 军号
+title: Bugles!
+group: 新音 G（右手）
+key: C
+time: 4/4
+bpm: 96
+clefs: G F
+pages: 33
+focus: 右手 5-3-1 弹 G–E–C 号角音型，第 14–15 小节左手四指弹 G 和中央 C 接应
+[S1]
+g4:2-5 e4:4-3 c4-1 | g4:1 | g4:2 e4:4 c4 | g4:1 |
+g4:2 e4:4 c4 | r:2 g4 | e4:2 g4:4 e4 | c4:1 |
+g4:2 e4:4 c4 | g4:1 | g4:2 e4:4 c4 | g4:1 |
+g4:2 e4:4 c4 | R | r:2 e4:4 r | c4:1 |.
+[S2]
+R | R | R | R |
+R | g3:2-4 r | R | R |
+R | R | R | R |
+R | g3:2 g3 | c4:2 r:4 g3 | R |.

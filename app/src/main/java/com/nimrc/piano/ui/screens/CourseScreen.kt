@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,9 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
-import com.nimrc.piano.course.BeyerEntry
-import com.nimrc.piano.course.BeyerGroup
-import com.nimrc.piano.course.BeyerIndex
+import com.nimrc.piano.course.Book
+import com.nimrc.piano.course.CourseEntry
+import com.nimrc.piano.course.CourseGroup
+import com.nimrc.piano.course.CourseIndex
 import com.nimrc.piano.course.Progress
 import com.nimrc.piano.course.Status
 import com.nimrc.piano.course.currentEntry
@@ -53,6 +54,7 @@ import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.Mark
 import com.nimrc.piano.ui.PaperCard
 import com.nimrc.piano.ui.PrimaryPill
+import com.nimrc.piano.ui.Segments
 import com.nimrc.piano.ui.SoftPill
 import com.nimrc.piano.ui.Title
 import com.nimrc.piano.ui.TopBarActions
@@ -71,42 +73,45 @@ private val Status.glyph get() = when (this) {
     Status.NOT_STARTED -> "○"
 }
 
-/** 拜厄 Op.101: every exercise from index.json with its progress; tapping one opens it in 跟弹. */
+/** 教程: the chosen book's pieces from its index.json with their progress; tapping one opens it in 跟弹. */
 @Composable
-fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
+fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     val t = LocalTokens.current
     val chrome = LocalChrome.current
-    val entries = state.beyer
-    if (entries.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(chrome.content), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Title("谱子还没导入", size = 30.sp)
-                Text("没有找到 ${BeyerIndex.PATH}，或者里面没有练习。", color = t.secondary, fontSize = 16.sp)
-            }
-        }
-        return
-    }
+    val book by state.book.collectAsStateWithLifecycle()
+    val entries = remember(book) { state.course(book) }
     val settings by state.settings.collectAsStateWithLifecycle()
     val version by state.store.version.collectAsStateWithLifecycle()
-    val course = remember(version) { state.store.course(BeyerIndex.COURSE) }
-    val progress = remember(version, settings.pass) {
+    val course = remember(version, book) { state.store.course(book.id) }
+    val progress = remember(version, settings.pass, entries) {
         entries.mapIndexed { i, e -> progressOf(i, state.store.piece(e.storeKey), course, settings.pass) }
     }
     val current = currentEntry(entries, course) { progress[it] }
     val passed = progress.count { it.status == Status.PASSED }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember(book) { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
-    val groups = remember(entries) { BeyerIndex.groups(entries) }
-    val list = rememberLazyGridState()
+    val groups = remember(entries) { CourseIndex.groups(entries) }
+    val list = remember(book) { LazyGridState() }
 
     fun open(i: Int) {
-        if (state.openBeyer(i)) onOpen() else error = "打不开 ${entries[i].file}"
+        if (state.openCourse(book, i)) onOpen() else error = "打不开 ${entries[i].file}"
     }
 
     TopBarActions(keepTitle = true) {
+        Segments(Book.entries.map { it.zh }, book.ordinal, { state.selectBook(Book.entries[it]) }, Modifier.width(176.dp))
         Text("已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
         Spacer(Modifier.weight(1f))
-        SoftPill("已学到…", { picking = true })
+        SoftPill("已学到…", { picking = true }, enabled = entries.isNotEmpty())
+    }
+
+    if (entries.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(chrome.content), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Title("谱子还没导入", size = 30.sp)
+                Text("没有找到 ${book.indexPath}，或者里面没有曲子。", color = t.secondary, fontSize = 16.sp)
+            }
+        }
+        return
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -126,13 +131,13 @@ fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-                Hero(entries, progress, current, passed, settings.pass.let { p ->
+                Hero(book, entries, progress, current, passed, settings.pass.let { p ->
                     "过关标准：${if (p.requireBothHands) "双手、" else ""}${p.percent}% 速度、总分 ≥ ${p.score}"
                 }, error) { current?.let(::open) }
             }
             for (g in groups) {
                 // A lone numbered exercise needs no heading; preparatory and scale groups always get one.
-                if (g.members.size > 1 || g.kind != BeyerGroup.Kind.NUMBERED) {
+                if (g.members.size > 1 || g.kind != CourseGroup.Kind.NUMBERED) {
                     item(key = "h-" + g.members.first().value.id, span = { GridItemSpan(maxLineSpan) }) {
                         Title(g.title, Modifier.padding(start = 8.dp, top = 10.dp), size = 22.sp)
                     }
@@ -142,13 +147,13 @@ fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
         }
     }
 
-    GlassSheet(picking, "已学到哪一条？", { picking = false }) {
-        Text("选中的这一条和它前面的都会标成已过关。", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = t.secondary, fontSize = 15.sp)
+    GlassSheet(picking, "已学到哪一首？", { picking = false }) {
+        Text("选中的这一首和它前面的都会标成已过关。", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = t.secondary, fontSize = 15.sp)
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item {
                     BasicComponent(title = "清除标记", onClick = {
-                        state.store.saveCourse(BeyerIndex.COURSE, course.copy(learnedThrough = -1))
+                        state.store.saveCourse(book.id, course.copy(learnedThrough = -1))
                         picking = false
                     })
                 }
@@ -158,7 +163,7 @@ fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
                             title = e.label,
                             endActions = { if (i <= course.learnedThrough) Text("✓", color = t.correct, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
                             onClick = {
-                                state.store.saveCourse(BeyerIndex.COURSE, course.copy(learnedThrough = i))
+                                state.store.saveCourse(book.id, course.copy(learnedThrough = i))
                                 picking = false
                             },
                         )
@@ -171,13 +176,13 @@ fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
 
 /** The one glowing object on the page: where you are in the course, and the way back in. */
 @Composable
-private fun Hero(entries: List<BeyerEntry>, progress: List<Progress>, current: Int?, passed: Int, criteria: String, error: String?, onContinue: () -> Unit) {
+private fun Hero(book: Book, entries: List<CourseEntry>, progress: List<Progress>, current: Int?, passed: Int, criteria: String, error: String?, onContinue: () -> Unit) {
     val t = LocalTokens.current
     val compact = LocalCompact.current
     PaperCard(Modifier.fillMaxWidth(), padding = if (compact) 16.dp else 24.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("拜厄钢琴基本教程 Op.101", color = t.secondary, fontSize = 15.sp)
+                Text(book.title, color = t.secondary, fontSize = 15.sp)
                 val e = current?.let { entries[it] }
                 Title(e?.let { "接下来：${it.label}" } ?: "全部过关", size = if (compact) 26.sp else 34.sp)
                 if (e != null) {
@@ -190,7 +195,7 @@ private fun Hero(entries: List<BeyerEntry>, progress: List<Progress>, current: I
             }
             if (!compact) {
                 Figure("$passed", "已过关", size = 40.sp)
-                Figure("${entries.size}", "条练习", size = 40.sp, color = t.secondary)
+                Figure("${entries.size}", book.unit, size = 40.sp, color = t.secondary)
             }
             PrimaryPill(if (current != null) "继续练习" else "复习", onContinue, icon = COUIIcons.Play, enabled = current != null)
         }
@@ -239,7 +244,7 @@ private fun Ruler(progress: List<Progress>, current: Int?) {
 }
 
 @Composable
-private fun EntryCard(e: BeyerEntry, p: Progress, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun EntryCard(e: CourseEntry, p: Progress, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current
     val statusColor = when (p.status) {
         Status.PASSED -> t.correct
@@ -261,6 +266,7 @@ private fun EntryCard(e: BeyerEntry, p: Progress, current: Boolean, modifier: Mo
                     Text("  ${e.key} · ${e.time} · ♩=${e.bpm}", color = t.secondary, fontSize = 14.sp, maxLines = 1)
                 }
                 val tags = listOfNotNull(
+                    e.title,
                     e.focus,
                     if (e.teacherPart) "老师伴奏" else null,
                     when (e.studentHand) {

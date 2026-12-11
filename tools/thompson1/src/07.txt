@@ -1,0 +1,25 @@
+% p. 16 "Two-Four", March of the Gnomes; accompaniment at the top: one bass staff per system, R.H. stems up, L.H. stems down
+id: th1-07
+label: 小矮人进行曲
+title: March of the Gnomes
+group: 2/4 和 3/4 拍
+key: C
+time: 2/4
+bpm: 88
+clefs: G F
+tclefs: F
+pages: 16
+focus: 2/4 拍，每小节数 2 拍；右手 C D、左手 C B 轮流弹
+[S1]
+c4:4-1 d4 | s:2 | c4:2 | s:2 | c4:4 d4 | s:2 | c4:2 | s:2 |.
+[S2]
+s:2 | c4:4-1 b3 | s:2 | c4:2 | s:2 | c4:4 b3 | s:2 | c4:2 |.
+[T1]
+e3:4> e3 && <c2 g2>:4 <c2 g2> |
+f3:4> f3 && g2:4 g2 |
+e3:4> e3 && a2:4 a2 |
+<eb3 f#3>:4> <eb3 f#3> && ab2:4 ab2 |
+e3:4 e3 && g2:4> g2 |
+f3:4 f3 && g2:4> g2 |
+e3:4> f3 && <c2 g2>:4 <c2 ab2> |
+e3:4> e3 && <c2 g2>:4 <c2 g2> |.

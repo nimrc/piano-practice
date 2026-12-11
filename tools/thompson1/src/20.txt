@@ -1,0 +1,22 @@
+% p. 31 "The Old Cotton Picker"; accompaniment at the foot of the page, one bass staff (R.H. above, L.H. below).
+% Bar 16: the print puts an "8" line under the low C (C2 played an octave lower); written as sounding C1.
+id: th1-20
+label: 老摘棉人
+title: The Old Cotton Picker
+group: 新音 F（右手）
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+tclefs: F
+pages: 31
+focus: 新学连音线：连起来的第二个音不弹，按住数满两个全音符
+[S1]
+R | R | r:2 e4:2-3 | d4:4 c4:2 s:4 | R | r:2 r:4 d4-2 | e4:1~ | e4:1 |
+e4:2-3 e4 | c4:4 d4:2 c4:4 | e4:2 e4 | c4:4 d4:2 c4:4 | e4:2 e4 | d4:4 c4 d4:2 | c4:1~ | c4:1 |.
+[S2]
+g3:2-4 g3 | a3:4 c4:2 a3:4 | g3:2 r | r:2 r:4 a3-3 | g3:2 g3 | a3:4 c4:2 r:4 | R | R |
+R | R | R | R | R | R | R | R |.
+[T1]
+<c2 g2 e3>:1 | <c2 a2 e3>:1 | <c2 g2 e3>:1 | <c2 a2 e3>:1 | <c2 g2 e3>:1 | <f2 c3 d3>:1 | <c3 e3 g3>:1 | <b2 d3 g#3>:1 |
+<a2 e3 c4>:1 | <ab2 f3 ab3>:1 | <g2 e3 bb3>:1 | <f#2 eb3 an3>:1 | <d2 a2 f#3 c4>:1 | <g2 fn3 bn3>:1 | <c2 g2 e3~>:1 | <c1 e3>:1 |.

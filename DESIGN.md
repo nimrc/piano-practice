@@ -134,9 +134,9 @@ Sage against clay is a blue-green / vermilion pair that stays distinct for prota
 
 ## 5. Layout
 
-- Floating chrome: rail at the start edge, top bar across the rest, both inset by `gap`. Pages get `Chrome.content` padding; list pages (拜厄) scroll under the glass instead.
+- Floating chrome: rail at the start edge, top bar across the rest, both inset by `gap`. Pages get `Chrome.content` padding; list pages (教程) scroll under the glass instead.
 - Phones (height < 520dp): rail icon-only, bar 56dp, page title hidden when the page has controls, MIDI pill shows its glyph only, on-screen keyboard hidden when a MIDI keyboard is connected.
-- Tablets: the Beyer course becomes a two-column grid above 1000dp.
+- Tablets: the course page becomes a two-column grid above 1000dp.
 - The system bars are hidden (swipe to reveal) so the score gets the full height.
 
 ### Follow-along (跟弹)
@@ -146,7 +146,7 @@ One row in the top bar: piece, left/both/right, −/speed/+, the primary action 
 ## 6. Liquid glass rules
 
 - Only floating layers: top bar, side rail, bottom sheets. Never the score (OSMD WebView), the staff canvas or the keyboard.
-- The blur samples one `LayerBackdrop` that records the haze, plus the page itself only on pages that scroll under the bar (拜厄). The score page records only the haze, so the WebView never feeds the blur and never makes it re-render.
+- The blur samples one `LayerBackdrop` that records the haze, plus the page itself only on pages that scroll under the bar (教程). The score page records only the haze, so the WebView never feeds the blur and never makes it re-render.
 - minSdk 36: RenderEffect and RuntimeShader are always present, so there is no fallback path.
 
 ## 7. Don'ts
