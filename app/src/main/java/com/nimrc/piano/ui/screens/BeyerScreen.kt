@@ -103,7 +103,7 @@ fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
         if (state.openBeyer(i)) onOpen() else error = "打不开 ${entries[i].file}"
     }
 
-    TopBarActions {
+    TopBarActions(keepTitle = true) {
         Text("已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
         Spacer(Modifier.weight(1f))
         SoftPill("已学到…", { picking = true })

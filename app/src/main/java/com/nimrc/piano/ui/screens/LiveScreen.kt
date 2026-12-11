@@ -74,7 +74,7 @@ fun LiveScreen(state: AppState) {
     val t = LocalTokens.current
     val compact = LocalCompact.current
 
-    TopBarActions {
+    TopBarActions(keepTitle = true) {
         Grow()
         // Lit while the sustain pedal is down; a filled dot, not just a colour change.
         Text(if (pedal) "● 延音踏板" else "○ 延音踏板", color = if (pedal) t.accent else t.tertiary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)

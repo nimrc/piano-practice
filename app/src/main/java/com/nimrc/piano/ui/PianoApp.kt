@@ -99,6 +99,9 @@ enum class Tab(val zh: String, val icon: ImageVector, val scrollsUnder: Boolean 
 class Chrome(val compact: Boolean, val rail: Dp, val bar: Dp, val gap: Dp, val insets: PaddingValues, val ltr: androidx.compose.ui.unit.LayoutDirection) {
     var actions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
 
+    /** Whether the page title gives way to the page's controls on a phone. */
+    var titleYields by mutableStateOf(true)
+
     /** Room the floating chrome takes: pages pad by this, or use it as content padding when they scroll under. */
     val content: PaddingValues
         get() = PaddingValues(
@@ -111,14 +114,18 @@ class Chrome(val compact: Boolean, val rail: Dp, val bar: Dp, val gap: Dp, val i
 
 val LocalChrome = staticCompositionLocalOf<Chrome> { error("no chrome") }
 
-/** Puts [content] in the glass top bar while the calling page is on screen. */
+/**
+ * Puts [content] in the glass top bar while the calling page is on screen. On a phone the page title makes room
+ * for the controls unless [keepTitle].
+ */
 @Composable
-fun TopBarActions(content: @Composable RowScope.() -> Unit) {
+fun TopBarActions(keepTitle: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val chrome = LocalChrome.current
     val latest = rememberUpdatedState(content)
-    DisposableEffect(chrome) {
+    DisposableEffect(chrome, keepTitle) {
         val mine: @Composable RowScope.() -> Unit = { latest.value(this) }
         chrome.actions = mine
+        chrome.titleYields = !keepTitle
         onDispose { if (chrome.actions === mine) chrome.actions = null }
     }
 }
@@ -230,7 +237,7 @@ private fun TopBar(tab: Tab, chrome: Chrome, midi: MidiState, onStatus: () -> Un
         horizontalArrangement = Arrangement.spacedBy(if (chrome.compact) 6.dp else 10.dp),
     ) {
         val actions = chrome.actions
-        if (!chrome.compact || actions == null) Title(tab.zh, Modifier.padding(end = 8.dp), size = if (chrome.compact) 22.sp else 26.sp)
+        if (!chrome.compact || actions == null || !chrome.titleYields) Title(tab.zh, Modifier.padding(end = 8.dp), size = if (chrome.compact) 22.sp else 26.sp)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (chrome.compact) 6.dp else 10.dp)) {
             actions?.invoke(this)
         }

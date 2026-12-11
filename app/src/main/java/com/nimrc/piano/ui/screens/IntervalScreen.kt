@@ -140,10 +140,10 @@ fun IntervalScreen(state: AppState) {
     }
 
     TopBarActions {
-        Segments(IntervalMode.entries.map { it.zh }, IntervalMode.entries.indexOf(mode), { mode = IntervalMode.entries[it] }, Modifier.width(if (compact) 260.dp else 360.dp))
+        Segments(IntervalMode.entries.map { it.zh }, IntervalMode.entries.indexOf(mode), { mode = IntervalMode.entries[it] }, Modifier.width(if (compact) 340.dp else 400.dp))
         Grow()
-        SoftPill(if (mode == IntervalMode.EAR) "重播" else "听一听", { playQuestion(q) }, icon = COUIIcons.VolumeUp)
-        PrimaryPill("下一题", ::next, icon = COUIIcons.ChevronForward)
+        SoftPill(if (compact) null else if (mode == IntervalMode.EAR) "重播" else "听一听", { playQuestion(q) }, icon = COUIIcons.VolumeUp, desc = "听一听")
+        PrimaryPill("下一题", ::next, icon = if (compact) null else COUIIcons.ChevronForward)
         SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "音程选项")
     }
 
