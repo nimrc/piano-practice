@@ -1465,5 +1465,31 @@
     "focus": "附点八分加十六分音符的节奏要准确；左手上声部轻弹，下声部二分音符按住",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-089",
+    "number": 89,
+    "label": "第89条",
+    "file": "beyer/089.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "弱起，右手附点节奏唱出旋律；左手双音和低音交替要轻；中段转 G 大调",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-090",
+    "number": 90,
+    "label": "第90条",
+    "file": "beyer/090.musicxml",
+    "key": "C",
+    "time": "6/8",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "6/8 拍，右手三度和六度双音；中段右手同音换指（3 2 1），左手和弦要突出（marcato）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
