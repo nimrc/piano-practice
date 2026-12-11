@@ -57,17 +57,21 @@ import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.ConnectionStatus
 import com.nimrc.piano.midi.MidiState
 import com.nimrc.piano.music.NoteNaming
+import com.nimrc.piano.ui.screens.BeyerScreen
 import com.nimrc.piano.ui.screens.IntervalScreen
 import com.nimrc.piano.ui.screens.LiveScreen
 import com.nimrc.piano.ui.screens.MetronomeScreen
 import com.nimrc.piano.ui.screens.ScoreScreen
 import com.nimrc.piano.ui.screens.SightReadingScreen
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 enum class Tab(val zh: String, val glyph: String) {
     LIVE("实时", "♪"),
     SIGHT("识谱", "𝄞"),
     SCORE("跟弹", "▤"),
+    BEYER("拜厄", "♫"),
     INTERVAL("音程", "⇅"),
     METRONOME("节拍器", "◔"),
 }
@@ -120,6 +124,7 @@ fun PianoApp(state: AppState) {
                         Tab.LIVE -> LiveScreen(state)
                         Tab.SIGHT -> SightReadingScreen(state)
                         Tab.SCORE -> ScoreScreen(state)
+                        Tab.BEYER -> BeyerScreen(state) { tab = Tab.SCORE }
                         Tab.INTERVAL -> IntervalScreen(state)
                         Tab.METRONOME -> MetronomeScreen(state)
                     }
@@ -237,13 +242,33 @@ private fun SettingsDialog(state: AppState, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } },
         title = { Text("设置") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SettingSwitch("黑键用降号拼写（D♭ 而不是 C♯）", s.preferFlat) { v -> state.updateSettings { it.copy(preferFlat = v) } }
                 SettingSwitch("显示锚点辅助线（C3 · F3 · C4 · G4 · C5）", s.showLandmarks) { v -> state.updateSettings { it.copy(showLandmarks = v) } }
                 SettingSwitch("App 跟随 MIDI 输入发声（键盘没有喇叭时打开）", s.monitorInput) { v -> state.updateSettings { it.copy(monitorInput = v) } }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("渐进提速（跟弹 · 按速度）", fontWeight = FontWeight.SemiBold)
+                SettingStepper("起始速度", s.ladder.start, "%", 30..100, 5) { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(start = v)) } }
+                SettingStepper("每次提速", s.ladder.step, "%", 1..20, 1) { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(step = v)) } }
+                SettingStepper("提速需要的分数", s.ladder.passScore, " 分", 50..100, 5) { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Text("拜厄过关标准", fontWeight = FontWeight.SemiBold)
+                SettingSwitch("必须双手", s.pass.requireBothHands) { v -> state.updateSettings { it.copy(pass = it.pass.copy(requireBothHands = v)) } }
+                SettingStepper("速度至少", s.pass.percent, "%", 50..120, 5) { v -> state.updateSettings { it.copy(pass = it.pass.copy(percent = v)) } }
+                SettingStepper("总分至少", s.pass.score, " 分", 50..100, 5) { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }
             }
         },
     )
+}
+
+@Composable
+fun SettingStepper(label: String, value: Int, unit: String, range: IntRange, step: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        TextButton(onClick = { onChange((value - step).coerceIn(range)) }, enabled = value > range.first) { Text("−") }
+        Text("$value$unit", Modifier.width(56.dp), fontWeight = FontWeight.SemiBold)
+        TextButton(onClick = { onChange((value + step).coerceIn(range)) }, enabled = value < range.last) { Text("+") }
+    }
 }
 
 @Composable

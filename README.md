@@ -6,7 +6,8 @@ Beginner piano practice app for Android with USB MIDI input. It replaces the mic
 | --- | --- |
 | 实时 | Sounding keys (chords too, sustain pedal honoured) on the grand staff, the keyboard, note names (C D E or do re mi), chord name, staff position in words |
 | 识谱 | Random target notes on treble / bass / grand staff within a chosen range, optional accidentals; wrong keys shown in red, accuracy, streak and reaction time |
-| 跟弹 | MusicXML (.musicxml / .xml / .mxl, or five bundled public-domain pieces) rendered with OpenSheetMusicDisplay; wait mode or tempo mode with metronome count-in; left / right / both hands; loop a measure range; wrong and missed notes marked on the score |
+| 跟弹 | MusicXML (.musicxml / .xml / .mxl, or the bundled pieces) rendered with OpenSheetMusicDisplay; wait mode or tempo mode with metronome count-in; left / right / both hands, the app playing the other hand and any teacher part (own volume / mute); loop a measure range; 示范 plays the piece with the cursor; speed in percent of the target with 渐进提速 (start 60%, +5% after a pass ≥ 90); every pass scored (音准 / 节奏), per-measure heat map, 练难点 loops the worst measure; passes recorded for replay and .mid export |
+| 拜厄 | Beyer Op.101 course from `assets/scores/beyer/index.json`: every exercise with key, time, focus and progress (未开始 / 练习中 / 已过关, best score, tempo reached), 继续 jumps to the current one, 已学到 marks earlier ones passed; pass criteria in settings |
 | 音程 | Play the second note of a named interval, name the interval shown on the staff (buttons or play both keys), or identify an interval by ear; configurable interval set (default m2–P8), up / down, melodic / harmonic |
 | 节拍器 | 30–240 BPM, time signature, accented downbeat, tap tempo, beat lights, rhythm check (early / late in ms against the beat, half or quarter beat) |
 
@@ -23,13 +24,19 @@ JDK 17 and the Android SDK (compileSdk 37). The Gradle wrapper fetches everythin
 
 - `midi/` — `MidiController` uses `android.media.midi.MidiManager`: lists devices, opens the first USB (then Bluetooth) device that has an output port, reconnects on hot-plug, and opens the device's input port when it has one so reference tones play on the keyboard itself. `MidiParser` handles running status, real-time bytes and SysEx; note-on with velocity 0 is note-off; CC64 drives `HeldNotes`. `BleMidiScanner` scans for the BLE MIDI service and hands the device to `MidiManager.openBluetoothDevice`.
 - `audio/AudioEngine` — one streaming `AudioTrack`; its writer thread renders every sample, so metronome clicks and synth notes land on exact frames. `AudioTrack.getTimestamp` maps frames to `System.nanoTime`, the clock MIDI events are stamped with, which is how key presses are compared with beats and how tempo-mode following works. The synth is the fallback voice when the keyboard has no MIDI in.
-- `practice/` — pure Kotlin, unit-tested: `SightReadingSession`, `IntervalQuiz`, `WaitFollower` / `TempoFollower` (score following), `Rhythm`, `TapTempo`.
+- `practice/` — pure Kotlin, unit-tested: `SightReadingSession`, `IntervalQuiz`, `WaitFollower` / `TempoFollower` (score following over repeats and time-signature changes), `Accompaniment` (what the app plays and when), `Scoring` (pass scores, heat map, hardest measure, speed ladder), `Recording` (pass recording, replay, SMF writer), `PracticeStore` (per-piece JSON under `filesDir/practice`), `Rhythm`, `TapTempo`.
+- `course/Beyer` — reads `scores/beyer/index.json` and works out course progress.
+- `audio/Player` — the app's own notes at absolute times: on the keyboard over MIDI when it has MIDI in, else on the synth.
 - `music/` — spelled notes, staff geometry ported from `staff.js`, intervals spelled by number (C + m3 = E♭), chord names.
 - `ui/GrandStaff` draws single notes, chords and intervals with Compose `Canvas` using the web page's geometry; scores use OpenSheetMusicDisplay 2.3.1 bundled in `app/src/main/assets/osmd/` and loaded offline in a `WebView` (`score.html`, `score.js`). The page only renders, moves the cursor and colours notes; following logic lives in Kotlin.
 
 ## Bundled scores
 
 `tools/gen_scores.py` writes `app/src/main/assets/scores/` (Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, Petzold's Minuet in G with a simplified left hand, a C major warm-up). Edit the token lists there and rerun `python3 tools/gen_scores.py`.
+
+The Entertainer (simplified) is converted from `tools/entertainer/the_entertainer.mid` with music21: `uv run tools/entertainer/convert.py`. The script's docstring lists the notation choices.
+
+The Beyer exercises live in `scores/beyer/` (MusicXML plus `index.json`); `app/src/test/resources/beyer/` has small samples in the same format for tests.
 
 ## Testing without a keyboard
 
@@ -38,4 +45,6 @@ The on-screen keyboard is multi-touch. Debug builds also accept raw MIDI bytes o
 ```sh
 adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es hex "'90 3C 64'"   # C4 on
 adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es hex "'B0 40 7F'"   # sustain down
+# A timed sequence (+ms pauses), started when the running metronome reaches beat 4 (after a 4/4 count-in):
+adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es beat 3.98 --es seq "'90 48 64,+600,80 48 00,+400,90 4A 64,+600,80 4A 00'"
 ```

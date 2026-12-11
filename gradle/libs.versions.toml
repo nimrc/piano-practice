@@ -18,6 +18,7 @@ compose-material-icons = { module = "androidx.compose.material:material-icons-co
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 junit = { module = "junit:junit", version = "4.13.2" }
+org-json = { module = "org.json:json", version = "20250517" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

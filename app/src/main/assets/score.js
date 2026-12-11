@@ -5,6 +5,7 @@
 let osmd = null;
 let gnotes = []; // graphical notes per cursor step
 let cur = 0;
+let teacherVisible = true;
 const tags = new Map(); // "kind:step" -> element
 const INK = "#000000";
 
@@ -38,6 +39,7 @@ async function loadScore() {
     clearTags();
     await osmd.load(xml);
     osmd.zoom = Number(Android.zoom()) || 1.0;
+    applyTeacherVisibility();
     osmd.render();
     osmd.cursor.show();
     Android.onLoaded(JSON.stringify(extract()));
@@ -62,9 +64,12 @@ function extract() {
       if (n.isRest() || !n.Pitch) continue;
       if (n.ParentVoiceEntry && n.ParentVoiceEntry.IsGrace) continue;
       const staff = n.ParentStaffEntry.ParentStaff;
-      const index = staff.ParentInstrument.Staves.indexOf(staff);
+      const instrument = staff.ParentInstrument;
+      // The student is the first part; any later part (Beyer's "Teacher" secondo) is accompaniment.
+      const part = osmd.Sheet.Instruments.indexOf(instrument);
+      const index = instrument.Staves.indexOf(staff);
       const tie = n.NoteTie && n.NoteTie.StartNote !== n;
-      notes.push({ midi: midiOf(n), hand: index >= 1 ? "L" : "R", tie: !!tie });
+      notes.push({ midi: midiOf(n), hand: part >= 1 ? "T" : index >= 1 ? "L" : "R", tie: !!tie, dur: soundingLength(n, len) });
     }
     steps.push({ measure: it.CurrentMeasureIndex, time, notes });
     gnotes.push(c.GNotesUnderCursor());
@@ -82,7 +87,43 @@ function extract() {
     beats: ts ? ts.Numerator : 4,
     beatType: ts ? ts.Denominator : 4,
     bpm: osmd.Sheet.DefaultStartTempoInBpm || 0,
+    parts: osmd.Sheet.Instruments.length,
+    sigs: sm.map((m) => {
+      const t = m.ActiveTimeSignature;
+      return t ? [t.Numerator, t.Denominator] : [4, 4];
+    }),
   };
+}
+
+// A tie start sounds for the whole tied length.
+function soundingLength(n, len) {
+  try {
+    if (n.NoteTie && n.NoteTie.StartNote === n && n.NoteTie.Duration) return n.NoteTie.Duration.RealValue;
+  } catch (e) { /* older OSMD */ }
+  return len;
+}
+
+function applyTeacherVisibility() {
+  const parts = osmd.Sheet.Instruments;
+  for (let i = 1; i < parts.length; i++) parts[i].Visible = teacherVisible;
+  // Name the parts only when there is more than one, so "Teacher" is labelled.
+  osmd.setOptions({ drawPartNames: parts.length > 1 && teacherVisible });
+}
+
+function setTeacherVisible(v) {
+  teacherVisible = !!v;
+  if (!osmd || !osmd.Sheet) return;
+  applyTeacherVisibility();
+  rerender();
+}
+
+function rerender() {
+  const keep = cur;
+  clearTags();
+  osmd.render();
+  osmd.cursor.show();
+  extract();
+  gotoStep(keep);
 }
 
 function gotoStep(i) {
@@ -98,9 +139,18 @@ function gotoStep(i) {
   cur = i;
 }
 
+function isStudent(note) {
+  try {
+    return osmd.Sheet.Instruments.indexOf(note.ParentStaffEntry.ParentStaff.ParentInstrument) === 0;
+  } catch (e) {
+    return true;
+  }
+}
+
 function colorNotes(step, midis, color) {
   for (const g of gnotes[step] || []) {
-    if (midis.length === 0 || midis.includes(midiOf(g.sourceNote))) {
+    // An empty list resets every note; otherwise only the student's part is marked.
+    if (midis.length === 0 || (midis.includes(midiOf(g.sourceNote)) && isStudent(g.sourceNote))) {
       try { g.setColor(color, { applyToNoteheads: true, applyToStem: true, applyToModifiers: true }); } catch (e) { /* rest or unsupported */ }
     }
   }
@@ -112,6 +162,7 @@ function anchor(step) {
   let top = null;
   let bottom = null;
   for (const g of gnotes[step] || []) {
+    if (!isStudent(g.sourceNote)) continue;
     const el = g.getSVGGElement && g.getSVGGElement();
     if (!el) continue;
     const r = el.getBoundingClientRect();
@@ -158,12 +209,7 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     if (!osmd || !osmd.Sheet) return;
-    const keep = cur;
-    clearTags();
-    osmd.render();
-    osmd.cursor.show();
-    extract();
-    gotoStep(keep);
+    rerender();
   }, 250);
 });
 

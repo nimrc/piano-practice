@@ -1,31 +1,112 @@
 package com.nimrc.piano.practice
 
-enum class Hand { RIGHT, LEFT }
+/** Who plays a note. [TEACHER] is any part after the first (Beyer's secondo); the student never plays it. */
+enum class Hand { RIGHT, LEFT, TEACHER }
 
 enum class HandSelection(val zh: String) {
     RIGHT("右手"), LEFT("左手"), BOTH("双手");
 
-    fun includes(hand: Hand) = this == BOTH || (this == RIGHT && hand == Hand.RIGHT) || (this == LEFT && hand == Hand.LEFT)
+    fun includes(hand: Hand) = when (hand) {
+        Hand.TEACHER -> false
+        Hand.RIGHT -> this != LEFT
+        Hand.LEFT -> this != RIGHT
+    }
 }
 
-/** One note of a cursor position. A tie continuation is held over, not played again. */
-data class ScoreNote(val midi: Int, val hand: Hand, val tieContinuation: Boolean = false)
+/**
+ * One note of a cursor position. A tie continuation is held over, not played again.
+ * [duration] is how long it sounds, in whole notes (the full tied length for a tie start).
+ */
+data class ScoreNote(val midi: Int, val hand: Hand, val tieContinuation: Boolean = false, val duration: Double = 0.25)
 
 /**
  * One cursor position of the score: everything that starts at [time] (whole notes from the
- * start, repeats unrolled). [measure] is the 0-based measure index.
+ * start, repeats unrolled, so [measure] can go back). [measure] is the 0-based measure index.
  */
 data class ScoreStep(val index: Int, val measure: Int, val time: Double, val notes: List<ScoreNote>)
 
-class Score(val steps: List<ScoreStep>, val endTime: Double, val beatsPerBar: Int = 4, val beatUnit: Int = 4) {
-    val measureCount: Int get() = (steps.maxOfOrNull { it.measure } ?: -1) + 1
+data class TimeSignature(val beats: Int, val beatType: Int)
 
-    /** Start time of [measure], or the end of the score past the last one. */
-    fun measureStart(measure: Int): Double =
-        steps.firstOrNull { it.measure >= measure }?.time ?: endTime
+/**
+ * A score as the cursor walks it. [signatures] has one entry per measure index; the beat
+ * unit of the first one is the metronome's unit for the whole piece.
+ */
+class Score(val steps: List<ScoreStep>, val endTime: Double, signatures: List<TimeSignature> = emptyList()) {
+    val signatures: List<TimeSignature> = signatures.ifEmpty { listOf(TimeSignature(4, 4)) }
+    val beatUnit: Int get() = signatures.first().beatType
+    val beatsPerBar: Int get() = signatures.first().beats
+    val measureCount: Int get() = maxOf((steps.maxOfOrNull { it.measure } ?: -1) + 1, if (signatures.size > 1) signatures.size else 0)
+
+    fun signature(measure: Int): TimeSignature = signatures.getOrElse(measure) { signatures.last() }
+
+    /** Length of [measure] in metronome beats, for the count-in. */
+    fun beatsIn(measure: Int): Int = signature(measure).let { maxOf(1, it.beats * beatUnit / it.beatType) }
 
     fun expected(step: ScoreStep, hands: HandSelection): Set<Int> =
         step.notes.filter { hands.includes(it.hand) && !it.tieContinuation }.mapTo(mutableSetOf()) { it.midi }
+
+    val hasTeacher: Boolean get() = steps.any { s -> s.notes.any { it.hand == Hand.TEACHER } }
+
+    /** Every student note played by [hand]: for pieces printed for one hand on one staff (index.json "hand"). */
+    fun withStudentHand(hand: Hand): Score = Score(
+        steps.map { s -> s.copy(notes = s.notes.map { if (it.hand == Hand.TEACHER) it else it.copy(hand = hand) }) },
+        endTime,
+        signatures,
+    )
+
+    /**
+     * Step indices of [region] (inclusive measures; null for all). With repeats a measure
+     * occurs more than once, so this is the unbroken run of steps inside the region that
+     * covers the most of its measures, the earliest on a tie. A repeat inside the region
+     * stays in the run; one that leaves it ends the run.
+     */
+    fun stepRange(region: IntRange?): IntRange {
+        if (region == null) return steps.indices
+        var best = IntRange.EMPTY
+        var bestCover = 0
+        var i = 0
+        while (i < steps.size) {
+            if (steps[i].measure !in region) { i++; continue }
+            val start = i
+            while (i + 1 < steps.size && steps[i + 1].measure in region) i++
+            val cover = (start..i).mapTo(HashSet()) { steps[it].measure }.size
+            if (cover > bestCover) { best = start..i; bestCover = cover }
+            i++
+        }
+        return best
+    }
+
+    /** Whole-note span of [region]: from its first step to the step after it (or the end). */
+    fun span(region: IntRange?): ClosedRange<Double> {
+        if (region == null) return 0.0..endTime
+        val r = stepRange(region)
+        if (r.isEmpty()) return 0.0..0.0
+        return steps[r.first].time..(steps.getOrNull(r.last + 1)?.time ?: endTime)
+    }
+
+    fun stepsIn(region: IntRange?): List<ScoreStep> = stepRange(region).map { steps[it] }
+
+    /** The measure the region's pass starts in; its signature sets the count-in. */
+    fun firstMeasure(region: IntRange?): Int = stepRange(region).firstOrNull()?.let { steps[it].measure } ?: 0
+
+    /**
+     * Beats (in the metronome's unit, from the region start) where a bar begins, so the
+     * metronome accents follow time signature changes and repeats.
+     */
+    fun downbeats(region: IntRange?): Set<Long> {
+        val r = stepRange(region)
+        if (r.isEmpty()) return setOf(0L)
+        val start = steps[r.first].time
+        val out = sortedSetOf(0L)
+        for (i in r) {
+            if (i == r.first || steps[i].measure != steps[i - 1].measure) {
+                val beat = (steps[i].time - start) * beatUnit
+                val whole = Math.round(beat)
+                if (kotlin.math.abs(beat - whole) < 1e-6) out += whole
+            }
+        }
+        return out
+    }
 }
 
 sealed interface FollowEvent {
@@ -49,6 +130,7 @@ class WaitFollower(
     private val hands: HandSelection,
     private val loop: IntRange? = null,
 ) {
+    private val range = score.stepRange(loop)
     var position: Int = -1
         private set
     var finished = false
@@ -103,50 +185,40 @@ class WaitFollower(
         return FollowEvent.Finished(from)
     }
 
-    private fun inRange(step: ScoreStep) = loop == null || step.measure in loop
+    private fun firstPlayable(): Int? = nextPlayable(range.first)
 
-    private fun firstPlayable(): Int? = nextPlayable(0)
-
-    private fun nextPlayable(from: Int): Int? {
-        for (i in from until score.steps.size) {
-            val s = score.steps[i]
-            if (loop != null && s.measure > loop.last) return null
-            if (inRange(s) && expected(i).isNotEmpty()) return i
-        }
-        return null
-    }
+    private fun nextPlayable(from: Int): Int? = (maxOf(from, range.first)..range.last).firstOrNull { expected(it).isNotEmpty() }
 }
 
 sealed interface TempoEvent {
     data class Hit(val step: Int, val midi: Int, val deviationMs: Double) : TempoEvent
     data class Wrong(val step: Int, val midi: Int) : TempoEvent
     data class Missed(val step: Int, val midis: Set<Int>) : TempoEvent
-    data class Moved(val step: Int, val wrapped: Boolean) : TempoEvent
+    data class Moved(val step: Int) : TempoEvent
 }
 
 /**
- * 按速度跟弹: the cursor follows the metronome. A key counts for the nearest step within
- * [toleranceMs] that still expects it; a step's unplayed keys are reported missed once the
- * clock has passed it by the tolerance.
+ * 按速度跟弹: one pass over [region] (inclusive measures, or the whole score) following the
+ * metronome. A key counts for the nearest step within [toleranceMs] that still expects it;
+ * a step's unplayed keys are reported missed once the clock has passed it by the tolerance.
  *
- * Time arguments are whole notes since the score (or loop) began, not wrapped.
+ * Time arguments are whole notes since the region began.
  */
 class TempoFollower(
     private val score: Score,
     private val hands: HandSelection,
-    private val loop: IntRange? = null,
+    region: IntRange? = null,
     private val msPerWhole: Double,
-    private val toleranceMs: Double = 180.0,
+    val toleranceMs: Double = DEFAULT_TOLERANCE_MS,
 ) {
-    private val regionStart = loop?.let { score.measureStart(it.first) } ?: 0.0
-    private val regionEnd = loop?.let { score.measureStart(it.last + 1) } ?: score.endTime
-    private val regionLength = regionEnd - regionStart
-    private val steps = score.steps.filter { it.time >= regionStart && it.time < regionEnd }
+    private val regionStart = score.span(region).start
+    private val regionLength = score.span(region).endInclusive - regionStart
+    private val steps = score.stepsIn(region)
     private val tolerance = toleranceMs / msPerWhole
-
-    private var lap = 0
-    private val pending = HashMap<Int, MutableSet<Int>>()
+    private val pending = steps.map { score.expected(it, hands).toMutableSet() }
     private var settledUpTo = -1 // index into [steps] of the last step reported missed or complete
+    private var lastElapsed = 0.0
+
     var cursor: Int = -1
         private set
     var hits = 0
@@ -155,79 +227,56 @@ class TempoFollower(
         private set
     var wrongs = 0
         private set
-    val finished: Boolean get() = loop == null && lastElapsed >= regionLength + tolerance
-    private var lastElapsed = 0.0
-
-    init {
-        resetLap()
-    }
-
-    private fun resetLap() {
-        pending.clear()
-        steps.forEachIndexed { i, s -> pending[i] = score.expected(s, hands).toMutableSet() }
-        settledUpTo = -1
-    }
+    val finished: Boolean get() = lastElapsed >= regionLength + tolerance
 
     /** Advances the clock; returns cursor moves and misses in order. */
     fun advanceTo(elapsed: Double): List<TempoEvent> {
         val out = mutableListOf<TempoEvent>()
         lastElapsed = elapsed
-        val newLap = if (loop != null && regionLength > 0) (elapsed / regionLength).toInt().coerceAtLeast(0) else 0
-        while (lap < newLap) {
-            settleUntil(Double.MAX_VALUE, out)
-            lap++
-            resetLap()
-        }
-        val t = localTime(elapsed)
-        settleUntil(t - tolerance, out)
-        val cur = steps.indexOfLast { it.time - regionStart <= t + 1e-9 }
-        if (cur >= 0) {
-            val index = steps[cur].index
-            if (index != cursor) {
-                val wrapped = cursor >= 0 && index < cursor
-                cursor = index
-                out += TempoEvent.Moved(index, wrapped)
-            }
+        settleUntil(if (finished) Double.MAX_VALUE else elapsed - tolerance, out)
+        val cur = steps.indexOfLast { it.time - regionStart <= elapsed + 1e-9 }
+        if (cur >= 0 && steps[cur].index != cursor) {
+            cursor = steps[cur].index
+            out += TempoEvent.Moved(cursor)
         }
         return out
     }
 
     fun onNoteOn(midi: Int, elapsed: Double): TempoEvent? {
-        if (loop != null && regionLength > 0 && (elapsed / regionLength).toInt() != lap) return null
-        val t = localTime(elapsed)
+        if (steps.isEmpty() || finished) return null
         var best = -1
         var bestDist = Double.MAX_VALUE
         steps.forEachIndexed { i, s ->
-            val d = kotlin.math.abs(s.time - regionStart - t)
-            if (d <= tolerance && midi in pending[i].orEmpty() && d < bestDist) {
+            val d = kotlin.math.abs(s.time - regionStart - elapsed)
+            if (d <= tolerance && midi in pending[i] && d < bestDist) {
                 best = i
                 bestDist = d
             }
         }
         if (best >= 0) {
-            pending[best]!!.remove(midi)
+            pending[best].remove(midi)
             hits++
-            val dev = (t - (steps[best].time - regionStart)) * msPerWhole
+            val dev = (elapsed - (steps[best].time - regionStart)) * msPerWhole
             return TempoEvent.Hit(steps[best].index, midi, dev)
         }
-        if (steps.isEmpty()) return null
-        val near = steps.indexOfLast { it.time - regionStart <= t + tolerance }.coerceAtLeast(0)
+        val near = steps.indexOfLast { it.time - regionStart <= elapsed + tolerance }.coerceAtLeast(0)
         wrongs++
         return TempoEvent.Wrong(steps[near].index, midi)
     }
 
-    private fun localTime(elapsed: Double): Double =
-        if (loop != null && regionLength > 0) elapsed - lap * regionLength else elapsed
-
     private fun settleUntil(t: Double, out: MutableList<TempoEvent>) {
         while (settledUpTo + 1 < steps.size && steps[settledUpTo + 1].time - regionStart <= t) {
             settledUpTo++
-            val left = pending[settledUpTo].orEmpty()
+            val left = pending[settledUpTo]
             if (left.isNotEmpty()) {
                 misses += left.size
                 out += TempoEvent.Missed(steps[settledUpTo].index, left.toSet())
-                pending[settledUpTo] = mutableSetOf()
+                left.clear()
             }
         }
+    }
+
+    companion object {
+        const val DEFAULT_TOLERANCE_MS = 180.0
     }
 }

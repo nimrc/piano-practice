@@ -38,7 +38,7 @@ class TempoFollowerTest {
         val f = TempoFollower(score, HandSelection.BOTH, msPerWhole = msPerWhole, toleranceMs = 100.0)
         f.onNoteOn(60, 0.0)
         val events = f.advanceTo(ms(650.0))
-        assertEquals(listOf(TempoEvent.Moved(1, wrapped = false), TempoEvent.Missed(1, setOf(61))).toSet(), events.toSet())
+        assertEquals(listOf(TempoEvent.Moved(1), TempoEvent.Missed(1, setOf(61))).toSet(), events.toSet())
         assertEquals(1, f.misses)
         assertEquals(1, f.hits)
     }
@@ -55,19 +55,19 @@ class TempoFollowerTest {
     }
 
     @Test
-    fun loopRestartsTheRegion() {
-        val f = TempoFollower(score, HandSelection.BOTH, loop = 1..1, msPerWhole = msPerWhole)
-        val first = f.advanceTo(0.0)
-        assertEquals(listOf(TempoEvent.Moved(4, wrapped = false)), first)
-        f.onNoteOn(64, 0.0)
-        f.advanceTo(ms(1600.0))
-        assertEquals(7, f.cursor)
-        // Second lap starts again at step 4; the remainder of lap one is missed.
-        val wrap = f.advanceTo(ms(2000.0 + 10))
-        assertTrue(wrap.contains(TempoEvent.Moved(4, wrapped = true)))
-        assertTrue(wrap.any { it is TempoEvent.Missed && it.step == 7 })
-        val hit = f.onNoteOn(64, ms(2000.0 + 20))
+    fun regionIsOnePassStartingAtItsFirstMeasure() {
+        val f = TempoFollower(score, HandSelection.BOTH, region = 1..1, msPerWhole = msPerWhole)
+        assertEquals(listOf(TempoEvent.Moved(4)), f.advanceTo(0.0))
+        val hit = f.onNoteOn(64, ms(20.0))
         assertEquals(4, (hit as TempoEvent.Hit).step)
         assertEquals(20.0, hit.deviationMs, 1e-6)
+        f.advanceTo(ms(1600.0))
+        assertEquals(7, f.cursor)
+        // Past the region end plus tolerance the pass is over and the rest is missed.
+        val end = f.advanceTo(ms(2000.0 + 200))
+        assertTrue(f.finished)
+        assertEquals(listOf(7), end.filterIsInstance<TempoEvent.Missed>().map { it.step })
+        assertEquals(3, f.misses)
+        assertEquals(null, f.onNoteOn(64, ms(2300.0)))
     }
 }
