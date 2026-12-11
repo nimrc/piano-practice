@@ -17,8 +17,6 @@ import com.nimrc.piano.InputEvent
 import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.PianoKeyboard
 
-val Correct = Color(0xFF2E9E5B)
-val Wrong = Color(0xFFD64545)
 
 @Composable
 fun Keyboard(
@@ -28,6 +26,7 @@ fun Keyboard(
     high: Int = 84,
     marks: Map<Int, Color> = emptyMap(),
     height: Dp = 132.dp,
+    glyphs: Map<Int, String> = emptyMap(),
 ) {
     val sounding by state.input.sounding.collectAsStateWithLifecycle()
     val settings by state.settings.collectAsStateWithLifecycle()
@@ -43,6 +42,7 @@ fun Keyboard(
         onUp = state::screenKeyUp,
         marks = marks,
         naming = settings.naming,
+        glyphs = glyphs,
         modifier = modifier.fillMaxWidth().height(if (compact) minOf(height, 84.dp) else height).padding(horizontal = 8.dp, vertical = if (compact) 2.dp else 6.dp),
     )
 }

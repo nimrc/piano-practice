@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  html, body { margin: 0; background: #fffdf8; }
+  :root { --paper: #fffdf8; --wrong: #c2410c; --missed: #b7791f; --tag-bg: rgba(255, 255, 255, .92); }
+  html, body { margin: 0; background: var(--paper); }
   #wrap { position: relative; padding-bottom: 40px; }
   .tag {
     position: absolute; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
-    font: 600 13px sans-serif; border-radius: 6px; padding: 0 4px; background: rgba(255, 255, 255, .9);
+    font: 700 15px sans-serif; border-radius: 7px; padding: 1px 5px; background: var(--tag-bg);
   }
-  .tag.wrong { color: #d64545; border: 1px solid #d64545; }
-  .tag.missed { color: #b0721a; border: 1px solid #b0721a; }
+  .tag.wrong { color: var(--wrong); border: 1.5px solid var(--wrong); }
+  .tag.missed { color: var(--missed); border: 1.5px dashed var(--missed); }
 </style>
 </head>
 <body>

@@ -15,16 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +39,30 @@ import com.nimrc.piano.practice.Rhythm
 import com.nimrc.piano.practice.RhythmHit
 import com.nimrc.piano.practice.TapTempo
 import com.nimrc.piano.ui.LocalCompact
-import com.nimrc.piano.ui.SettingSwitch
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.text.TextStyle
+import com.nimrc.piano.ui.FeedbackLine
+import com.nimrc.piano.ui.GlassSheet
+import com.nimrc.piano.ui.Grow
+import com.nimrc.piano.ui.Mark
+import com.nimrc.piano.ui.PaperCard
+import com.nimrc.piano.ui.PrimaryPill
+import com.nimrc.piano.ui.Segments
+import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.Toggle
+import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.theme.LocalTokens
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.Slider
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Play
+import io.github.suqi8.coui.kmp.preference.StepperPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -98,114 +111,127 @@ fun MetronomeScreen(state: AppState) {
     val beatIndex = if (position >= 0) Math.floorMod(floor(position).toLong(), beats.toLong()).toInt() else -1
     val phase = if (position >= 0) position - floor(position) else 1.0
 
-    Column(Modifier.fillMaxSize()) {
-    Row(Modifier.fillMaxWidth().weight(1f).padding(if (compact) 12.dp else 20.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("$bpm", fontSize = if (compact) 48.sp else 72.sp, fontWeight = FontWeight.Bold)
-                Text(" BPM", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.weight(1f))
-                Text("$beats/$unit", fontSize = if (compact) 28.sp else 40.sp, fontWeight = FontWeight.SemiBold)
-                Button(onClick = { running = !running }, modifier = Modifier.padding(start = 16.dp).width(120.dp).height(52.dp)) {
-                    Text(if (running) "停止" else "开始", fontSize = 20.sp)
-                }
-            }
-            Slider(
-                value = bpm.toFloat(),
-                onValueChange = { bpm = it.roundToInt() },
-                valueRange = TapTempo.MIN_BPM.toFloat()..TapTempo.MAX_BPM.toFloat(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (d in listOf(-5, -1, 1, 5)) {
-                    OutlinedButton(onClick = { bpm = (bpm + d).coerceIn(TapTempo.MIN_BPM, TapTempo.MAX_BPM) }) {
-                        Text(if (d > 0) "+$d" else "$d")
-                    }
-                }
-                FilledTonalButton(onClick = { tap.tap(System.currentTimeMillis())?.let { bpm = it } }) { Text("Tap") }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("每小节")
-                OutlinedButton(onClick = { beats = (beats - 1).coerceAtLeast(1) }) { Text("−") }
-                Text("$beats 拍", Modifier.width(48.dp))
-                OutlinedButton(onClick = { beats = (beats + 1).coerceAtMost(12) }) { Text("+") }
-                Text("以")
-                SingleChoiceSegmentedButtonRow {
-                    listOf(2, 4, 8).forEachIndexed { i, u ->
-                        SegmentedButton(unit == u, { unit = u }, SegmentedButtonDefaults.itemShape(i, 3)) { Text("$u 分") }
-                    }
-                }
-                Text("为一拍")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((b, u) in listOf(2 to 4, 3 to 4, 4 to 4, 6 to 8)) {
-                    FilterChip(beats == b && unit == u, { beats = b; unit = u }, label = { Text("$b/$u") })
-                }
-            }
-            SettingSwitch("首拍重音", accent) { accent = it }
+    val t = LocalTokens.current
+    var showOptions by remember { mutableStateOf(false) }
+
+    TopBarActions {
+        for ((b, u) in listOf(2 to 4, 3 to 4, 4 to 4, 6 to 8)) {
+            Toggle("$b/$u", beats == b && unit == u, { beats = b; unit = u })
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (i in 0 until beats) {
-                    val on = i == beatIndex
-                    val fresh = on && phase < 0.25
-                    val size = if (i == 0 && accent) 40.dp else 32.dp
-                    Box(
-                        Modifier.size(size).clip(CircleShape).background(
-                            when {
-                                fresh && i == 0 && accent -> MaterialTheme.colorScheme.tertiary
-                                fresh -> MaterialTheme.colorScheme.primary
-                                on -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                else -> MaterialTheme.colorScheme.surfaceVariant
-                            },
-                        ),
-                    )
-                }
-            }
-            SettingSwitch("节奏检测（比较按键和拍点）", detect) { detect = it }
-            if (detect) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("对齐到")
-                    SingleChoiceSegmentedButtonRow {
-                        listOf(1 to "每拍", 2 to "半拍", 4 to "1/4 拍").forEachIndexed { i, (s, label) ->
-                            SegmentedButton(subdivision == s, { subdivision = s }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(label) }
-                        }
-                    }
-                }
-                val last = hits.lastOrNull()
-                Text(
-                    last?.verdict ?: if (running) "跟着拍子弹任意键" else "开始节拍器后弹键",
-                    fontSize = if (compact) 28.sp else 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = when {
-                        last == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                        abs(last.deviationMs) <= Rhythm.ON_TIME_MS -> Correct
-                        abs(last.deviationMs) <= 60 -> MaterialTheme.colorScheme.tertiary
-                        else -> Wrong
-                    },
-                )
-                if (hits.isNotEmpty()) {
-                    val mean = hits.map { it.deviationMs }.average()
-                    val spread = hits.map { abs(it.deviationMs) }.average()
-                    Text("最近 ${hits.size} 次：平均 ${if (mean < 0) "快" else "慢"} ${abs(mean).roundToInt()} ms，平均偏差 ${spread.roundToInt()} ms")
-                    DeviationStrip(hits)
-                }
-            }
-        }
+        Grow()
+        PrimaryPill(if (running) "停止" else "开始", { running = !running }, icon = if (running) COUIIcons.Pause else COUIIcons.Play)
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "节拍器选项")
     }
-    Keyboard(state, low = 48, high = 72, height = 110.dp)
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            PaperCard(Modifier.weight(1f).fillMaxHeight(), padding = if (compact) 12.dp else 24.dp) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("$bpm", color = t.ink, style = TextStyle(fontFamily = t.serif, fontWeight = t.figureWeight, fontSize = if (compact) 64.sp else 112.sp, lineHeight = if (compact) 64.sp else 112.sp))
+                    Text(" BPM · $beats/$unit", Modifier.padding(bottom = if (compact) 8.dp else 18.dp), color = t.secondary, fontSize = if (compact) 18.sp else 24.sp)
+                }
+                Slider(
+                    value = bpm.toFloat(),
+                    onValueChange = { bpm = it.roundToInt() },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    valueRange = TapTempo.MIN_BPM.toFloat()..TapTempo.MAX_BPM.toFloat(),
+                    showKeyPoints = false,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for (d in listOf(-5, -1, 1, 5)) {
+                        SoftPill(if (d > 0) "+$d" else "−${-d}", { bpm = (bpm + d).coerceIn(TapTempo.MIN_BPM, TapTempo.MAX_BPM) })
+                    }
+                    Grow()
+                    PrimaryPill("Tap", { tap.tap(System.currentTimeMillis())?.let { bpm = it } }, accent = true)
+                }
+            }
+            PaperCard(Modifier.weight(1f).fillMaxHeight(), padding = if (compact) 12.dp else 24.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for (i in 0 until beats) {
+                        val on = i == beatIndex
+                        val fresh = on && phase < 0.25
+                        val down = i == 0 && accent
+                        val size = if (compact) (if (down) 34.dp else 26.dp) else (if (down) 52.dp else 40.dp)
+                        // The downbeat is bigger and ringed, so it reads without colour.
+                        Box(
+                            Modifier.size(size).clip(CircleShape)
+                                .background(
+                                    when {
+                                        fresh -> t.accent
+                                        on -> t.accent.copy(alpha = 0.35f)
+                                        else -> t.chip
+                                    },
+                                )
+                                .then(if (down) Modifier.border(3.dp, t.ink.copy(alpha = 0.6f), CircleShape) else Modifier),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(if (compact) 8.dp else 20.dp))
+                if (detect) {
+                    val last = hits.lastOrNull()
+                    FeedbackLine(
+                        last?.verdict ?: if (running) "跟着拍子弹任意键" else "开始节拍器后弹键",
+                        when {
+                            last == null -> Mark.INFO
+                            abs(last.deviationMs) <= Rhythm.ON_TIME_MS -> Mark.CORRECT
+                            abs(last.deviationMs) <= 60 -> Mark.MISSED
+                            else -> Mark.WRONG
+                        },
+                        size = if (compact) 22.sp else 34.sp,
+                    )
+                    if (hits.isNotEmpty()) {
+                        val mean = hits.map { it.deviationMs }.average()
+                        val spread = hits.map { abs(it.deviationMs) }.average()
+                        Text("最近 ${hits.size} 次：平均 ${if (mean < 0) "快" else "慢"} ${abs(mean).roundToInt()} ms，平均偏差 ${spread.roundToInt()} ms", color = t.secondary, fontSize = 16.sp)
+                        DeviationStrip(hits)
+                    }
+                } else {
+                    Text("节奏检测已关闭（选项里可开）", color = t.secondary, fontSize = 16.sp)
+                }
+            }
+        }
+        Keyboard(state, low = 48, high = 72, height = 110.dp)
+    }
+
+    GlassSheet(showOptions, "节拍器选项", { showOptions = false }) {
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item { StepperPreference(beats, { beats = it }, "每小节拍数", minValue = 1, maxValue = 12) }
+                item {
+                    BasicComponent(title = "以几分音符为一拍", endActions = {
+                        Segments(listOf("2 分", "4 分", "8 分"), listOf(2, 4, 8).indexOf(unit).coerceAtLeast(0), { unit = listOf(2, 4, 8)[it] }, Modifier.width(220.dp))
+                    })
+                }
+                item { SwitchPreference(accent, { accent = it }, "首拍重音") }
+                item { SwitchPreference(detect, { detect = it }, "节奏检测", summary = "比较按键和拍点，显示快慢多少毫秒") }
+                if (detect) {
+                    item {
+                        BasicComponent(title = "对齐到", endActions = {
+                            val subs = listOf(1 to "每拍", 2 to "半拍", 4 to "1/4 拍")
+                            Segments(subs.map { it.second }, subs.indexOfFirst { it.first == subdivision }.coerceAtLeast(0), { subdivision = subs[it].first }, Modifier.width(240.dp))
+                        })
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun DeviationStrip(hits: List<RhythmHit>) {
     // Each press as a dot: left of center is early, right is late, ±150 ms at the edges.
+    val t = LocalTokens.current
+    val ok = t.correct
+    val off = t.wrong
+    val early = t.missed
+    val axis = t.tertiary
     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(60.dp)) {
         val mid = size.width / 2
-        drawLine(androidx.compose.ui.graphics.Color.Gray, androidx.compose.ui.geometry.Offset(mid, 0f), androidx.compose.ui.geometry.Offset(mid, size.height), 2f)
+        drawLine(axis, androidx.compose.ui.geometry.Offset(mid, 0f), androidx.compose.ui.geometry.Offset(mid, size.height), 2f)
         hits.forEachIndexed { i, h ->
             val x = mid + (h.deviationMs / 150.0).coerceIn(-1.0, 1.0).toFloat() * (mid - 10)
             val y = size.height * (i + 1) / (hits.size + 1)
-            val c = if (abs(h.deviationMs) <= Rhythm.ON_TIME_MS) Correct else if (h.deviationMs < 0) androidx.compose.ui.graphics.Color(0xFF2F5BD3) else Wrong
+            val c = if (abs(h.deviationMs) <= Rhythm.ON_TIME_MS) ok else if (h.deviationMs < 0) early else off
             drawCircle(c, 6f * density / 2, androidx.compose.ui.geometry.Offset(x, y))
         }
     }

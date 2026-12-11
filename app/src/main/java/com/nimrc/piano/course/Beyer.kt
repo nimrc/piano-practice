@@ -60,15 +60,46 @@ object BeyerIndex {
         }.getOrDefault(emptyList())
     }
 
-    /** Groups consecutive entries that share a number (a theme and its variations); preparatory ones group under null. */
-    fun groups(entries: List<BeyerEntry>): List<Pair<Int?, List<IndexedValue<BeyerEntry>>>> {
-        val out = mutableListOf<Pair<Int?, MutableList<IndexedValue<BeyerEntry>>>>()
+    /**
+     * The headings of the course page, by id prefix: `prep-*` under 预备练习, consecutive entries that share a
+     * number (a theme and its variations) under 第 N 条, and every `scale-*` entry in one 音阶练习 group at the end.
+     */
+    fun groups(entries: List<BeyerEntry>): List<BeyerGroup> {
+        val out = mutableListOf<BeyerGroup>()
+        val scales = mutableListOf<IndexedValue<BeyerEntry>>()
         entries.withIndex().forEach { e ->
+            val kind = when {
+                e.value.id.startsWith("scale-") -> BeyerGroup.Kind.SCALE
+                e.value.id.startsWith("prep-") || e.value.number == null -> BeyerGroup.Kind.PREP
+                else -> BeyerGroup.Kind.NUMBERED
+            }
+            if (kind == BeyerGroup.Kind.SCALE) {
+                scales += e
+                return@forEach
+            }
+            val number = if (kind == BeyerGroup.Kind.NUMBERED) e.value.number else null
             val last = out.lastOrNull()
-            if (last != null && last.first == e.value.number) last.second += e else out += e.value.number to mutableListOf(e)
+            if (last != null && last.kind == kind && last.number == number) {
+                out[out.lastIndex] = last.copy(members = last.members + e)
+            } else {
+                out += BeyerGroup(kind, number, listOf(e))
+            }
         }
+        if (scales.isNotEmpty()) out += BeyerGroup(BeyerGroup.Kind.SCALE, null, scales)
         return out
     }
+}
+
+/** One heading on the course page and the entries under it, with their positions in the index. */
+data class BeyerGroup(val kind: Kind, val number: Int?, val members: List<IndexedValue<BeyerEntry>>) {
+    enum class Kind { PREP, NUMBERED, SCALE }
+
+    val title: String
+        get() = when (kind) {
+            Kind.PREP -> "预备练习"
+            Kind.NUMBERED -> "第 $number 条"
+            Kind.SCALE -> "音阶练习"
+        }
 }
 
 /** 过关标准: hands, tempo and score a full pass must reach. */

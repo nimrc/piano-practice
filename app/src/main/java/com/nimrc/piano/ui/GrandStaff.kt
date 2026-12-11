@@ -1,7 +1,7 @@
 package com.nimrc.piano.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.MaterialTheme
+import com.nimrc.piano.ui.theme.LocalTokens
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -52,14 +52,14 @@ private data class StaffColors(
 
 @Composable
 fun GrandStaff(chords: List<StaffChord>, modifier: Modifier = Modifier, showLandmarks: Boolean = true, only: Clef? = null) {
-    val scheme = MaterialTheme.colorScheme
+    val t = LocalTokens.current
     val colors = StaffColors(
-        ink = scheme.onSurface,
-        line = scheme.onSurface.copy(alpha = 0.55f),
-        landmark = scheme.tertiary.copy(alpha = 0.45f),
-        live = scheme.primary,
-        hit = Color(0xFF2E9E5B),
-        wrong = Color(0xFFD64545),
+        ink = t.ink,
+        line = t.ink.copy(alpha = 0.55f),
+        landmark = t.missed.copy(alpha = 0.5f),
+        live = t.accent,
+        hit = t.correct,
+        wrong = t.wrong,
     )
     val measurer = rememberTextMeasurer()
     // Show the staves plus room for the notes' ledger lines, stems and labels, so short screens keep a usable size.
@@ -260,6 +260,12 @@ private fun DrawScope.drawStaffChord(notes: List<SpelledNote>, x: Float, clef: C
         }
         rotate(-18f, Offset(cx, cy)) {
             drawOval(color, Offset(cx - 9.5f, cy - 7f), Size(19f, 14f))
+        }
+        // A wrong key also carries a cross, so it never depends on red alone.
+        if (kind == NoteKind.WRONG) {
+            val gx = cx + 16
+            drawLine(color, Offset(gx, cy - 6), Offset(gx + 12, cy + 6), 2.6f)
+            drawLine(color, Offset(gx, cy + 6), Offset(gx + 12, cy - 6), 2.6f)
         }
     }
     return if (clef == Clef.TREBLE) minOf(top, if (stemUp) top - 46 else top) else maxOf(bottom, if (stemUp) bottom else bottom + 46)

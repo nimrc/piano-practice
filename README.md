@@ -5,7 +5,7 @@ Beginner piano practice app for Android with USB MIDI input. It replaces the mic
 | Tab | What it does |
 | --- | --- |
 | 实时 | Sounding keys (chords too, sustain pedal honoured) on the grand staff, the keyboard, note names (C D E or do re mi), chord name, staff position in words |
-| 识谱 | Random target notes on treble / bass / grand staff within a chosen range, optional accidentals; wrong keys shown in red, accuracy, streak and reaction time |
+| 识谱 | Random target notes on treble / bass / grand staff within a chosen range, optional accidentals; wrong keys marked ✗ (colour plus shape), accuracy, streak and reaction time |
 | 跟弹 | MusicXML (.musicxml / .xml / .mxl, or the bundled pieces) rendered with OpenSheetMusicDisplay; wait mode or tempo mode with metronome count-in; left / right / both hands, the app playing the other hand and any teacher part (own volume / mute); loop a measure range; 示范 plays the piece with the cursor; speed in percent of the target with 渐进提速 (start 60%, +5% after a pass ≥ 90); every pass scored (音准 / 节奏), per-measure heat map, 练难点 loops the worst measure; passes recorded for replay and .mid export |
 | 拜厄 | Beyer Op.101 course from `assets/scores/beyer/index.json`: every exercise with key, time, focus and progress (未开始 / 练习中 / 已过关, best score, tempo reached), 继续 jumps to the current one, 已学到 marks earlier ones passed; pass criteria in settings |
 | 音程 | Play the second note of a named interval, name the interval shown on the staff (buttons or play both keys), or identify an interval by ear; configurable interval set (default m2–P8), up / down, melodic / harmonic |
@@ -13,7 +13,7 @@ Beginner piano practice app for Android with USB MIDI input. It replaces the mic
 
 ## Build
 
-JDK 17 and the Android SDK (compileSdk 37). The Gradle wrapper fetches everything else.
+JDK 17 and the Android SDK (compileSdk 37, minSdk 36: Android 16 or newer). The Gradle wrapper fetches everything else.
 
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
@@ -28,6 +28,7 @@ JDK 17 and the Android SDK (compileSdk 37). The Gradle wrapper fetches everythin
 - `course/Beyer` — reads `scores/beyer/index.json` and works out course progress.
 - `audio/Player` — the app's own notes at absolute times: on the keyboard over MIDI when it has MIDI in, else on the synth.
 - `music/` — spelled notes, staff geometry ported from `staff.js`, intervals spelled by number (C + m3 = E♭), chord names.
+- `ui/` — the look is specified in [`DESIGN.md`](DESIGN.md) (Slate, dark by default). Components come from [COUI](https://github.com/suqi8/coui) (`io.github.suqi8.coui.kmp`), themed from `ui/theme/Tokens.kt`; liquid glass (coui-blur `textureBlur`) is used only on the floating top bar, side rail and sheets (`ui/Glass.kt`), never over the score or keys. `PianoApp` is the shell; each page puts its few playing-time controls in the top bar with `TopBarActions` and the rest in a glass sheet.
 - `ui/GrandStaff` draws single notes, chords and intervals with Compose `Canvas` using the web page's geometry; scores use OpenSheetMusicDisplay 2.3.1 bundled in `app/src/main/assets/osmd/` and loaded offline in a `WebView` (`score.html`, `score.js`). The page only renders, moves the cursor and colours notes; following logic lives in Kotlin.
 
 ## Bundled scores

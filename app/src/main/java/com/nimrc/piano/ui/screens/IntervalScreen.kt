@@ -9,18 +9,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.sp
+import com.nimrc.piano.ui.FeedbackLine
+import com.nimrc.piano.ui.GlassSheet
+import com.nimrc.piano.ui.Grow
+import com.nimrc.piano.ui.Mark
+import com.nimrc.piano.ui.PrimaryPill
+import com.nimrc.piano.ui.Segments
+import com.nimrc.piano.ui.SheetSection
+import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.Title
+import com.nimrc.piano.ui.Toggle
+import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.theme.LocalTokens
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
@@ -60,7 +65,6 @@ fun IntervalScreen(state: AppState) {
     var enabled by remember { mutableStateOf(Interval.BEGINNER) }
     var directions by remember { mutableStateOf(setOf(IntervalDirection.UP)) }
     var harmonic by rememberSaveable { mutableStateOf(false) }
-    var showRange by remember { mutableStateOf(false) }
     val compact = LocalCompact.current
     val config = IntervalConfig(mode, enabled, directions, harmonic)
     val quiz = remember(config) { IntervalQuiz(config) }
@@ -129,67 +133,32 @@ fun IntervalScreen(state: AppState) {
         }
     }
 
+    val t = LocalTokens.current
+    var showOptions by remember { mutableStateOf(false) }
+    fun next() {
+        quiz.nextQuestion(); solved = null; wrongKey = null; feedback = null; version++
+    }
+
+    TopBarActions {
+        Segments(IntervalMode.entries.map { it.zh }, IntervalMode.entries.indexOf(mode), { mode = IntervalMode.entries[it] }, Modifier.width(if (compact) 260.dp else 360.dp))
+        Grow()
+        SoftPill(if (mode == IntervalMode.EAR) "重播" else "听一听", { playQuestion(q) }, icon = COUIIcons.VolumeUp)
+        PrimaryPill("下一题", ::next, icon = COUIIcons.ChevronForward)
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "音程选项")
+    }
+
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SingleChoiceSegmentedButtonRow(Modifier.width(if (compact) 360.dp else 480.dp)) {
-                IntervalMode.entries.forEachIndexed { i, m ->
-                    SegmentedButton(mode == m, { mode = m }, SegmentedButtonDefaults.itemShape(i, IntervalMode.entries.size)) { Text(m.zh) }
-                }
+            Column(Modifier.weight(1f)) {
+                Title(prompt, size = if (compact) 20.sp else 26.sp)
+                val f = feedback
+                if (f != null) FeedbackLine(f, if (good) Mark.CORRECT else Mark.WRONG, size = if (compact) 17.sp else 22.sp)
             }
-            for (d in IntervalDirection.entries) {
-                FilterChip(
-                    d in directions,
-                    { directions = if (d in directions && directions.size > 1) directions - d else directions + d },
-                    label = { Text(d.zh) },
-                )
-            }
-            if (compact) {
-                OutlinedButton(onClick = { showRange = true }) { Text("音程范围 (${enabled.size})") }
-            }
-            if (mode != IntervalMode.PLAY_SECOND) {
-                FilterChip(harmonic, { harmonic = !harmonic }, label = { Text(if (harmonic) "和声音程" else "旋律音程") })
-            }
-        }
-        val rangeChips: @Composable () -> Unit = {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (iv in Interval.entries) {
-                    FilterChip(
-                        iv in enabled,
-                        { enabled = if (iv in enabled && enabled.size > 1) enabled - iv else enabled + iv },
-                        label = { Text(iv.zh) },
-                    )
-                }
-            }
-        }
-        if (compact) {
-            if (showRange) {
-                AlertDialog(
-                    onDismissRequest = { showRange = false },
-                    confirmButton = { TextButton(onClick = { showRange = false }) { Text("完成") } },
-                    title = { Text("音程范围") },
-                    text = { rangeChips() },
-                )
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("音程范围", Modifier.padding(end = 6.dp), style = MaterialTheme.typography.labelMedium)
-                rangeChips()
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Stats("正确" to "${quiz.correct}", "错误" to "${quiz.wrong}", "正确率" to percent(quiz.accuracy), "连对" to "${quiz.streak}")
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(prompt, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                feedback?.let { Text(it, color = if (good) Correct else Wrong) }
-            }
-            OutlinedButton(onClick = { playQuestion(q) }) { Text(if (mode == IntervalMode.EAR) "重播" else "听一听") }
-            OutlinedButton(onClick = { quiz.nextQuestion(); solved = null; wrongKey = null; feedback = null; version++ }, Modifier.padding(start = 8.dp)) {
-                Text("下一题")
-            }
+            Stats("✓ 正确" to "${quiz.correct}", "✗ 错误" to "${quiz.wrong}", "正确率" to percent(quiz.accuracy), "连对" to "${quiz.streak}")
         }
         GrandStaff(
             chords,
@@ -200,24 +169,39 @@ fun IntervalScreen(state: AppState) {
         )
         if (mode != IntervalMode.PLAY_SECOND) {
             FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 for (iv in Interval.entries.filter { it in enabled }) {
-                    Button(
-                        onClick = { onResult(quiz.answer(iv)) },
-                        colors = ButtonDefaults.buttonColors(),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.width(if (compact) 64.dp else 96.dp),
-                    ) { Text(iv.zh, maxLines = 1) }
+                    SoftPill(iv.zh, { onResult(quiz.answer(iv)) }, Modifier.widthIn(min = if (compact) 64.dp else 96.dp))
                 }
             }
         }
         val marks = buildMap<Int, Color> {
-            if (mode == IntervalMode.PLAY_SECOND) put(q.root.midi, Color(0xFF9DB4FF))
-            wrongKey?.let { put(it, Wrong) }
+            if (mode == IntervalMode.PLAY_SECOND) put(q.root.midi, t.accent.copy(alpha = 0.55f))
+            wrongKey?.let { put(it, t.wrong) }
         }
+        val glyphs = buildMap { wrongKey?.let { put(it, "✗") } }
         // 听辨 is answered with the buttons; keys are ignored there.
-        if (mode != IntervalMode.EAR) Keyboard(state, marks = marks, height = 120.dp)
+        if (mode != IntervalMode.EAR) Keyboard(state, marks = marks, glyphs = glyphs, height = 120.dp)
+    }
+
+    GlassSheet(showOptions, "音程选项", { showOptions = false }) {
+        SheetSection("方向")
+        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (d in IntervalDirection.entries) {
+                Toggle(d.zh, d in directions, { directions = if (d in directions && directions.size > 1) directions - d else directions + d })
+            }
+            if (mode != IntervalMode.PLAY_SECOND) {
+                Toggle("和声音程（同时响）", harmonic, { harmonic = !harmonic })
+            }
+        }
+        SheetSection("音程范围（${enabled.size}）")
+        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (iv in Interval.entries) {
+                Toggle(iv.zh, iv in enabled, { enabled = if (iv in enabled && enabled.size > 1) enabled - iv else enabled + iv })
+            }
+        }
     }
 }

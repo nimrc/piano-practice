@@ -7,7 +7,8 @@ let gnotes = []; // graphical notes per cursor step
 let cur = 0;
 let teacherVisible = true;
 const tags = new Map(); // "kind:step" -> element
-const INK = "#000000";
+let INK = "#000000";
+let CURSOR = { color: "#2f5bd3", alpha: 0.3 };
 
 function midiOf(note) {
   const p = note && note.Pitch;
@@ -33,7 +34,8 @@ async function loadScore() {
         drawComposer: true,
         drawPartNames: false,
         followCursor: true,
-        cursorsOptions: [{ type: 0, color: "#2f5bd3", alpha: 0.3, follow: true }],
+        cursorsOptions: [{ type: 0, color: CURSOR.color, alpha: CURSOR.alpha, follow: true }],
+        defaultColorMusic: INK,
       });
     }
     clearTags();
@@ -202,6 +204,21 @@ function clearTags() {
 function clearMarks() {
   clearTags();
   gnotes.forEach((_, i) => colorNotes(i, [], INK));
+}
+
+// Paper, music ink and cursor from the app theme; re-renders a loaded score, which drops marks.
+function setTheme(t) {
+  const root = document.documentElement.style;
+  root.setProperty("--paper", t.paper);
+  root.setProperty("--wrong", t.wrong);
+  root.setProperty("--missed", t.missed);
+  root.setProperty("--tag-bg", t.tagBg);
+  const changed = INK !== t.ink || CURSOR.color !== t.cursor;
+  INK = t.ink;
+  CURSOR = { color: t.cursor, alpha: t.cursorAlpha };
+  if (!osmd || !changed) return;
+  osmd.setOptions({ defaultColorMusic: INK, cursorsOptions: [{ type: 0, color: CURSOR.color, alpha: CURSOR.alpha, follow: true }] });
+  if (osmd.Sheet) rerender();
 }
 
 let resizeTimer = null;

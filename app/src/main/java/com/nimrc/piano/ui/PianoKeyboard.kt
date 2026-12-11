@@ -1,7 +1,6 @@
 package com.nimrc.piano.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,6 +14,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import com.nimrc.piano.ui.theme.LocalTokens
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
@@ -55,13 +56,17 @@ fun PianoKeyboard(
     modifier: Modifier = Modifier,
     marks: Map<Int, Color> = emptyMap(),
     naming: NoteNaming = NoteNaming.LETTER,
+    glyphs: Map<Int, String> = emptyMap(),
 ) {
     val down by rememberUpdatedState(onDown)
     val up by rememberUpdatedState(onUp)
     val active = remember { HashMap<PointerId, Int>() }
     val measurer = rememberTextMeasurer()
-    val scheme = MaterialTheme.colorScheme
-    val press = scheme.primary
+    val t = LocalTokens.current
+    val press = t.accent
+    // Dimmed ivory at night so the keys do not glare.
+    val ivory = if (t.dark) Color(0xFFCFC9BE) else Color.White
+    val ebony = if (t.dark) Color(0xFF111214) else Color(0xFF1F232A)
     Canvas(
         modifier.pointerInput(low, high) {
             awaitPointerEventScope {
@@ -96,10 +101,11 @@ fun PianoKeyboard(
     ) {
         val keys = layoutKeys(low, high, size.width)
         val blackH = size.height * 0.62f
-        val labelStyle = TextStyle(fontSize = 10.sp, color = Color(0xFF555B66))
+        val labelStyle = TextStyle(fontSize = 11.sp, color = Color(0xFF555B66))
+        val glyphStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
         val showAll = keys.first { !it.black }.width > 30f * density
         for (k in keys.filter { !it.black }) {
-            val fill = marks[k.midi] ?: if (k.midi in sounding) press.copy(alpha = 0.55f) else Color.White
+            val fill = marks[k.midi] ?: if (k.midi in sounding) press.copy(alpha = 0.55f) else ivory
             drawRoundRect(fill, Offset(k.left + 1, 0f), Size(k.width - 2, size.height), CornerRadius(6f, 6f))
             drawRoundRect(Color(0x33000000), Offset(k.left + 1, 0f), Size(k.width - 2, size.height), CornerRadius(6f, 6f), style = Stroke(1f))
             val isC = k.midi % 12 == 0
@@ -108,10 +114,18 @@ fun PianoKeyboard(
                 val layout = measurer.measure(label, if (isC) labelStyle.copy(color = Color(0xFF222831)) else labelStyle)
                 drawText(layout, topLeft = Offset(k.left + (k.width - layout.size.width) / 2, size.height - layout.size.height - 6))
             }
+            glyphs[k.midi]?.let { g ->
+                val layout = measurer.measure(g, glyphStyle)
+                drawText(layout, topLeft = Offset(k.left + (k.width - layout.size.width) / 2, blackH + (size.height - blackH - layout.size.height) / 2 - 8))
+            }
         }
         for (k in keys.filter { it.black }) {
-            val fill = marks[k.midi] ?: if (k.midi in sounding) press else Color(0xFF1F232A)
+            val fill = marks[k.midi] ?: if (k.midi in sounding) press else ebony
             drawRoundRect(fill, Offset(k.left, 0f), Size(k.width, blackH), CornerRadius(4f, 4f))
+            glyphs[k.midi]?.let { g ->
+                val layout = measurer.measure(g, glyphStyle.copy(fontSize = 14.sp))
+                drawText(layout, topLeft = Offset(k.left + (k.width - layout.size.width) / 2, blackH - layout.size.height - 6))
+            }
         }
     }
 }

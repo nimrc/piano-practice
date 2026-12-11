@@ -54,6 +54,14 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
 
     fun setTeacherVisible(visible: Boolean) = js("setTeacherVisible($visible)")
 
+    /** Colours as `#RRGGBB`. */
+    fun setTheme(paper: String, ink: String, cursor: String, cursorAlpha: Double, wrong: String, missed: String, tagBg: String) {
+        view.setBackgroundColor(android.graphics.Color.parseColor(paper))
+        val o = JSONObject().put("paper", paper).put("ink", ink).put("cursor", cursor).put("cursorAlpha", cursorAlpha)
+            .put("wrong", wrong).put("missed", missed).put("tagBg", tagBg)
+        js("setTheme($o)")
+    }
+
     fun destroy() {
         view.destroy()
     }

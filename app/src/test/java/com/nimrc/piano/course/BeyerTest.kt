@@ -55,8 +55,19 @@ class BeyerTest {
     @Test
     fun themeAndVariationsGroupUnderOneNumber() {
         val g = BeyerIndex.groups(entries)
-        assertEquals(listOf(null, 1, 3), g.map { it.first })
-        assertEquals(listOf(1, 2), g[1].second.map { it.index })
+        assertEquals(listOf(null, 1, 3), g.map { it.number })
+        assertEquals(listOf(BeyerGroup.Kind.PREP, BeyerGroup.Kind.NUMBERED, BeyerGroup.Kind.NUMBERED), g.map { it.kind })
+        assertEquals(listOf(1, 2), g[1].members.map { it.index })
+    }
+
+    @Test
+    fun preparatoryAndScaleEntriesGroupByIdPrefix() {
+        val withScales = BeyerIndex.parse(String(resource("beyer/index-scales.json")))
+        val g = BeyerIndex.groups(withScales)
+        assertEquals(listOf("预备练习", "第 1 条", "第 109 条", "音阶练习"), g.map { it.title })
+        assertEquals(listOf("prep-01", "prep-02"), g[0].members.map { it.value.id })
+        // Scales keep their index positions, so progress and opening still line up with the file.
+        assertEquals(listOf("scale-01", "scale-02") to listOf(4, 5), g[3].members.map { it.value.id } to g[3].members.map { it.index })
     }
 
     private fun attempt(percent: Int, overall: Int, hands: HandSelection = HandSelection.BOTH, loop: IntRange? = null, tempo: Boolean = true) =

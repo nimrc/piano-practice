@@ -1,64 +1,87 @@
 package com.nimrc.piano.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
 import com.nimrc.piano.course.BeyerEntry
+import com.nimrc.piano.course.BeyerGroup
 import com.nimrc.piano.course.BeyerIndex
 import com.nimrc.piano.course.Progress
 import com.nimrc.piano.course.Status
 import com.nimrc.piano.course.currentEntry
 import com.nimrc.piano.course.progressOf
+import com.nimrc.piano.practice.Hand
+import com.nimrc.piano.ui.FeedbackLine
+import com.nimrc.piano.ui.Figure
+import com.nimrc.piano.ui.GlassSheet
+import com.nimrc.piano.ui.LocalChrome
+import com.nimrc.piano.ui.LocalCompact
+import com.nimrc.piano.ui.Mark
+import com.nimrc.piano.ui.PaperCard
+import com.nimrc.piano.ui.PrimaryPill
+import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.Title
+import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.Touch
+import com.nimrc.piano.ui.theme.LocalTokens
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Play
 
-private val STATUS_COLOR = mapOf(
-    Status.NOT_STARTED to Color(0xFFE4E4E4),
-    Status.PRACTICING to Color(0xFFFFE08A),
-    Status.PASSED to Color(0xFFBFE5CB),
-)
+/** Shape first, colour second: ✓ passed, ◐ practising, ○ not started. */
+private val Status.glyph get() = when (this) {
+    Status.PASSED -> "✓"
+    Status.PRACTICING -> "◐"
+    Status.NOT_STARTED -> "○"
+}
 
 /** 拜厄 Op.101: every exercise from index.json with its progress; tapping one opens it in 跟弹. */
 @Composable
 fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
+    val t = LocalTokens.current
+    val chrome = LocalChrome.current
     val entries = state.beyer
     if (entries.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().padding(chrome.content), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("谱子还没导入", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("没有找到 ${BeyerIndex.PATH}，或者里面没有练习。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Title("谱子还没导入", size = 30.sp)
+                Text("没有找到 ${BeyerIndex.PATH}，或者里面没有练习。", color = t.secondary, fontSize = 16.sp)
             }
         }
         return
@@ -74,123 +97,185 @@ fun BeyerScreen(state: AppState, onOpen: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
     val groups = remember(entries) { BeyerIndex.groups(entries) }
-    val list = rememberLazyListState()
-    LaunchedEffect(Unit) {
-        val i = current ?: return@LaunchedEffect
-        list.scrollToItem(groups.indexOfFirst { g -> g.second.any { it.index == i } }.coerceAtLeast(0))
-    }
+    val list = rememberLazyGridState()
 
     fun open(i: Int) {
         if (state.openBeyer(i)) onOpen() else error = "打不开 ${entries[i].file}"
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    TopBarActions {
+        Text("已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
+        Spacer(Modifier.weight(1f))
+        SoftPill("已学到…", { picking = true })
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = if (maxWidth > 1000.dp) 2 else 1
+        val pad = chrome.content
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize(),
+            state = list,
+            contentPadding = PaddingValues(
+                start = pad.calculateLeftPadding(chrome.ltr) + 4.dp,
+                top = pad.calculateTopPadding() + 4.dp,
+                end = pad.calculateRightPadding(chrome.ltr) + 4.dp,
+                bottom = 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("拜厄钢琴基本教程 Op.101", fontWeight = FontWeight.SemiBold)
-                Text(
-                    "已过关 $passed / ${entries.size} · 过关标准：${if (settings.pass.requireBothHands) "双手、" else ""}" +
-                        "${settings.pass.percent}% 速度、总分 ≥ ${settings.pass.score}（设置里可改）",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                error?.let { Text(it, color = Wrong) }
+            item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+                Hero(entries, progress, current, passed, settings.pass.let { p ->
+                    "过关标准：${if (p.requireBothHands) "双手、" else ""}${p.percent}% 速度、总分 ≥ ${p.score}"
+                }, error) { current?.let(::open) }
             }
-            OutlinedButton(onClick = { picking = true }) { Text("已学到…") }
-            Button(onClick = { current?.let(::open) }, enabled = current != null) {
-                Text(current?.let { "继续：${entries[it].label}" } ?: "全部过关")
+            for (g in groups) {
+                // A lone numbered exercise needs no heading; preparatory and scale groups always get one.
+                if (g.members.size > 1 || g.kind != BeyerGroup.Kind.NUMBERED) {
+                    item(key = "h-" + g.members.first().value.id, span = { GridItemSpan(maxLineSpan) }) {
+                        Title(g.title, Modifier.padding(start = 8.dp, top = 10.dp), size = 22.sp)
+                    }
+                }
+                items(g.members, key = { it.value.id }) { (i, e) -> EntryCard(e, progress[i], i == current, Modifier) { open(i) } }
             }
         }
-        HorizontalDivider()
-        LazyColumn(Modifier.fillMaxSize(), state = list) {
-            items(groups, key = { g -> g.second.first().value.id }) { (number, members) ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    if (members.size > 1) {
-                        Text(
-                            if (number == null) "预备练习" else "第 $number 条",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+    }
+
+    GlassSheet(picking, "已学到哪一条？", { picking = false }) {
+        Text("选中的这一条和它前面的都会标成已过关。", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = t.secondary, fontSize = 15.sp)
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(title = "清除标记", onClick = {
+                        state.store.saveCourse(BeyerIndex.COURSE, course.copy(learnedThrough = -1))
+                        picking = false
+                    })
+                }
+                entries.forEachIndexed { i, e ->
+                    item {
+                        BasicComponent(
+                            title = e.label,
+                            endActions = { if (i <= course.learnedThrough) Text("✓", color = t.correct, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                            onClick = {
+                                state.store.saveCourse(BeyerIndex.COURSE, course.copy(learnedThrough = i))
+                                picking = false
+                            },
                         )
                     }
-                    members.forEach { (i, e) -> EntryRow(e, progress[i], i == current) { open(i) } }
                 }
             }
         }
     }
+}
 
-    if (picking) {
-        LearnedDialog(
-            entries = entries,
-            learnedThrough = course.learnedThrough,
-            onPick = { i ->
-                state.store.saveCourse(BeyerIndex.COURSE, course.copy(learnedThrough = i))
-                picking = false
-            },
-            onDismiss = { picking = false },
-        )
+/** The one glowing object on the page: where you are in the course, and the way back in. */
+@Composable
+private fun Hero(entries: List<BeyerEntry>, progress: List<Progress>, current: Int?, passed: Int, criteria: String, error: String?, onContinue: () -> Unit) {
+    val t = LocalTokens.current
+    val compact = LocalCompact.current
+    PaperCard(Modifier.fillMaxWidth(), padding = if (compact) 16.dp else 24.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("拜厄钢琴基本教程 Op.101", color = t.secondary, fontSize = 15.sp)
+                val e = current?.let { entries[it] }
+                Title(e?.let { "接下来：${it.label}" } ?: "全部过关", size = if (compact) 26.sp else 34.sp)
+                if (e != null) {
+                    Text(
+                        listOfNotNull("${e.key} · ${e.time} · ♩=${e.bpm}", e.focus).joinToString(" · "),
+                        color = t.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                error?.let { FeedbackLine(it, Mark.WRONG, size = 16.sp) }
+            }
+            if (!compact) {
+                Figure("$passed", "已过关", size = 40.sp)
+                Figure("${entries.size}", "条练习", size = 40.sp, color = t.secondary)
+            }
+            PrimaryPill(if (current != null) "继续练习" else "复习", onContinue, icon = COUIIcons.Play, enabled = current != null)
+        }
+        Spacer(Modifier.height(18.dp))
+        Ruler(progress, current)
+        Spacer(Modifier.height(6.dp))
+        Row {
+            Text("✓ 已过关  ◐ 练习中  ○ 未开始", color = t.secondary, fontSize = 13.sp)
+            Spacer(Modifier.weight(1f))
+            Text(criteria + "（设置里可改）", color = t.secondary, fontSize = 13.sp, maxLines = 1)
+        }
+    }
+}
+
+/** One tick per exercise: passed ticks are tall, practising ones mid, the current one carries the accent caret. */
+@Composable
+private fun Ruler(progress: List<Progress>, current: Int?) {
+    val t = LocalTokens.current
+    Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+        val n = progress.size.coerceAtLeast(1)
+        val pitch = size.width / n
+        val w = (pitch * 0.45f).coerceIn(1.5f, 6f)
+        progress.forEachIndexed { i, p ->
+            val h = when (p.status) {
+                Status.PASSED -> size.height * 0.62f
+                Status.PRACTICING -> size.height * 0.45f
+                Status.NOT_STARTED -> size.height * 0.28f
+            }
+            val c = when (p.status) {
+                Status.PASSED -> t.correct
+                Status.PRACTICING -> t.missed
+                Status.NOT_STARTED -> t.tertiary.copy(alpha = 0.6f)
+            }
+            val x = i * pitch + pitch / 2
+            drawLine(c, Offset(x, size.height), Offset(x, size.height - h), strokeWidth = w)
+        }
+        current?.let { i ->
+            val x = i * pitch + pitch / 2
+            drawLine(t.accent, Offset(x, size.height), Offset(x, size.height * 0.2f), strokeWidth = (w * 1.4f).coerceAtLeast(3f))
+            val caret = Path().apply {
+                moveTo(x - 9f, 0f); lineTo(x + 9f, 0f); lineTo(x, size.height * 0.2f); close()
+            }
+            drawPath(caret, t.accent)
+        }
     }
 }
 
 @Composable
-private fun EntryRow(e: BeyerEntry, p: Progress, current: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.small,
-        tonalElevation = if (current) 3.dp else 0.dp,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-    ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text((if (current) "▶ " else "") + e.label, Modifier.width(150.dp), fontWeight = FontWeight.SemiBold)
-            Text("${e.key} · ${e.time} · ♩=${e.bpm}", Modifier.width(130.dp), style = MaterialTheme.typography.bodySmall)
+private fun EntryCard(e: BeyerEntry, p: Progress, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    val statusColor = when (p.status) {
+        Status.PASSED -> t.correct
+        Status.PRACTICING -> t.missed
+        Status.NOT_STARTED -> t.tertiary
+    }
+    PaperCard(modifier.heightIn(min = 72.dp), padding = 14.dp, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            val ring = RoundedCornerShape(t.radiusControl.coerceAtMost(24.dp))
+            Box(
+                Modifier.width(Touch).height(Touch).background(t.chip, ring).then(if (current) Modifier.border(2.dp, t.accent, ring) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (current) "▶" else p.status.glyph, color = if (current) t.accent else statusColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
             Column(Modifier.weight(1f)) {
-                Text(e.focus ?: "", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Title(e.label, Modifier.weight(1f, fill = false), size = 20.sp)
+                    Text("  ${e.key} · ${e.time} · ♩=${e.bpm}", color = t.secondary, fontSize = 14.sp, maxLines = 1)
+                }
                 val tags = listOfNotNull(
+                    e.focus,
                     if (e.teacherPart) "老师伴奏" else null,
                     when (e.studentHand) {
-                        com.nimrc.piano.practice.Hand.LEFT -> "左手曲"
-                        com.nimrc.piano.practice.Hand.RIGHT -> "右手曲"
+                        Hand.LEFT -> "左手曲"
+                        Hand.RIGHT -> "右手曲"
                         else -> null
                     },
                 )
-                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), color = t.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(p.bestScore?.let { "最高 $it 分" } ?: "", Modifier.width(80.dp), style = MaterialTheme.typography.bodySmall)
-            Text(if (p.manual) "手动标记" else p.bestPercent?.let { "速度 $it%" } ?: "", Modifier.width(80.dp), style = MaterialTheme.typography.bodySmall)
-            Text(
-                p.status.zh,
-                Modifier.clip(RoundedCornerShape(10.dp)).background(STATUS_COLOR.getValue(p.status)).padding(horizontal = 10.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.labelMedium,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text("${p.status.glyph} ${p.status.zh}", color = statusColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                val detail = listOfNotNull(p.bestScore?.let { "最高 $it 分" }, if (p.manual) "手动标记" else p.bestPercent?.let { "速度 $it%" }).joinToString(" · ")
+                if (detail.isNotEmpty()) Text(detail, color = t.secondary, fontSize = 13.sp)
+            }
         }
     }
-}
-
-/** 已学到第 N 条: everything up to the chosen entry counts as passed. */
-@Composable
-private fun LearnedDialog(entries: List<BeyerEntry>, learnedThrough: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-        dismissButton = { TextButton(onClick = { onPick(-1) }) { Text("清除标记") } },
-        title = { Text("已学到哪一条？") },
-        text = {
-            Column {
-                Text("选中的这一条和它前面的都会标成已过关。", style = MaterialTheme.typography.bodySmall)
-                LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                    items(entries.size) { i ->
-                        Text(
-                            (if (i <= learnedThrough) "✓ " else "    ") + entries[i].label,
-                            Modifier.fillMaxWidth().clickable { onPick(i) }.padding(vertical = 8.dp),
-                            fontWeight = if (i == learnedThrough) FontWeight.Bold else FontWeight.Normal,
-                        )
-                    }
-                }
-            }
-        },
-    )
 }
