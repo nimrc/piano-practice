@@ -1660,5 +1660,44 @@
     "focus": "左手八分音符连奏伴奏，右手唱出民歌旋律；弱起，反复记号在小节中间",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-104",
+    "number": 104,
+    "label": "第104条 法国民歌",
+    "file": "beyer/104.musicxml",
+    "key": "G",
+    "time": "3/8",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "右手三度双音带附点节奏，旋律在上声部；左手十六分音符与八分音符交替，注意 C♯、D♯",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-105",
+    "number": 105,
+    "label": "第105条 英国民歌《可爱的家》",
+    "file": "beyer/105.musicxml",
+    "key": "E",
+    "time": "2/4",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "E 大调（四个升号）；右手三度双音唱出旋律，左手十六分音符分解和弦轻而连贯",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-106",
+    "number": 106,
+    "label": "第106条 民歌",
+    "file": "beyer/106.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 108,
+    "teacherPart": false,
+    "focus": "两手轮流弹旋律；中段右手三音和弦要整齐有力（f）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
