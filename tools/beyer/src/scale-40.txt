@@ -1,0 +1,14 @@
+% Anhang Nr. 32 (Peters p. 83)
+id: scale-40
+label: 手指练习 32（双手）
+key: C
+time: 3/8
+bpm: 88
+clefs: G F
+pages: 83
+focus: 双手分解和弦式音型（1 2 5 4 3 2），上行再下行
+
+[S1]
+c4:16-1 e4-2 a4-5 g4-4 f4-3 e4-2 | d4:16-1 f4-2 b4-5 a4-4 g4-3 f4-2 | e4:16-1 g4 c5 b4 a4 g4 | f4:16-1 a4 d5 c5 b4 a4 | g4:16 b4 e5 d5 c5 b4 | a4:16 c5 f5 e5 d5 c5 | b4:16 d5 g5 f5 e5 d5 | c5:4 r:8 | c6:16-5 g5-2 e5-1 f5 g5 a5 | b5:16 f5 d5 e5 f5 g5 | a5:16 e5 c5 d5 e5 f5 | g5:16 d5 b4 c5 d5 e5 | f5:16 c5 a4 b4 c5 d5 | e5:16 b4 g4 a4 b4 c5 | d5:16 a4 f4 g4 a4 b4 | c5:4 r:8 |.
+[S2]
+c3:16-5 e3-3 a3-1 g3-2 f3-3 e3-4 | d3:16-5 f3-3 b3-1 a3 g3 f3 | e3:16 g3 c4 b3 a3 g3 | f3:16 a3 d4 c4 b3 a3 | g3:16 b3 e4 d4 c4 b3 | a3:16 c4 f4 e4 d4 c4 | {clef:G} b3:16-5 d4-3 g4-1 f4 e4 d4 | c4:4 r:8 | c5:16-1 g4-3 e4-5 f4 g4 a4 | b4:16-1 f4-3 d4-5 e4 f4 g4 | a4:16 e4 c4 d4 e4 f4 | g4:16 d4 b3 c4 d4 e4 | {clef:F} f4:16 c4 a3 b3 c4 d4 | e4:16 b3 g3 a3 b3 c4 | d4:16 a3 f3 g3 a3 b3 | c4:4 r:8 |.

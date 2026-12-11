@@ -2232,5 +2232,83 @@
     "focus": "双手分解三和弦（1 3 5），上行再下行",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "scale-37",
+    "number": null,
+    "label": "手指练习 29（双手）",
+    "file": "beyer/scale-37.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手同向十六分音符音阶片段，注意大拇指穿过",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-38",
+    "number": null,
+    "label": "手指练习 30（双手）",
+    "file": "beyer/scale-38.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手同向十六分音符音阶，上行到 c³ 再下行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-39",
+    "number": null,
+    "label": "手指练习 31（双手）",
+    "file": "beyer/scale-39.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手同向十六分音符音阶，每半小节起点上移（下移）一级",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-40",
+    "number": null,
+    "label": "手指练习 32（双手）",
+    "file": "beyer/scale-40.musicxml",
+    "key": "C",
+    "time": "3/8",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手分解和弦式音型（1 2 5 4 3 2），上行再下行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-41",
+    "number": null,
+    "label": "手指练习 33（双手）",
+    "file": "beyer/scale-41.musicxml",
+    "key": "C",
+    "time": "3/8",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手分解三度十六分音符，上行再下行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "scale-42",
+    "number": null,
+    "label": "手指练习 34（双手）",
+    "file": "beyer/scale-42.musicxml",
+    "key": "C",
+    "time": "2/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "双手三度双音连奏（指法 1/3、2/4、3/5、2/4）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
