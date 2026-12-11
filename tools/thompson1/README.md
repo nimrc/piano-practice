@@ -10,7 +10,7 @@ course tools in `tools/course/` (format: docstring of `tools/course/build.py`).
 | --- | --- |
 | Edition | The Willis Music Co., Cincinnati, W.M.Co. 7259, © MCMLV (1955); the original English edition, pp. 4–39 |
 | Scan | the owner's scan of a used copy (`小汤一.pdf`, 37 pages, one printed page each). Not in the repo. |
-| Status | **Not public domain.** Thompson died in 1963, so the work is free in China (life + 50), but in the US a 1955 work is protected until 2050. Every entry carries `"license": "© 1955 The Willis Music Co. (private use)"`: keep the repo and its builds private. |
+| Status | **Not public domain.** Thompson died in 1963, so the work is free in China (life + 50), but in the US a 1955 work is protected until 2050. Every entry carries `"license": "© 1955 The Willis Music Co. (private use)"`. |
 
 The scanned copy has a previous owner's pencil marks (fingering, counting, Hebrew notes, letter names in the work sheets).
 Only printed marks were transcribed.

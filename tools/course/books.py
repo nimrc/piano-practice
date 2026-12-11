@@ -14,7 +14,6 @@ BOOKS = {
         "composer": "John Thompson",
         "source": "John Thompson's Easiest Piano Course, Part One",
         "edition": "The Willis Music Co., W.M.Co. 7259 (1955), owner's copy",
-        # Still under copyright in the US: keep the repo and builds private.
         "license": "© 1955 The Willis Music Co. (private use)",
         "common_time": False,
     },
