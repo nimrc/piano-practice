@@ -1,5 +1,10 @@
 name: Release
 
+# v<semver>-debug.<n> tags publish a pre-release on GitHub. v<semver> tags publish the release on GitHub
+# and on https://dl.nimrc.com (R2 bucket piano-practice-downloads), whose latest.json drives the app's
+# update check. Manifest notes come from release-notes/<ver>.en.txt and .zh.txt when present, else from
+# GitHub's generated notes.
+
 on:
   push:
     tags: ['v*']
@@ -22,11 +27,11 @@ jobs:
           if [[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-debug\.([0-9]+)$ ]]; then
             ver=${BASH_REMATCH[1]} n=${BASH_REMATCH[2]}
             task=assembleDebug apk=app/build/outputs/apk/debug/app-debug.apk
-            asset=piano-practice-$ver-debug.$n.apk title="$ver debug build $n" flag=--prerelease
+            asset=piano-practice-$ver-debug.$n.apk title="$ver debug build $n" flag=--prerelease stable=false
           elif [[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             ver=${BASH_REMATCH[1]}
             task=assembleRelease apk=app/build/outputs/apk/release/app-release.apk
-            asset=piano-practice-$ver.apk title=$ver flag=--latest
+            asset=piano-practice-$ver.apk title=$ver flag=--latest stable=true
           else
             echo "::error::$tag is neither v<semver> nor v<semver>-debug.<n>"; exit 1
           fi
@@ -40,6 +45,8 @@ jobs:
           [[ $task == assembleRelease ]] && tags=$(grep -v -- -debug <<<"$tags")
           prev=$(awk -v t="$tag" '$0 == t { print p; exit } { p = $0 }' <<<"$tags")
           cat >> "$GITHUB_OUTPUT" <<OUT
+          ver=$ver
+          stable=$stable
           task=$task
           apk=$apk
           asset=$asset
@@ -59,6 +66,25 @@ jobs:
           mkdir -p ~/.android
           printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
       - run: ./gradlew ${{ steps.tag.outputs.task }}
+      # Without notes files, the PR titles from GitHub's generated notes, one per line.
+      - name: Write the update manifest
+        if: steps.tag.outputs.stable == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.tag.outputs.apk }}
+          VER: ${{ steps.tag.outputs.ver }}
+          PREV: ${{ steps.tag.outputs.prev }}
+        run: |
+          en=release-notes/$VER.en.txt zh=release-notes/$VER.zh.txt
+          if [[ ! -f $en ]]; then
+            en=$RUNNER_TEMP/notes.en.txt
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" \
+              ${PREV:+-f previous_tag_name="$PREV"} --jq .body \
+              | sed -n 's/^\* \(.*\) by @[^ ]* in https:[^ ]*$/• \1/p' > "$en"
+          fi
+          [[ -f $zh ]] || zh=
+          scripts/release-manifest.sh "$APK" dist "$en" "$zh"
+          cat dist/latest.json
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,6 +94,31 @@ jobs:
           FLAG: ${{ steps.tag.outputs.flag }}
           PREV: ${{ steps.tag.outputs.prev }}
         run: |
-          cp "$APK" "$ASSET"
-          gh release create "$GITHUB_REF_NAME" "$ASSET" --verify-tag --title "$TITLE" "$FLAG" \
+          mkdir -p dist
+          cp "$APK" "dist/$ASSET"
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$TITLE" "$FLAG" \
             --generate-notes ${PREV:+--notes-start-tag "$PREV"}
+      # The versioned APK first and latest.json last, so the manifest never points at a missing file;
+      # piano-practice.apk is a stable download link. The token is scoped to this one bucket, and such
+      # tokens work only on R2's S3 endpoint, hence the aws CLI rather than wrangler.
+      - name: Publish to dl.nimrc.com
+        if: steps.tag.outputs.stable == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AWS_REGION: auto
+          # Newer aws CLIs add checksums R2 has not always accepted; send them only when required.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          VER: ${{ steps.tag.outputs.ver }}
+        run: |
+          put() {
+            aws s3api put-object --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
+              --bucket piano-practice-downloads --key "$1" --body "$2" \
+              --content-type "$3" --cache-control "$4" --output text --query ETag
+          }
+          apk=application/vnd.android.package-archive
+          put "piano-practice-$VER.apk" "dist/piano-practice-$VER.apk" "$apk" "public, max-age=31536000, immutable"
+          put piano-practice.apk "dist/piano-practice-$VER.apk" "$apk" "public, max-age=300"
+          put latest.json dist/latest.json application/json "public, max-age=300"

@@ -174,6 +174,7 @@ fun PianoApp(state: AppState, initialTab: Tab = Tab.LIVE) {
             }
             DevicesSheet(showDevices, state, midi) { showDevices = false }
             SettingsSheet(showSettings, state) { showSettings = false }
+            UpdateSheet(state)
         }
     }
 }
@@ -369,6 +370,7 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                 item { StepperPreference(s.pass.score, { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }, "总分至少", minValue = 50, maxValue = 100, step = 5) }
             }
         }
+        AboutSection(state)
     }
 }
 
