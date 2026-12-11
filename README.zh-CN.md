@@ -1,0 +1,100 @@
+# piano-practice
+
+[English](README.md) | **简体中文**
+
+面向钢琴初学者的 Android 练习应用。接上 USB（或蓝牙）MIDI 键盘，或直接用屏幕键盘，练习识谱、跟谱弹奏、拜厄教程、音程和节奏。所有输入都来自 MIDI 或触摸，不使用麦克风音高识别。
+
+## 功能
+
+| 页面 | 功能 |
+| --- | --- |
+| 实时 | 在大谱表和键盘上显示正在按下的键（支持和弦，识别延音踏板），并给出音名（C D E 或 do re mi）、和弦名称和谱表位置的文字描述。 |
+| 识谱 | 在高音、低音或大谱表上按所选音域随机出题，可加升降号。按错的键标 ✗（颜色加形状），统计正确率、连对次数和反应时间。 |
+| 跟弹 | 用 OpenSheetMusicDisplay 渲染 MusicXML 曲谱（.musicxml / .xml / .mxl 或内置曲目）。等待模式或按速度模式（节拍器预备拍）；可选左手、右手或双手，另一只手和老师声部由应用演奏（可单独调音量或静音）。可循环指定小节范围；「示范」带光标演奏全曲。速度按目标速度的百分比设置，「渐进提速」从 60% 开始，每次得分 ≥ 90 后 +5%。每遍都按音准和节奏评分，给出逐小节热力图，「练难点」循环最差的小节。每遍都会录下来，可回放或导出 .mid。 |
+| 拜厄 | 完整的拜厄 Op. 101 教程：每首练习显示调性、拍号、练习重点和进度（未开始 / 练习中 / 已过关、最高分、达到的速度）。「继续」跳到当前练习，「已学到」把之前的练习标为已过关，过关标准可在设置中调整。 |
+| 音程 | 按给定音程弹出第二个音、说出谱上显示的音程（点按钮或弹两个键），或听辨音程。可配置音程范围（默认小二度到纯八度）、上行 / 下行、旋律 / 和声。 |
+| 节拍器 | 30–240 BPM，预设速度，拍号，强拍重音，点击测速，拍点指示灯，以及节奏检测：每次按键比拍点早或晚多少毫秒（以半拍或四分之一拍为准）。 |
+
+键盘带 MIDI 输入口时，应用会在键盘本身上播放参考音和伴奏；否则使用内置的立式钢琴采样音色。
+
+## 运行要求
+
+- Android 16（API 36）或更新版本的手机或平板。
+- 可选：USB（USB-C OTG）或蓝牙 LE MIDI 键盘。
+
+## 安装
+
+[Releases](https://github.com/nimrc/piano-practice/releases) 页面提供 debug APK，也可以按下文从源码构建。
+
+## 构建
+
+需要 JDK 17 和 Android SDK（compileSdk 37，minSdk 36），其余依赖由 Gradle wrapper 自动下载。
+
+```sh
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # 练习逻辑的单元测试
+```
+
+### 没有键盘时测试
+
+屏幕键盘支持多点触控。debug 构建还可以通过 adb 发送原始 MIDI 字节，走的是与真实键盘相同的解析器：
+
+```sh
+adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es hex "'90 3C 64'"   # C4 按下
+adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es hex "'B0 40 7F'"   # 踩下延音踏板
+# 定时序列（+ms 表示停顿），在运行中的节拍器到达第 4 拍时开始（4/4 预备拍之后）：
+adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es beat 3.98 --es seq "'90 48 64,+600,80 48 00,+400,90 4A 64,+600,80 4A 00'"
+```
+
+## 架构
+
+Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/com/nimrc/piano/`。
+
+| 包 | 职责 |
+| --- | --- |
+| `midi/` | `MidiController` 基于 `android.media.midi.MidiManager`：列出设备，打开第一个带输出口的 USB（其次蓝牙）设备，热插拔时自动重连，设备有输入口时一并打开。`MidiParser` 处理 running status、实时字节和 SysEx；velocity 为 0 的 note-on 视为 note-off；CC64 驱动 `HeldNotes`。`BleMidiScanner` 扫描 BLE MIDI 服务并交给 `MidiManager.openBluetoothDevice`。 |
+| `audio/` | `AudioEngine` 持有一个流式 `AudioTrack`，由写入线程渲染每个采样，因此节拍器和钢琴音都精确落在对应帧上。`AudioTrack.getTimestamp` 把帧映射到 `System.nanoTime`（MIDI 事件使用的时钟），据此比较按键与拍点，并实现按速度模式的跟谱。`Player` 在绝对时间点播放应用自己的音符：键盘有 MIDI 输入时通过 MIDI，否则用钢琴采样（`PianoSamples`）；采样加载期间由一个小型加法合成器顶替。 |
+| `practice/` | 纯 Kotlin，有单元测试：`SightReadingSession`、`IntervalQuiz`、`WaitFollower` / `TempoFollower`（支持反复记号和拍号变化的跟谱）、`Accompaniment`、`Scoring`（评分、热力图、最难小节、渐进提速）、`Recording`（录制、回放、SMF 写出）、`PracticeStore`（每首曲目一个 JSON，位于 `filesDir/practice`）、`Rhythm`、`TapTempo`。 |
+| `score/` | `MusicXml` 读取 .musicxml / .xml / .mxl；`ScoreWeb` 负责与曲谱 `WebView` 通信（见下文）。 |
+| `course/` | `Beyer` 读取 `scores/beyer/index.json` 并计算教程进度。 |
+| `music/` | 带拼写的音符、谱表几何、按度数拼写的音程（C + 小三度 = E♭）、和弦名称。 |
+| `ui/` | 视觉规范见 [`DESIGN.md`](DESIGN.md)（Slate，默认深色）。组件来自 [COUI](https://github.com/suqi8/coui)，主题取自 `ui/theme/Tokens.kt`；液态玻璃只用于悬浮顶栏、侧边栏和弹出面板（`ui/Glass.kt`），从不覆盖曲谱或琴键。`PianoApp` 是外壳，`GrandStaff` 在 Compose `Canvas` 上绘制单音、和弦和音程。 |
+
+曲谱由 [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/) 2.3.1 渲染，打包在 `app/src/main/assets/osmd/`，在 `WebView` 中离线加载（`score.html`、`score.js`）。网页只负责渲染、移动光标和给音符上色，跟谱逻辑全部在 Kotlin 中。
+
+## 内容
+
+### 钢琴音色
+
+`app/src/main/assets/piano/` 是 FreePats 的 [Upright Piano KW](http://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW)，一台在客厅录制的 Kawai 立式钢琴（CC0）：两个力度层，每隔两三个半音一个采样，单声道 Ogg Vorbis，附 `manifest.json`（1.5 MB）。`PianoSamples` 在启动时用 `MediaCodec` 一次性解码为 16 位 PCM（约 33 MB），为每个音选最近的采样并通过重采样移调。`AudioEngine` 按力度交叉混合两个力度层，弱音用低通滤波变暗，低音区制音更慢，F6 及以上不制音。
+
+重新生成采样，或换用其他 SoundFont 2 钢琴：
+
+```sh
+uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano
+```
+
+脚本把每个音混成单声道，平衡整个键盘的音量，把低音区的延音循环展开成衰减尾音，并在尾音消失处截断（最长 10 秒，以限制内存）。
+
+### 内置曲目
+
+`tools/gen_scores.py` 生成 `app/src/main/assets/scores/`：小星星、玛丽有只小羊羔、欢乐颂、佩措尔德《G 大调小步舞曲》（左手简化）和一首 C 大调热身练习。修改脚本中的音符列表后重新运行 `python3 tools/gen_scores.py`。
+
+《The Entertainer》（简化版）由 `tools/entertainer/the_entertainer.mid` 经 music21 转换：`uv run tools/entertainer/convert.py`，记谱上的取舍写在脚本的 docstring 里。
+
+### 拜厄 Op. 101
+
+`app/src/main/assets/scores/beyer/` 收录拜厄《钢琴基本教程》（*Vorschule im Klavierspiel*）Op. 101 的 MusicXML 及 `index.json`：预备练习、第 1–109 首和附录中的音阶练习，老师的第二钢琴声部单独作为 `Teacher` 声部。它们依据公有领域的 Edition Peters 扫描本（IMSLP #81208）转录，并用 Audiveris OMR 交叉核对。源文件在 `tools/beyer/src/`；[`tools/beyer/README.md`](tools/beyer/README.md) 说明了格式、校验方式（`tools/beyer/validate.py`、`BeyerScoresTest`）和存疑之处。
+
+## 开源协议
+
+源代码采用 [MIT 协议](LICENSE)发布。
+
+随附的第三方内容沿用各自的协议：
+
+| 内容 | 位置 | 协议 |
+| --- | --- | --- |
+| OpenSheetMusicDisplay | `app/src/main/assets/osmd/` | BSD 3-Clause（[LICENSE.txt](app/src/main/assets/osmd/LICENSE.txt)） |
+| FreePats Upright Piano KW 采样 | `app/src/main/assets/piano/` | CC0 |
+| 拜厄 Op. 101 转录谱 | `app/src/main/assets/scores/beyer/` | 公有领域 |
+| COUI（依赖库，不在源码中） | — | Apache 2.0 |
