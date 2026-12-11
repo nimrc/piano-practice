@@ -90,7 +90,8 @@ def check_entry(e, problems):
                 if any(r.fullMeasure in (True, "always") for r in v.getElementsByClass(music21.note.Rest)):
                     length = bar
                 edge = (pickup and (i == 0 or i == len(measures) - 1)) or str(m.number) in split_bars
-                if length != bar and not (edge and length < bar):
+                # triplets sum to floats like 4.000000000000001
+                if abs(length - bar) > 1e-6 and not (edge and length < bar):
                     bad(f"{part.partName or part.id} m{m.number}: voice {vi} lasts {length}, bar is {bar}")
             for n in m.recurse().notes:
                 for p in n.pitches:

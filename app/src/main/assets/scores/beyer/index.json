@@ -1270,5 +1270,18 @@
     "focus": "民歌旋律要唱出来，左手和弦轻弹；后半段左手旋律要突出（marcato）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-074",
+    "number": 74,
+    "label": "第74条",
+    "file": "beyer/074.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手三连音分解和弦，每拍三个音要均匀连奏；右手旋律唱出来",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
