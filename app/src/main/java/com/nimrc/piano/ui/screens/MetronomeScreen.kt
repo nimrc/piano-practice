@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -137,6 +138,9 @@ fun MetronomeScreen(state: AppState) {
                     valueRange = TapTempo.MIN_BPM.toFloat()..TapTempo.MAX_BPM.toFloat(),
                     showKeyPoints = false,
                 )
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (p in BPM_PRESETS) SoftPill("$p", { bpm = p }, selected = bpm == p)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (d in listOf(-5, -1, 1, 5)) {
                         SoftPill(if (d > 0) "+$d" else "−${-d}", { bpm = (bpm + d).coerceIn(TapTempo.MIN_BPM, TapTempo.MAX_BPM) })
@@ -216,6 +220,8 @@ fun MetronomeScreen(state: AppState) {
         }
     }
 }
+
+private val BPM_PRESETS = listOf(60, 72, 80, 92, 100, 120)
 
 @Composable
 private fun DeviationStrip(hits: List<RhythmHit>) {

@@ -9,7 +9,7 @@ Beginner piano practice app for Android with USB MIDI input. It replaces the mic
 | 跟弹 | MusicXML (.musicxml / .xml / .mxl, or the bundled pieces) rendered with OpenSheetMusicDisplay; wait mode or tempo mode with metronome count-in; left / right / both hands, the app playing the other hand and any teacher part (own volume / mute); loop a measure range; 示范 plays the piece with the cursor; speed in percent of the target with 渐进提速 (start 60%, +5% after a pass ≥ 90); every pass scored (音准 / 节奏), per-measure heat map, 练难点 loops the worst measure; passes recorded for replay and .mid export |
 | 拜厄 | Beyer Op.101 course from `assets/scores/beyer/index.json`: every exercise with key, time, focus and progress (未开始 / 练习中 / 已过关, best score, tempo reached), 继续 jumps to the current one, 已学到 marks earlier ones passed; pass criteria in settings |
 | 音程 | Play the second note of a named interval, name the interval shown on the staff (buttons or play both keys), or identify an interval by ear; configurable interval set (default m2–P8), up / down, melodic / harmonic |
-| 节拍器 | 30–240 BPM, time signature, accented downbeat, tap tempo, beat lights, rhythm check (early / late in ms against the beat, half or quarter beat) |
+| 节拍器 | 30–240 BPM, preset tempos (60–120), time signature, accented downbeat, tap tempo, beat lights, rhythm check (early / late in ms against the beat, half or quarter beat) |
 
 ## Build
 
