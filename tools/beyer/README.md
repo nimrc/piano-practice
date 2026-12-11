@@ -3,10 +3,10 @@
 Ferdinand Beyer, *Vorschule im Klavierspiel* Op. 101, as MusicXML for the 跟弹 screen:
 `app/src/main/assets/scores/beyer/*.musicxml` plus `index.json`.
 
-**Coverage so far:** preparatory drills (prep-01 … prep-03) and Nos. 1–74, which is 97 index entries.
-Nos. 1 and 2 are split into one entry per theme or variation. Nos. 75–106 will follow in a later PR.
+**Coverage:** preparatory drills (prep-01 … prep-03) and Nos. 1–106, which is 129 index entries.
+Nos. 1 and 2 are split into one entry per theme or variation. Peters continues with Nos. 107–109 and an appendix of scale studies; those follow in a separate PR.
 
-Teacher secondo parts (`"teacherPart": true`): Nos. 1–11, 32–34, 41–44, 63 and 64.
+Teacher secondo parts (`"teacherPart": true`): Nos. 1–11, 32–34, 41–44, 63, 64, 86 and 87.
 
 ## Source and license
 
@@ -61,12 +61,13 @@ python3 tools/beyer/render.py /tmp/beyer [ID ...]    # PNG per entry for proof-r
   Pieces in G position without any signature (e.g. Nos. 37–40) have `key: C`.
 - **`bpm`** is an editorial target speed derived from the tempo word (Andante 72, Moderato 88, Comodo 92, Allegretto 100–104). The source has no metronome marks.
   The MusicXML carries the same value as a `<sound tempo>` on the tempo word.
-- **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), and most accents and hairpins (a few are kept).
+- **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), tenuto lines, and most accents and hairpins (a few are kept). Portato (dot plus line, No. 79) is written as staccato.
   Fingering, tempo words, dynamics, *legato*/*leggiero*/*staccato*/*dolce* words, staccato dots, ties, fermatas, repeats and grace notes are kept.
-- **Unnumbered exercises are not included.** Peters prints a few short exercises between the numbered pieces: the eighth-note exercise before No. 45, the treble/bass clef comparison on p. 40, the C major scale and double-note exercises on pp. 48–49 and the G major scale on p. 50. Only numbered pieces have index entries.
-- **Repeats.** First and second endings are one-bar voltas. Where a repeat sign falls inside a bar (Nos. 64 and 67), the bar is split into two short bars marked `implicit`, as MusicXML does for pickups.
+- **Unnumbered exercises are not included.** Peters prints a few short exercises between the numbered pieces: the eighth-note exercise before No. 45, the treble/bass clef comparison on p. 40, the C major scale and double-note exercises on pp. 48–49, and the scales with their short exercises in G (p. 50), D (p. 53), A (p. 55), E (p. 57, including the unnumbered Allegretto), A minor (p. 64) and F (p. 66, including the unnumbered Allegro moderato). Only numbered pieces have index entries.
+- **Repeats.** First and second endings are written as voltas over the bars they cover (two bars for the first ending of No. 100). Where a repeat sign falls inside a bar (Nos. 64, 67, 82, 90 and 103), the bar is split into two short bars marked `implicit`, as MusicXML does for pickups.
 - **Octave lines** (*8va*, Nos. 44 and 62) are written as `octave-shift` directions; the pitches are stored as sounding, so the follow steps ask for the right keys.
-- **Clef changes** inside the left hand (Nos. 44, 54–57, 59, 60, 62) are kept as printed.
+- **Clef changes** are kept as printed, including mid-bar changes (e.g. No. 83 left hand, No. 87 Seconda) and the right hand moving to the bass clef (Nos. 80 and 100).
+- **Four-hand pieces Nos. 86 and 87:** the Prima (student) is printed on two treble staves, both hands in unison an octave apart with an *8va* line over the right hand; the pitches are stored as sounding.
 - **Fingering placement** follows the hand (right hand above, left hand below), except No. 2, which prints left-hand fingering above.
 
 ## Doubtful spots (存疑)
@@ -90,3 +91,8 @@ More student-part notes, kept as printed but worth a second look:
 
 10. **No. 71, bar 7, right hand:** d″ quarter followed by d″ half (the slur then runs to f♯′). It reads like a repeated note rather than a tie.
 11. **No. 72, bar 11, left hand:** the second F has no accidental, so the F♯ from earlier in the bar carries over, against an F♮ in the right hand.
+12. **No. 97:** Peters prints a forward repeat sign at bar 9 but no closing repeat, so nothing is repeated. It is kept as printed.
+13. **Nos. 97 and 98 (p. 68):** Audiveris produced no output for this page, so these two pieces have no OMR cross-check. They were read from the scan and checked with the notehead detector.
+14. **Nos. 86 and 87 Seconda:** transcribed with the OMR as a draft. In No. 86, bar 20, the lowest bass note is read as G₁ (two ledger lines below the bass staff).
+15. **No. 100:** the pitches of the grace notes follow the print; the long run of right-hand clef changes in bars 9–25 was checked bar by bar.
+16. **No. 104, bar 14, and No. 105, bars 5–6:** inner voices are written as two voices; their exact rhythm is simplified where the print is crowded. A small grace note in No. 105, bar 21, is left out.
