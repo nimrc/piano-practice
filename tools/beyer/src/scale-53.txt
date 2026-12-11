@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 11 (Peters p. 85)
+id: scale-53
+label: 音阶 B 大调
+key: B
+time: 4/4
+bpm: 80
+clefs: G G
+pages: 85
+focus: B 大调音阶，两手相隔一个八度同向弹一个八度
+
+[S1]
+b4:4-1 c#5:8 d#5 e5 f#5 g#5 a#5 | b5:4 a#5:8 g#5 f#5 e5 d#5 c#5 :| b4:1 |.
+[S2]
+b3:4-4 c#4:8 d#4 e4 f#4 g#4 a#4 | b4:4 a#4:8 g#4 f#4 e4 d#4 c#4 :| b3:1 |.

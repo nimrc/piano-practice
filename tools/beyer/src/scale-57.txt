@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 15 (Peters p. 85)
+id: scale-57
+label: 音阶 降 B 大调
+key: Bb
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 85
+focus: 降 B 大调音阶，两手相隔一个八度同向弹一个八度
+
+[S1]
+bb3:4-2 c4:8 d4 eb4 f4 g4 a4 | bb4:4 a4:8 g4 f4 eb4 d4 c4 :| bb3:1 |.
+[S2]
+bb2:4-3 c3:8 d3 eb3 f3 g3 a3 | bb3:4 a3:8 g3 f3 eb3 d3 c3 :| bb2:1 |.

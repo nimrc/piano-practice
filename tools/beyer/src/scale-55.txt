@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 13 (Peters p. 85)
+id: scale-55
+label: 音阶 F 大调
+key: F
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 85
+focus: F 大调音阶，两手相隔一个八度同向弹一个八度
+
+[S1]
+f4:4-1 g4:8 a4 bb4-1 c5 d5 e5 | f5:4 e5:8 d5 c5 bb4 a4-3 g4 :| f4:1 |.
+[S2]
+f3:4-5 g3:8 a3 bb3 c4 d4-3 e4 | f4:4 e4:8 d4 c4 bb3-1 a3 g3 :| f3:1 |.

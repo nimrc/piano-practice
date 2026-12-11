@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 18 (Peters p. 85)
+id: scale-60
+label: 音阶 降 e 小调
+key: eb
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 85
+focus: 降 e 小调音阶，两手相隔一个八度同向弹一个八度（和声小调，第七级升高）
+
+[S1]
+eb4:4-2 f4:8 gb4 ab4 bb4 cb5 d5 | eb5:4 d5:8 cb5 bb4 ab4 gb4 f4 :| eb4:1 |.
+[S2]
+eb3:4-2 f3:8 gb3 ab3 bb3 cb4 d4 | eb4:4 d4:8 cb4 bb3 ab3 gb3 f3 :| eb3:1 |.

@@ -1,0 +1,14 @@
+% Moll-Tonleiter phrygisch (Peters p. 86)
+id: scale-68
+label: 音阶 a 小调（弗里几亚调式）
+key: a
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 86
+focus: a 小调的另一种音阶（弗里几亚调式）：第二级降低（B♭），上下行相同
+
+[S1]
+a4:4-1 bb4:8 c5 d5-1 e5 f5 g5 | a5:4 g5:8-3 f5 e5 d5 c5-3 bb4 || a4:1 |.
+[S2]
+a3:4-5 bb3:8 {clef:G} c4 d4 e4-3 f4 g4 | a4:4 g4:8 f4 e4 d4-1 c4 bb3 || {clef:F} a3:1 |.

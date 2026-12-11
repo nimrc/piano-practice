@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 4 (Peters p. 84)
+id: scale-46
+label: 音阶 g 小调
+key: g
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 84
+focus: g 小调音阶，两手相隔一个八度同向弹一个八度（和声小调，第七级升高）
+
+[S1]
+g4:4-1 a4:8 bb4 c5-1 d5 eb5 f#5 | g5:4 f#5:8 eb5 d5 c5 bb4-3 a4 :| g4:1 |.
+[S2]
+g3:4-5 a3:8 bb3 c4 d4 eb4-3 f#4 | g4:4 f#4:8 eb4 d4 c4-1 bb3 a3 :| g3:1 |.
