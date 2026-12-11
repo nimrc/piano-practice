@@ -54,6 +54,7 @@ class AudioEngine {
         var anchorBeat: Long,
         var framesPerBeat: Double,
         var nextBeat: Long,
+        val downbeat: ((Long) -> Boolean)? = null,
     )
 
     private class Voice(
@@ -63,6 +64,8 @@ class AudioEngine {
         val start: Long,
         val click: Boolean,
         var release: Long = Long.MAX_VALUE,
+        /** Who started it, so [cancel] can silence the app's own playback without touching the student's notes. */
+        val tag: Int = 0,
     )
 
     fun start() {
@@ -81,17 +84,33 @@ class AudioEngine {
 
     // ---- Synth ----
 
-    fun noteOn(midi: Int, velocity: Int = 90, delayMs: Double = 0.0) = post { now ->
-        val at = now + msToFrames(delayMs)
-        voices.filter { !it.click && it.midi == midi && it.release == Long.MAX_VALUE && it.start <= at }
-            .forEach { it.release = at }
-        voices += Voice(midi, midiFreq(midi), 0.28f * (velocity / 127f).coerceIn(0.2f, 1f), at, click = false)
+    fun noteOn(midi: Int, velocity: Int = 90, delayMs: Double = 0.0) = post { now -> startVoice(midi, velocity, now + msToFrames(delayMs), 0) }
+
+    fun noteOff(midi: Int, delayMs: Double = 0.0) = post { now -> releaseVoice(midi, now + msToFrames(delayMs), 0) }
+
+    /** Starts a note heard at [nanos] (System.nanoTime base), or at once if that has passed. */
+    fun noteOnAt(midi: Int, velocity: Int, nanos: Long, tag: Int) = post { now ->
+        startVoice(midi, velocity, maxOf(now, frameAt(nanos).roundToLong()), tag)
+    }
+
+    fun noteOffAt(midi: Int, nanos: Long, tag: Int) = post { now ->
+        releaseVoice(midi, maxOf(now, frameAt(nanos).roundToLong()), tag)
+    }
+
+    /** Silences every note started with [tag], including scheduled ones that have not started. */
+    fun cancel(tag: Int) = post { now ->
+        voices.removeAll { !it.click && it.tag == tag && it.start > now }
+        voices.forEach { if (!it.click && it.tag == tag) it.release = minOf(it.release, now) }
+    }
+
+    private fun startVoice(midi: Int, velocity: Int, at: Long, tag: Int) {
+        releaseVoice(midi, at, tag)
+        voices += Voice(midi, midiFreq(midi), 0.28f * (velocity / 127f).coerceIn(0.05f, 1f), at, click = false, tag = tag)
         if (voices.size > MAX_VOICES) voices.removeAt(0)
     }
 
-    fun noteOff(midi: Int, delayMs: Double = 0.0) = post { now ->
-        val at = now + msToFrames(delayMs)
-        voices.filter { !it.click && it.midi == midi && it.release == Long.MAX_VALUE && it.start <= at }
+    private fun releaseVoice(midi: Int, at: Long, tag: Int) {
+        voices.filter { !it.click && it.tag == tag && it.midi == midi && it.release == Long.MAX_VALUE && it.start <= at }
             .forEach { it.release = at }
     }
 
@@ -107,11 +126,12 @@ class AudioEngine {
 
     // ---- Metronome ----
 
-    fun startMetronome(bpm: Double, beatsPerBar: Int, accent: Boolean) = post { now ->
+    /** [downbeat] overrides which beats are accented, for scores whose bars change length. */
+    fun startMetronome(bpm: Double, beatsPerBar: Int, accent: Boolean, downbeat: ((Long) -> Boolean)? = null) = post { now ->
         val fpb = sampleRate * 60.0 / bpm
         // A short lead so the first click is not cut by the block boundary.
         val start = now + msToFrames(60.0)
-        metro = MetroState(bpm, beatsPerBar, accent, start, 0, fpb, 0)
+        metro = MetroState(bpm, beatsPerBar, accent, start, 0, fpb, 0, downbeat)
         metronome = MetronomeTiming(start, 0, fpb, bpm, beatsPerBar)
     }
 
@@ -138,6 +158,19 @@ class AudioEngine {
         val m = metronome ?: return null
         val frame = frameAt(nanos)
         return m.anchorBeat + (frame - m.anchorFrame) / m.framesPerBeat
+    }
+
+    /** When beat [beat] of the running metronome is heard (System.nanoTime base); null if stopped. */
+    fun nanosAtBeat(beat: Double): Long? {
+        val m = metronome ?: return null
+        return nanosAtFrame(m.anchorFrame + (beat - m.anchorBeat) * m.framesPerBeat)
+    }
+
+    /** Inverse of [frameAt]. */
+    fun nanosAtFrame(frame: Double): Long {
+        clock?.let { (f, ts) -> return ts + ((frame - f) * 1e9 / sampleRate).roundToLong() }
+        val (f, ts) = writeMark
+        return ts + ((frame - f + bufferFrames) * 1e9 / sampleRate).roundToLong()
     }
 
     /** The output frame heard at [nanos] (System.nanoTime base). */
@@ -220,8 +253,7 @@ class AudioEngine {
             while (true) {
                 val f = beatFrame(m, m.nextBeat)
                 if (f >= blockEnd) break
-                val inBar = Math.floorMod(m.nextBeat, m.beatsPerBar.toLong())
-                val accent = m.accent && inBar == 0L
+                val accent = m.accent && (m.downbeat?.invoke(m.nextBeat) ?: (Math.floorMod(m.nextBeat, m.beatsPerBar.toLong()) == 0L))
                 if (f >= blockStart) {
                     voices += Voice(-1, if (accent) 1760.0 else 1175.0, if (accent) 0.55f else 0.35f, f, click = true)
                 }
@@ -270,7 +302,7 @@ class AudioEngine {
 
     companion object {
         private const val BLOCK = 192
-        private const val MAX_VOICES = 32
+        private const val MAX_VOICES = 48
 
         fun midiFreq(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
     }

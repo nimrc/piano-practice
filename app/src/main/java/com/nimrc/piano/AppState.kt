@@ -6,6 +6,16 @@ import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import com.nimrc.piano.audio.AudioEngine
+import com.nimrc.piano.audio.Player
+import com.nimrc.piano.course.PassCriteria
+import com.nimrc.piano.course.BeyerEntry
+import com.nimrc.piano.course.BeyerIndex
+import com.nimrc.piano.practice.Hand
+import com.nimrc.piano.practice.Ladder
+import com.nimrc.piano.practice.Mix
+import com.nimrc.piano.practice.PracticeStore
+import com.nimrc.piano.score.MusicXml
+import java.io.File
 import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.CC_SUSTAIN
 import com.nimrc.piano.midi.HeldNotes
@@ -36,6 +46,37 @@ data class Settings(
     /** Play MIDI input through the app's synth, for keyboards without speakers. */
     val monitorInput: Boolean = false,
     val showLandmarks: Boolean = true,
+    /** 渐进提速 on/off and its steps. */
+    val autoSpeedUp: Boolean = true,
+    val ladder: Ladder = Ladder(),
+    /** Volumes 0–100 for the hand the student is not practising and for the teacher part. */
+    val otherHandVolume: Int = 80,
+    val otherHandMuted: Boolean = false,
+    val teacherVolume: Int = 70,
+    val teacherMuted: Boolean = false,
+    val showTeacher: Boolean = true,
+    val pass: PassCriteria = PassCriteria(),
+) {
+    val mix: Mix
+        get() = Mix(
+            student = 1f,
+            otherHand = if (otherHandMuted) 0f else otherHandVolume / 100f,
+            teacher = if (teacherMuted) 0f else teacherVolume / 100f,
+        )
+}
+
+/**
+ * A score open in 跟弹. [key] identifies it in the practice store; [quarterBpm] is its target
+ * tempo if known; [hand] when every student note is for that hand (one-hand pieces on one staff).
+ * [courseIndex] is its position in the Beyer index.
+ */
+data class Piece(
+    val key: String,
+    val name: String,
+    val xml: String,
+    val quarterBpm: Int? = null,
+    val hand: Hand? = null,
+    val courseIndex: Int? = null,
 )
 
 /** Merges MIDI and on-screen keys into one stream and tracks what sounds. */
@@ -77,6 +118,27 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val audio = AudioEngine()
     val midi = MidiController(app, ::onMidi)
     val ble = BleMidiScanner(app)
+    val player = Player(audio, midi)
+    val store = PracticeStore(File(app.filesDir, "practice"))
+
+    /** The score open in 跟弹; the 拜厄 page sets it before switching tabs. */
+    val piece = MutableStateFlow<Piece?>(null)
+
+    /** `scores/beyer/index.json`, empty while the scores are not imported. */
+    val beyer: List<BeyerEntry> by lazy {
+        BeyerIndex.parse(runCatching { app.assets.open(BeyerIndex.PATH).bufferedReader().use { it.readText() } }.getOrNull())
+    }
+
+    /** Opens entry [index] of the Beyer course in 跟弹; false when its file is missing. */
+    fun openBeyer(index: Int): Boolean {
+        val e = beyer.getOrNull(index) ?: return false
+        val xml = runCatching {
+            MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
+        }.getOrNull() ?: return false
+        piece.value = Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, index)
+        store.saveCourse(BeyerIndex.COURSE, store.course(BeyerIndex.COURSE).copy(lastOpened = e.id))
+        return true
+    }
 
     private val injectParser = MidiParser()
     private val main = Handler(Looper.getMainLooper())
@@ -96,6 +158,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     }
 
     fun onBackground() {
+        player.stopAll()
         midi.stop()
         audio.stop()
         ble.stop()
@@ -160,18 +223,50 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putBoolean("preferFlat", s.preferFlat)
             .putBoolean("monitorInput", s.monitorInput)
             .putBoolean("showLandmarks", s.showLandmarks)
+            .putBoolean("autoSpeedUp", s.autoSpeedUp)
+            .putInt("ladderStart", s.ladder.start)
+            .putInt("ladderStep", s.ladder.step)
+            .putInt("ladderPassScore", s.ladder.passScore)
+            .putInt("otherHandVolume", s.otherHandVolume)
+            .putBoolean("otherHandMuted", s.otherHandMuted)
+            .putInt("teacherVolume", s.teacherVolume)
+            .putBoolean("teacherMuted", s.teacherMuted)
+            .putBoolean("showTeacher", s.showTeacher)
+            .putBoolean("passBothHands", s.pass.requireBothHands)
+            .putInt("passPercent", s.pass.percent)
+            .putInt("passScore", s.pass.score)
             .apply()
     }
 
-    private fun loadSettings() = Settings(
-        naming = runCatching { NoteNaming.valueOf(prefs.getString("naming", null)!!) }.getOrDefault(NoteNaming.LETTER),
-        preferFlat = prefs.getBoolean("preferFlat", false),
-        monitorInput = prefs.getBoolean("monitorInput", false),
-        showLandmarks = prefs.getBoolean("showLandmarks", true),
-    )
+    private fun loadSettings(): Settings {
+        val d = Settings()
+        return Settings(
+            naming = runCatching { NoteNaming.valueOf(prefs.getString("naming", null)!!) }.getOrDefault(NoteNaming.LETTER),
+            preferFlat = prefs.getBoolean("preferFlat", d.preferFlat),
+            monitorInput = prefs.getBoolean("monitorInput", d.monitorInput),
+            showLandmarks = prefs.getBoolean("showLandmarks", d.showLandmarks),
+            autoSpeedUp = prefs.getBoolean("autoSpeedUp", d.autoSpeedUp),
+            ladder = Ladder(
+                start = prefs.getInt("ladderStart", d.ladder.start),
+                step = prefs.getInt("ladderStep", d.ladder.step),
+                passScore = prefs.getInt("ladderPassScore", d.ladder.passScore),
+            ),
+            otherHandVolume = prefs.getInt("otherHandVolume", d.otherHandVolume),
+            otherHandMuted = prefs.getBoolean("otherHandMuted", d.otherHandMuted),
+            teacherVolume = prefs.getInt("teacherVolume", d.teacherVolume),
+            teacherMuted = prefs.getBoolean("teacherMuted", d.teacherMuted),
+            showTeacher = prefs.getBoolean("showTeacher", d.showTeacher),
+            pass = PassCriteria(
+                requireBothHands = prefs.getBoolean("passBothHands", d.pass.requireBothHands),
+                percent = prefs.getInt("passPercent", d.pass.percent),
+                score = prefs.getInt("passScore", d.pass.score),
+            ),
+        )
+    }
 
     override fun onCleared() {
         onBackground()
+        player.release()
         if (current === this) current = null
     }
 

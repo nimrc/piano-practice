@@ -10,6 +10,7 @@ import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.Score
 import com.nimrc.piano.practice.ScoreNote
 import com.nimrc.piano.practice.ScoreStep
+import com.nimrc.piano.practice.TimeSignature
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -50,6 +51,8 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
         js("tag($step, ${JSONObject.quote(kind)}, ${JSONObject.quote(text)})")
 
     fun clearMarks() = js("clearMarks()")
+
+    fun setTeacherVisible(visible: Boolean) = js("setTeacherVisible($visible)")
 
     fun destroy() {
         view.destroy()
@@ -105,13 +108,24 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
                         if (n.isNull("midi")) return@mapNotNull null
                         ScoreNote(
                             midi = n.getInt("midi"),
-                            hand = if (n.getString("hand") == "L") Hand.LEFT else Hand.RIGHT,
+                            hand = when (n.getString("hand")) {
+                                "L" -> Hand.LEFT
+                                "T" -> Hand.TEACHER
+                                else -> Hand.RIGHT
+                            },
                             tieContinuation = n.optBoolean("tie"),
+                            duration = n.optDouble("dur", 0.25),
                         )
                     },
                 )
             }
-            val score = Score(steps, o.getDouble("end"), o.optInt("beats", 4), o.optInt("beatType", 4))
+            val sigs = o.optJSONArray("sigs")
+            val signatures = if (sigs != null && sigs.length() > 0) {
+                (0 until sigs.length()).map { sigs.getJSONArray(it).let { a -> TimeSignature(a.getInt(0), a.getInt(1)) } }
+            } else {
+                listOf(TimeSignature(o.optInt("beats", 4), o.optInt("beatType", 4)))
+            }
+            val score = Score(steps, o.getDouble("end"), signatures)
             return LoadedScore(o.optString("title"), score, o.optInt("measures", score.measureCount), o.optDouble("bpm", 0.0))
         }
     }

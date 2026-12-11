@@ -28,5 +28,11 @@
     "title": "C Major Scale & Chords",
     "zh": "C 大调音阶与和弦",
     "bpm": 72
+  },
+  {
+    "file": "the-entertainer.musicxml",
+    "title": "The Entertainer (simplified)",
+    "zh": "演艺人（简化版）",
+    "bpm": 100
   }
 ]

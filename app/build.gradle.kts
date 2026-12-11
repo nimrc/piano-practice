@@ -13,8 +13,8 @@ android {
         applicationId = "com.nimrc.piano"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -54,4 +54,6 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.compose.ui.tooling.preview)
     testImplementation(libs.junit)
+    // Android's org.json is a stub in JVM unit tests.
+    testImplementation(libs.org.json)
 }
