@@ -34,7 +34,7 @@ rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `
 `~` tie, `'` staccato, `>` accent, `@` fermata, `?` force accidental. `^d5:8` grace note.
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
-`{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word,
+`{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
 `{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`.
 """
 import json
@@ -597,6 +597,10 @@ class Builder:
             return f'      <direction placement="below"><direction-type><wedge type="{kind}"/></direction-type><staff>{staff}</staff></direction>'
         if d == "!":
             return f'      <direction placement="below"><direction-type><wedge type="stop"/></direction-type><staff>{staff}</staff></direction>'
+        if d in ("8va", "8va!"):
+            # pitches are written as sounding; this only changes how they are printed
+            kind = 'type="down" size="8"' if d == "8va" else 'type="stop" size="8"'
+            return f'      <direction placement="above"><direction-type><octave-shift {kind}/></direction-type><staff>{staff}</staff></direction>'
         if d.startswith("T:"):
             return (f'      <direction placement="above"><direction-type><words font-weight="bold">{escape(d[2:])}</words></direction-type>'
                     f'<staff>{staff}</staff><sound tempo="{self.bpm}"/></direction>')

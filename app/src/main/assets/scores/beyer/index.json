@@ -880,5 +880,18 @@
     "focus": "a 小调，两手同时弹二分音符和四分音符",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-044",
+    "number": 44,
+    "label": "第44条",
+    "file": "beyer/044.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": true,
+    "focus": "八度记号：右手比写的高一个八度；全音符到八分音符的时值练习",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
