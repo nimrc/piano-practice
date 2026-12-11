@@ -161,17 +161,21 @@ class BeyerScoresTest {
 
         /**
          * Measure indices in playing order: each backward repeat jumps once to the last forward
-         * repeat; on the second pass a first-ending bar is skipped.
+         * repeat; on the second pass the bars of a first ending are skipped.
          */
         private fun unrollRepeats(measures: List<Element>): List<Int> {
             val out = mutableListOf<Int>()
             var start = 0
             val done = HashSet<Int>()
             var secondPass = false
+            var open: String? = null // number of the volta bracket the bar is in
             var i = 0
             while (i < measures.size) {
                 val bars = measures[i].childElements("barline")
-                val ending = bars.firstNotNullOfOrNull { b -> b.child("ending")?.getAttribute("number") }
+                val marks = bars.mapNotNull { it.child("ending") }
+                marks.firstOrNull { it.getAttribute("type") == "start" }?.let { open = it.getAttribute("number") }
+                val ending = open ?: marks.firstOrNull()?.getAttribute("number")
+                if (marks.any { it.getAttribute("type") != "start" }) open = null
                 if (secondPass && ending == "1") {
                     i++
                     continue

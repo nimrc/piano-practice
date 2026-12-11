@@ -1595,5 +1595,31 @@
     "focus": "附点八分加十六分的弱起要轻；倒三角（▼）的跳音短促；左手和弦轻弹（跳音）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-099",
+    "number": 99,
+    "label": "第99条 民歌",
+    "file": "beyer/099.musicxml",
+    "key": "F",
+    "time": "3/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "右手有两个声部时，长音按住、上声部唱出旋律；左手八分音符连奏",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-100",
+    "number": 100,
+    "label": "第100条",
+    "file": "beyer/100.musicxml",
+    "key": "F",
+    "time": "3/8",
+    "bpm": 96,
+    "teacherPart": false,
+    "focus": "倚音（小音符）短而轻，落在后面的主音上；中段右手在高、低音谱号之间跳；8va 处高八度弹",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]

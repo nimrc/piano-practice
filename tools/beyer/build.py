@@ -36,7 +36,7 @@ rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
 `{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}` (at the start of a staff's measure, or
-before any event for a mid-measure change), `{ending:1}` one-bar volta and
+before any event for a mid-measure change), `{ending:1}` volta (on each bar it covers) and
 `{short}` an intentionally incomplete bar (both in S1).
 """
 import json
@@ -338,6 +338,10 @@ class Builder:
                     info["short"] = True
             info["cur_time"] = time
             self.measure_info.append(info)
+        # consecutive bars with the same {ending:N} form one volta bracket
+        for a, b in zip(self.measure_info, self.measure_info[1:]):
+            if a["ending"] and a["ending"] == b["ending"] and a["right"] not in (":|", ":|:"):
+                a["ending_open"] = b["ending_cont"] = True
         if self.measure_info[-1]["right"] == "|":
             self.measure_info[-1]["right"] = "|."
         parts = [("P1", "Piano", "S", self.student_staves)]
@@ -390,8 +394,7 @@ class Builder:
             out.append(f'    <measure number="{number}"{implicit}>')
             if info["left"]:
                 out.append('      <barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
-            if info["ending"]:
-                # one-bar volta: starts and stops in this bar
+            if info["ending"] and not info.get("ending_cont"):
                 out.append(f'      <barline location="left"><ending number="{info["ending"]}" type="start">{info["ending"]}.</ending></barline>')
             attrs = []
             if mi == 0:
@@ -455,9 +458,10 @@ class Builder:
                         out.append(f"      <forward><duration>{fmt_dur(mlen - total)}</duration></forward>")
             right = info["right"]
             style = {"||": "light-light", "|.": "light-heavy", ":|": "light-heavy", ":|:": "light-heavy"}.get(right)
-            if style or info["ending"]:
+            closes = info["ending"] and not info.get("ending_open")
+            if style or closes:
                 rep = '<repeat direction="backward"/>' if right in (":|", ":|:") else ""
-                end = f'<ending number="{info["ending"]}" type="stop"/>' if info["ending"] else ""
+                end = f'<ending number="{info["ending"]}" type="stop"/>' if closes else ""
                 bar = f"<bar-style>{style}</bar-style>" if style else ""
                 out.append(f'      <barline location="right">{bar}{end}{rep}</barline>')
             out.append("    </measure>")
