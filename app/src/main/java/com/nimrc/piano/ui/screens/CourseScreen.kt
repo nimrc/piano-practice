@@ -98,8 +98,10 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     }
 
     TopBarActions(keepTitle = true) {
-        Segments(Book.entries.map { it.zh }, book.ordinal, { state.selectBook(Book.entries[it]) }, Modifier.width(176.dp))
-        Text("已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
+        val compact = LocalCompact.current
+        Segments(Book.entries.map { it.zh }, book.ordinal, { state.selectBook(Book.entries[it]) }, Modifier.width(if (compact) 150.dp else 176.dp))
+        // A phone bar has no room for the words; the hero card says what the numbers are.
+        Text(if (compact) "$passed/${entries.size}" else "已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
         Spacer(Modifier.weight(1f))
         SoftPill("已学到…", { picking = true }, enabled = entries.isNotEmpty())
     }
