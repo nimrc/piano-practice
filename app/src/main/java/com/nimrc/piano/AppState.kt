@@ -40,8 +40,12 @@ sealed interface InputEvent {
     data class Pedal(val down: Boolean, override val timeNanos: Long) : InputEvent
 }
 
+/** Dark is the main look (Slate); light is the cool stone variant. */
+enum class Appearance(val zh: String) { SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色") }
+
 data class Settings(
     val naming: NoteNaming = NoteNaming.LETTER,
+    val appearance: Appearance = Appearance.DARK,
     val preferFlat: Boolean = false,
     /** Play MIDI input through the app's synth, for keyboards without speakers. */
     val monitorInput: Boolean = false,
@@ -220,6 +224,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         _settings.value = s
         prefs.edit()
             .putString("naming", s.naming.name)
+            .putString("appearance", s.appearance.name)
             .putBoolean("preferFlat", s.preferFlat)
             .putBoolean("monitorInput", s.monitorInput)
             .putBoolean("showLandmarks", s.showLandmarks)
@@ -242,6 +247,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         val d = Settings()
         return Settings(
             naming = runCatching { NoteNaming.valueOf(prefs.getString("naming", null)!!) }.getOrDefault(NoteNaming.LETTER),
+            appearance = runCatching { Appearance.valueOf(prefs.getString("appearance", null)!!) }.getOrDefault(d.appearance),
             preferFlat = prefs.getBoolean("preferFlat", d.preferFlat),
             monitorInput = prefs.getBoolean("monitorInput", d.monitorInput),
             showLandmarks = prefs.getBoolean("showLandmarks", d.showLandmarks),

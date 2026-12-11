@@ -7,14 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,7 +18,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.nimrc.piano.ui.FeedbackLine
+import com.nimrc.piano.ui.GlassSheet
+import com.nimrc.piano.ui.Grow
+import com.nimrc.piano.ui.Mark
+import com.nimrc.piano.ui.Segments
+import com.nimrc.piano.ui.SheetSection
+import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.Toggle
+import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.theme.LocalTokens
+import io.github.suqi8.coui.kmp.basic.RangeSlider
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.VolumeUp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
@@ -102,69 +109,71 @@ fun SightReadingScreen(state: AppState) {
     val allowed = SightReadingConfig.allowedRange(clef)
     val whites = allowed.filter(::isWhiteKey)
 
+    val t = LocalTokens.current
+    val compact = LocalCompact.current
+    var showOptions by remember { mutableStateOf(false) }
+
+    TopBarActions {
+        Segments(ClefChoice.entries.map { it.zh }, ClefChoice.entries.indexOf(clef), { clef = ClefChoice.entries[it] }, Modifier.width(if (compact) 220.dp else 300.dp))
+        Toggle("显示音名", hint, { hint = !hint })
+        Grow()
+        SoftPill(if (compact) null else "听目标音", { state.playReference(listOf(target.note.midi)) }, icon = COUIIcons.VolumeUp, desc = "听目标音")
+        SoftPill("跳过", { session.skip(); wrongKey = null; version++ })
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "识谱选项")
+    }
+
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SingleChoiceSegmentedButtonRow(Modifier.width(300.dp)) {
-                ClefChoice.entries.forEachIndexed { i, c ->
-                    SegmentedButton(clef == c, { clef = c }, SegmentedButtonDefaults.itemShape(i, ClefChoice.entries.size)) { Text(c.zh) }
-                }
-            }
-            Column(Modifier.width(260.dp)) {
-                Text(
-                    "音域 ${midiLabel(range.first, settings.naming)} – ${midiLabel(range.second, settings.naming)}",
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                RangeSlider(
-                    value = whites.indexOf(range.first).coerceAtLeast(0).toFloat()..whites.indexOf(range.second).coerceAtLeast(0).toFloat(),
-                    onValueChange = { r ->
-                        val lo = whites[r.start.toInt()]
-                        val hi = whites[r.endInclusive.toInt()]
-                        if (hi > lo) range = lo to hi
-                    },
-                    valueRange = 0f..(whites.size - 1).toFloat(),
-                    steps = whites.size - 2,
-                )
-            }
-            FilterChip(accidentals, { accidentals = !accidentals }, label = { Text("含升降号") })
-            FilterChip(hint, { hint = !hint }, label = { Text("显示音名") })
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Stats("正确" to "${session.correct}", "错误" to "${session.wrong}", "正确率" to percent(session.accuracy), "连对" to "${session.streak}", "平均反应" to (session.averageReactionMs?.let { "%.1fs".format(it / 1000.0) } ?: "--"))
-            Text(
+            FeedbackLine(
                 message,
-                Modifier.weight(1f).padding(horizontal = 12.dp),
-                color = when {
-                    wrongKey != null -> Wrong
-                    message.startsWith("正确") -> Correct
-                    else -> MaterialTheme.colorScheme.onSurface
+                when {
+                    wrongKey != null -> Mark.WRONG
+                    message.startsWith("正确") -> Mark.CORRECT
+                    else -> Mark.INFO
                 },
-                fontWeight = FontWeight.SemiBold,
+                Modifier.weight(1f),
+                size = if (compact) 18.sp else 26.sp,
             )
-            OutlinedButton(onClick = { state.playReference(listOf(target.note.midi)) }) { Text("听目标音") }
-            OutlinedButton(onClick = { session.skip(); wrongKey = null; version++ }, Modifier.padding(start = 8.dp)) { Text("跳过") }
+            Stats("✓ 正确" to "${session.correct}", "✗ 错误" to "${session.wrong}", "正确率" to percent(session.accuracy), "连对" to "${session.streak}", "平均反应" to (session.averageReactionMs?.let { "%.1fs".format(it / 1000.0) } ?: "--"))
         }
         GrandStaff(
             chords,
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp),
             settings.showLandmarks,
-            only = if (LocalCompact.current && clef != ClefChoice.GRAND) target.clef else null,
+            only = if (compact && clef != ClefChoice.GRAND) target.clef else null,
         )
-        Text(
-            StaffLayout.describe(target.note.diatonicStep, target.clef).takeIf { hint } ?: "",
-            Modifier.padding(horizontal = 20.dp),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        val marks = buildMap<Int, Color> {
-            if (hint) put(target.note.midi, Correct.copy(alpha = 0.6f))
-            wrongKey?.let { put(it, Wrong) }
+        if (hint) {
+            Text(StaffLayout.describe(target.note.diatonicStep, target.clef), Modifier.padding(horizontal = 20.dp), color = t.secondary, fontSize = 16.sp)
         }
-        Keyboard(state, low = minOf(36, allowed.first), high = maxOf(84, allowed.last).coerceAtMost(96), marks = marks)
+        val marks = buildMap<Int, Color> {
+            if (hint) put(target.note.midi, t.accent.copy(alpha = 0.55f))
+            wrongKey?.let { put(it, t.wrong) }
+        }
+        val glyphs = buildMap {
+            if (hint) put(target.note.midi, "•")
+            wrongKey?.let { put(it, "✗") }
+        }
+        Keyboard(state, low = minOf(36, allowed.first), high = maxOf(84, allowed.last).coerceAtMost(96), marks = marks, glyphs = glyphs)
+    }
+
+    GlassSheet(showOptions, "识谱选项", { showOptions = false }) {
+        SheetSection("音域 ${midiLabel(range.first, settings.naming)} – ${midiLabel(range.second, settings.naming)}")
+        RangeSlider(
+            value = whites.indexOf(range.first).coerceAtLeast(0).toFloat()..whites.indexOf(range.second).coerceAtLeast(0).toFloat(),
+            onValueChange = { r ->
+                val lo = whites[r.start.toInt()]
+                val hi = whites[r.endInclusive.toInt()]
+                if (hi > lo) range = lo to hi
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            valueRange = 0f..(whites.size - 1).toFloat(),
+            steps = whites.size - 2,
+        )
+        SheetSection("音符")
+        Row(Modifier.padding(horizontal = 16.dp)) { Toggle("含升降号", accidentals, { accidentals = !accidentals }) }
     }
 }

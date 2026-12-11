@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark is the default look, so launch starts on the night canvas instead of flashing white. -->
+    <style name="Theme.Piano" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#18171C</item>
+    </style>
+</resources>

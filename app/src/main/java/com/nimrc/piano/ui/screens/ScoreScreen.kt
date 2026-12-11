@@ -8,28 +8,46 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import com.nimrc.piano.ui.FeedbackLine
+import com.nimrc.piano.ui.Figure
+import com.nimrc.piano.ui.GlassSheet
+import com.nimrc.piano.ui.Grow
+import com.nimrc.piano.ui.LocalCompact
+import com.nimrc.piano.ui.Mark
+import com.nimrc.piano.ui.PaperCard
+import com.nimrc.piano.ui.PrimaryPill
+import com.nimrc.piano.ui.Segments
+import com.nimrc.piano.ui.SheetSection
+import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.StepButton
+import com.nimrc.piano.ui.Title
+import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.theme.LocalTokens
+import com.nimrc.piano.ui.theme.hex
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.RangeSlider
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.ChevronBackward
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.Music
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Play
+import io.github.suqi8.coui.kmp.icon.extended.Refresh
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -82,10 +100,6 @@ import kotlin.math.roundToInt
 
 data class BuiltInScore(val file: String, val title: String, val zh: String, val bpm: Int)
 
-private const val GREEN = "#2e9e5b"
-private const val RED = "#d64545"
-private const val AMBER = "#b0721a"
-
 /** How far ahead the app's own notes are handed to the player. */
 private const val LOOKAHEAD_MS = 250.0
 
@@ -117,11 +131,14 @@ private class PassTracker {
     var recorder: Recorder? = null
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScoreScreen(state: AppState) {
     val context = LocalContext.current
     val settings by state.settings.collectAsStateWithLifecycle()
+    val t = LocalTokens.current
+    val colorHit = t.correct.hex()
+    val colorWrong = t.wrong.hex()
+    val colorMissed = t.missed.hex()
     val pieces = remember { builtIns(context) }
     val piece by state.piece.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { if (state.piece.value == null) state.piece.value = builtInPiece(context, pieces.first()) }
@@ -138,6 +155,12 @@ fun ScoreScreen(state: AppState) {
             state.player.stopAll()
             web.destroy()
         }
+    }
+    LaunchedEffect(t) {
+        web.setTheme(
+            paper = t.paper.hex(), ink = t.music.hex(), cursor = t.accent.hex(), cursorAlpha = if (t.dark) 0.4 else 0.28,
+            wrong = t.wrong.hex(), missed = t.missed.hex(), tagBg = if (t.dark) "rgba(20,20,20,.88)" else "rgba(255,255,255,.92)",
+        )
     }
     LaunchedEffect(piece) {
         val p = piece ?: return@LaunchedEffect
@@ -266,12 +289,12 @@ fun ScoreScreen(state: AppState) {
         val f = follower ?: return
         when (r) {
             is FollowEvent.Partial -> {
-                midi?.let { web.color(r.step, listOf(it), GREEN) }
+                midi?.let { web.color(r.step, listOf(it), colorHit) }
                 tracker.scorer?.hit()
                 wrongKey = null
             }
             is FollowEvent.Advanced -> {
-                midi?.let { web.color(r.from, listOf(it), GREEN); tracker.scorer?.hit() }
+                midi?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
                 accompanyWait(r.from, if (r.wrapped) null else r.to, nanos)
                 web.gotoStep(r.to)
                 tracker.recorder?.cursor(nanos, r.to)
@@ -286,14 +309,14 @@ fun ScoreScreen(state: AppState) {
                 wrongKey = null
             }
             is FollowEvent.Wrong -> {
-                web.color(r.step, f.expected(r.step), RED)
+                web.color(r.step, f.expected(r.step), colorWrong)
                 web.tag(r.step, "wrong", "✗" + label(r.midi))
                 tracker.scorer?.wrong(r.step)
                 wrongKey = r.midi
                 status = "错音 ${label(r.midi)}，应弹 ${f.remaining.sorted().joinToString(" ") { label(it) }}"
             }
             is FollowEvent.Finished -> {
-                midi?.let { web.color(r.from, listOf(it), GREEN); tracker.scorer?.hit() }
+                midi?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
                 accompanyWait(r.from, null, nanos)
                 finishPass(timed = false, nanos)
                 wrongKey = null
@@ -370,7 +393,7 @@ fun ScoreScreen(state: AppState) {
                         tracker.recorder?.cursor(now, e.step)
                     }
                     is TempoEvent.Missed -> {
-                        web.color(e.step, e.midis, AMBER)
+                        web.color(e.step, e.midis, colorMissed)
                         web.tag(e.step, "missed", "漏" + e.midis.joinToString("") { label(it) })
                         tracker.scorer?.missed(e.step, e.midis.size)
                     }
@@ -481,7 +504,7 @@ fun ScoreScreen(state: AppState) {
             tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
             when (val r = t.onNoteOn(e.midi, beats / l.score.beatUnit)) {
                 is TempoEvent.Hit -> {
-                    web.color(r.step, listOf(r.midi), GREEN)
+                    web.color(r.step, listOf(r.midi), colorHit)
                     tracker.scorer?.hit(r.deviationMs)
                     wrongKey = null
                     status = "${label(r.midi)} " + when {
@@ -518,188 +541,258 @@ fun ScoreScreen(state: AppState) {
     val hasTeacher = loaded?.score?.hasTeacher == true
     val shownResult = lastResult ?: record.attempts.lastOrNull()?.result
     val lastRecording = record.attempts.lastOrNull { it.recording != null }
+    val compact = LocalCompact.current
 
-    Column(Modifier.fillMaxSize()) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                OutlinedButton(onClick = { menu = true }, enabled = !busy) { Text("曲目：${piece?.name ?: ""}") }
-                DropdownMenu(menu, { menu = false }) {
-                    for (p in pieces) {
-                        DropdownMenuItem(text = { Text("${p.zh} · ${p.title}") }, onClick = {
-                            menu = false
-                            state.piece.value = builtInPiece(context, p)
-                        })
-                    }
-                    HorizontalDivider()
-                    DropdownMenuItem(text = { Text("打开 MusicXML 文件（.musicxml / .xml / .mxl）…") }, onClick = {
-                        menu = false
-                        picker.launch(arrayOf("*/*"))
-                    })
-                }
+    var showPieces by remember { mutableStateOf(false) }
+    var showOptions by remember { mutableStateOf(false) }
+
+    fun skip() {
+        val fl = follower ?: return
+        if (!fl.finished) tracker.scorer?.missed(fl.position, fl.remaining.size)
+        onFollow(fl.skip(), null, System.nanoTime())
+    }
+
+    fun hardSpot() {
+        val same = record.attempts.filter { it.hands == hands }.ifEmpty { record.attempts }
+        val m = hardestMeasure(same.map { it.result.measureErrors })
+        if (m == null) {
+            status = "最近几遍没有错误，换个地方练吧"
+        } else {
+            loopOn = true
+            loopRange = m to m
+            nextStatus = "练难点：最近几遍第 ${m + 1} 小节错得最多，已设成循环"
+        }
+    }
+
+    // Only what is used while playing sits on the page: piece, hands, speed, start / stop, demo. The rest is in 练习选项.
+    TopBarActions {
+        SoftPill(
+            piece?.name ?: "选曲",
+            onClick = { showPieces = true },
+            modifier = Modifier.widthIn(max = if (compact) 124.dp else 260.dp),
+            icon = COUIIcons.Music,
+            enabled = !busy,
+        )
+        piece?.courseIndex?.let { ci ->
+            if (!compact) {
+                SoftPill(null, { state.openBeyer(ci - 1) }, desc = "上一条", icon = COUIIcons.ChevronBackward, enabled = !busy && ci > 0)
+                SoftPill(null, { state.openBeyer(ci + 1) }, desc = "下一条", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.beyer.size)
             }
-            piece?.courseIndex?.let { ci ->
-                Row(Modifier.align(Alignment.CenterVertically)) {
-                    TextButton(onClick = { state.openBeyer(ci - 1) }, enabled = !busy && ci > 0) { Text("‹ 上一条") }
-                    TextButton(onClick = { state.openBeyer(ci + 1) }, enabled = !busy && ci + 1 < state.beyer.size) { Text("下一条 ›") }
-                }
-            }
-            if (oneHand) {
-                Text(
-                    if (piece?.hand == com.nimrc.piano.practice.Hand.LEFT) "左手曲" else "右手曲",
-                    Modifier.align(Alignment.CenterVertically),
-                    fontWeight = FontWeight.SemiBold,
+        }
+        if (oneHand) {
+            Text(if (piece?.hand == com.nimrc.piano.practice.Hand.LEFT) "左手曲" else "右手曲", color = t.secondary, fontSize = 16.sp)
+        } else {
+            // Left, both, right: in the order the hands sit on the keyboard.
+            val order = listOf(HandSelection.LEFT, HandSelection.BOTH, HandSelection.RIGHT)
+            Segments(order.map { it.zh }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (compact) 176.dp else 210.dp), enabled = !busy)
+        }
+        SpeedControl(percent, bpm, targetBpm, enabled = !busy, compact = compact) { setPercent(it) }
+        Grow()
+        when (activity) {
+            Activity.DEMO -> PrimaryPill("停止示范", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
+            Activity.REPLAY -> PrimaryPill("停止回放", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
+            else -> if (tempoMode) {
+                PrimaryPill(
+                    if (activity == Activity.RUN) "停止" else "开始",
+                    { activity = if (activity == Activity.RUN) Activity.IDLE else Activity.RUN },
+                    icon = if (activity == Activity.RUN) COUIIcons.Pause else COUIIcons.Play,
+                    enabled = loaded != null,
                 )
             } else {
-                SingleChoiceSegmentedButtonRow(Modifier.align(Alignment.CenterVertically)) {
-                    HandSelection.entries.forEachIndexed { i, h ->
-                        SegmentedButton(hands == h, { handsChoice = h }, SegmentedButtonDefaults.itemShape(i, 3), enabled = !busy) { Text(h.zh) }
-                    }
-                }
-            }
-            SingleChoiceSegmentedButtonRow(Modifier.align(Alignment.CenterVertically).width(240.dp)) {
-                SegmentedButton(!tempoMode, { tempoMode = false }, SegmentedButtonDefaults.itemShape(0, 2), enabled = !busy) { Text("等待模式") }
-                SegmentedButton(tempoMode, { tempoMode = true }, SegmentedButtonDefaults.itemShape(1, 2), enabled = !busy) { Text("按速度") }
-            }
-            FilterChip(loopOn, { loopOn = !loopOn }, label = { Text("循环小节") }, enabled = measures > 1 && !busy)
-            FilterChip(keyHint, { keyHint = !keyHint }, label = { Text("琴键提示") })
-            if (hasTeacher) {
-                FilterChip(settings.showTeacher, {
-                    val v = !settings.showTeacher
-                    state.updateSettings { it.copy(showTeacher = v) }
-                    web.setTeacherVisible(v)
-                }, label = { Text("显示老师声部") })
-            }
-            SoundMenu(settings, hasTeacher, state::updateSettings)
-        }
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            if (loopOn && measures > 1) {
-                Column(Modifier.width(220.dp)) {
-                    Text("第 ${loopRange.first + 1} – ${loopRange.second + 1} 小节", style = MaterialTheme.typography.labelMedium)
-                    RangeSlider(
-                        value = loopRange.first.toFloat()..loopRange.second.toFloat(),
-                        onValueChange = { r -> loopRange = r.start.roundToInt() to r.endInclusive.roundToInt() },
-                        valueRange = 0f..(measures - 1).toFloat(),
-                        steps = (measures - 2).coerceAtLeast(0),
-                        enabled = !busy,
-                    )
-                }
-            }
-            Column(Modifier.width(220.dp)) {
-                Text("速度 $percent%（$bpm / $targetBpm，${beatUnit} 分音符）", style = MaterialTheme.typography.labelMedium)
-                Slider(percent.toFloat(), { percent = (it / 5).roundToInt() * 5 }, valueRange = 30f..120f,
-                    onValueChangeFinished = { setPercent(percent) }, enabled = !busy)
-            }
-            if (tempoMode) {
-                FilterChip(settings.autoSpeedUp, { state.updateSettings { it.copy(autoSpeedUp = !it.autoSpeedUp) } },
-                    label = { Text("渐进提速 +${settings.ladder.step}%") }, modifier = Modifier.align(Alignment.CenterVertically))
-                Button(
-                    onClick = { activity = if (activity == Activity.RUN) Activity.IDLE else Activity.RUN },
-                    enabled = loaded != null && (activity == Activity.IDLE || activity == Activity.RUN),
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                ) { Text(if (activity == Activity.RUN) "停止" else "开始") }
-            } else {
-                OutlinedButton(onClick = {
-                    val fl = follower ?: return@OutlinedButton
-                    if (!fl.finished) tracker.scorer?.missed(fl.position, fl.remaining.size)
-                    onFollow(fl.skip(), null, System.nanoTime())
-                }, enabled = !busy, modifier = Modifier.align(Alignment.CenterVertically)) { Text("跳过") }
-                OutlinedButton(onClick = { restart++ }, enabled = !busy, modifier = Modifier.align(Alignment.CenterVertically)) { Text("从头开始") }
-            }
-            OutlinedButton(
-                onClick = { activity = if (activity == Activity.DEMO) Activity.IDLE else Activity.DEMO },
-                enabled = loaded != null && (activity == Activity.IDLE || activity == Activity.DEMO),
-                modifier = Modifier.align(Alignment.CenterVertically),
-            ) { Text(if (activity == Activity.DEMO) "停止示范" else "示范") }
-            OutlinedButton(
-                onClick = {
-                    if (activity == Activity.REPLAY) {
-                        activity = Activity.IDLE
-                    } else {
-                        replaying = lastRecording?.recording
-                        activity = Activity.REPLAY
-                    }
-                },
-                enabled = (lastRecording != null && activity == Activity.IDLE) || activity == Activity.REPLAY,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            ) { Text(if (activity == Activity.REPLAY) "停止回放" else "回放上一遍") }
-            OutlinedButton(onClick = {
-                val same = record.attempts.filter { it.hands == hands }.ifEmpty { record.attempts }
-                val m = hardestMeasure(same.map { it.result.measureErrors })
-                if (m == null) {
-                    status = "最近几遍没有错误，换个地方练吧"
-                } else {
-                    loopOn = true
-                    loopRange = m to m
-                    nextStatus = "练难点：最近几遍第 ${m + 1} 小节错得最多，已设成循环"
-                }
-            }, enabled = !busy && record.attempts.isNotEmpty(), modifier = Modifier.align(Alignment.CenterVertically)) { Text("练难点") }
-            TextButton(onClick = { showHistory = true }, modifier = Modifier.align(Alignment.CenterVertically)) {
-                Text("记录 ${record.attempts.size}")
+                PrimaryPill(if (compact) "从头" else "从头开始", { restart++ }, icon = COUIIcons.Refresh, enabled = loaded != null)
             }
         }
-        // Fixed height: a status that wraps must not resize the score, which would re-render it and drop the marks.
+        if (!busy) SoftPill(if (compact) null else "示范", { activity = Activity.DEMO }, icon = COUIIcons.Play, enabled = loaded != null, desc = "示范")
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "练习选项")
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        // Fixed height: a status that changes must not resize the score, which would re-render it and drop the marks.
         Row(
-            Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(if (compact) 46.dp else 72.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val t = tempo
-            val text = when {
-                countIn != null -> "预备 $countIn"
-                error != null -> error!!
-                loaded == null -> "正在加载乐谱…"
-                tempoMode && t != null && activity == Activity.RUN -> "命中 ${t.hits} · 漏弹 ${t.misses} · 错音 ${t.wrongs}   $status"
-                else -> status
+            val tf = tempo
+            val (text, mark) = when {
+                error != null -> error!! to Mark.WRONG
+                loaded == null -> "正在加载乐谱…" to Mark.INFO
+                wrongKey != null -> status to Mark.WRONG
+                status.startsWith("这一遍") || status.contains(" 准") -> status to Mark.CORRECT
+                else -> status to Mark.INFO
             }
-            Text(
-                text,
-                Modifier.weight(1f),
-                fontWeight = FontWeight.SemiBold,
-                color = if (wrongKey != null || error != null) Wrong else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (shownResult != null && loaded != null) {
+            Box(Modifier.weight(1f)) {
+                val c = countIn
+                if (c != null) {
+                    Title("预备 $c", size = if (compact) 30.sp else 44.sp, color = t.accent)
+                } else {
+                    FeedbackLine(text.lineSequence().first(), mark, size = if (compact) 18.sp else 24.sp)
+                }
+            }
+            if (tempoMode && tf != null && activity == Activity.RUN && !compact) {
+                Figure("${tf.hits}", "✓ 命中", size = 28.sp, color = t.correct)
+                Figure("${tf.misses}", "○ 漏弹", size = 28.sp, color = t.missed)
+                Figure("${tf.wrongs}", "✗ 错音", size = 28.sp, color = t.wrong)
+            } else if (shownResult != null && loaded != null) {
+                if (!compact) {
+                    Figure("${shownResult.pitch}", "音准", size = 28.sp)
+                    shownResult.rhythm?.let { Figure("$it", "节奏", size = 28.sp) }
+                }
+                Figure("${shownResult.overall}", "总分", size = if (compact) 22.sp else 28.sp, color = t.accent)
                 Heatmap(shownResult.measureErrors.take(measures), loop, onPick = { m ->
                     if (!busy) {
                         loopOn = true
                         loopRange = m to m
                     }
-                }, Modifier.weight(1f, fill = false))
+                }, Modifier.widthIn(max = if (compact) 240.dp else 420.dp))
             }
         }
-        AndroidView({ web.view }, Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp))
+        // The score stays sharp: no glass over it, ever.
+        AndroidView(
+            { web.view },
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 4.dp).clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
+        )
         val marks = buildMap<Int, Color> {
-            if (keyHint) expected.forEach { put(it, Color(0xFF9DB4FF)) }
-            playing.forEach { put(it, Color(0xFF8FD3A8)) }
-            wrongKey?.let { put(it, Wrong) }
+            if (keyHint) expected.forEach { put(it, t.accent.copy(alpha = 0.55f)) }
+            playing.forEach { put(it, t.correct.copy(alpha = 0.6f)) }
+            wrongKey?.let { put(it, t.wrong) }
         }
-        Keyboard(state, low = range.first, high = range.last, marks = marks, height = 112.dp)
+        val glyphs = buildMap {
+            if (keyHint) expected.forEach { put(it, "•") }
+            wrongKey?.let { put(it, "✗") }
+        }
+        Keyboard(state, low = range.first, high = range.last, marks = marks, glyphs = glyphs, height = 120.dp)
     }
 
-    if (showHistory) {
-        HistoryDialog(
-            attempts = record.attempts,
-            measures = measures,
-            onReplay = { a ->
-                showHistory = false
-                replaying = a.recording
-                activity = Activity.REPLAY
-            },
-            onExport = { a ->
-                exportBytes = SmfWriter.write(a.recording.orEmpty())
-                exporter.launch("${piece?.name ?: "practice"}-${a.at}.mid")
-            },
-            onDismiss = { showHistory = false },
-        )
+    GlassSheet(showPieces, "曲目", { showPieces = false }) {
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                for (p in pieces) {
+                    item {
+                        BasicComponent(title = p.zh, summary = "${p.title} · ♩=${p.bpm}", onClick = {
+                            showPieces = false
+                            state.piece.value = builtInPiece(context, p)
+                        })
+                    }
+                }
+                item {
+                    BasicComponent(title = "打开 MusicXML 文件…", summary = ".musicxml / .xml / .mxl", onClick = {
+                        showPieces = false
+                        picker.launch(arrayOf("*/*"))
+                    })
+                }
+            }
+        }
+    }
+
+    GlassSheet(showOptions, "练习选项", { showOptions = false }) {
+        SheetSection("模式")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(title = "跟弹方式", summary = if (tempoMode) "跟着节拍器按速度弹，打音准和节奏分" else "等你弹对再往下走", endActions = {
+                        Segments(listOf("等待", "按速度"), if (tempoMode) 1 else 0, { tempoMode = it == 1 }, Modifier.width(200.dp), enabled = !busy)
+                    })
+                }
+                if (tempoMode) {
+                    item {
+                        SwitchPreference(settings.autoSpeedUp, { v -> state.updateSettings { it.copy(autoSpeedUp = v) } }, "渐进提速",
+                            summary = "过 ${settings.ladder.passScore} 分后速度 +${settings.ladder.step}%")
+                    }
+                }
+                if (!tempoMode) {
+                    item { BasicComponent(title = "跳过当前音", summary = "卡住时往下走一步，记作漏弹", enabled = !busy, onClick = { skip(); showOptions = false }) }
+                }
+            }
+        }
+        SheetSection("段落")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item { SwitchPreference(loopOn, { loopOn = it }, "循环小节", summary = if (loopOn && measures > 1) "第 ${loopRange.first + 1} – ${loopRange.second + 1} 小节" else null, enabled = measures > 1 && !busy) }
+                if (loopOn && measures > 1) {
+                    item {
+                        BasicComponent(bottomAction = {
+                            RangeSlider(
+                                value = loopRange.first.toFloat()..loopRange.second.toFloat(),
+                                onValueChange = { r -> loopRange = r.start.roundToInt() to r.endInclusive.roundToInt() },
+                                valueRange = 0f..(measures - 1).toFloat(),
+                                steps = (measures - 2).coerceAtLeast(0),
+                                enabled = !busy,
+                            )
+                        }) { Text("拖动选择要循环的小节", color = t.secondary, fontSize = 14.sp) }
+                    }
+                }
+                item {
+                    BasicComponent(title = "练难点", summary = "把最近几遍错得最多的小节设成循环", enabled = !busy && record.attempts.isNotEmpty(), onClick = {
+                        hardSpot()
+                        showOptions = false
+                    })
+                }
+            }
+        }
+        SheetSection("提示")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item { SwitchPreference(keyHint, { keyHint = it }, "琴键提示", summary = "在屏幕键盘上标出下一个音") }
+                if (hasTeacher) {
+                    item {
+                        SwitchPreference(settings.showTeacher, { v ->
+                            state.updateSettings { it.copy(showTeacher = v) }
+                            web.setTeacherVisible(v)
+                        }, "显示老师声部")
+                    }
+                }
+            }
+        }
+        SheetSection("伴奏音量")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item { VolumeRow("另一只手（单手练习时 App 弹）", settings.otherHandVolume, !settings.otherHandMuted, { v -> state.updateSettings { it.copy(otherHandVolume = v) } }, { on -> state.updateSettings { it.copy(otherHandMuted = !on) } }) }
+                item { VolumeRow(if (hasTeacher) "老师伴奏声部" else "老师伴奏声部（这首没有）", settings.teacherVolume, !settings.teacherMuted, { v -> state.updateSettings { it.copy(teacherVolume = v) } }, { on -> state.updateSettings { it.copy(teacherMuted = !on) } }) }
+            }
+        }
+        SheetSection("记录")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(title = "回放上一遍", enabled = lastRecording != null && !busy, onClick = {
+                        showOptions = false
+                        replaying = lastRecording?.recording
+                        activity = Activity.REPLAY
+                    })
+                }
+                item { BasicComponent(title = "练习记录", endActions = { Text("${record.attempts.size} 遍", color = t.secondary, fontSize = 15.sp) }, onClick = { showOptions = false; showHistory = true }) }
+            }
+        }
+    }
+
+    HistorySheet(
+        show = showHistory,
+        attempts = record.attempts,
+        measures = measures,
+        onReplay = { a ->
+            showHistory = false
+            replaying = a.recording
+            activity = Activity.REPLAY
+        },
+        onExport = { a ->
+            exportBytes = SmfWriter.write(a.recording.orEmpty())
+            exporter.launch("${piece?.name ?: "practice"}-${a.at}.mid")
+        },
+        onDismiss = { showHistory = false },
+    )
+}
+
+/** − 60% +, big enough to hit from the bench; steps of 5%. */
+@Composable
+private fun SpeedControl(percent: Int, bpm: Int, target: Int, enabled: Boolean, compact: Boolean, onChange: (Int) -> Unit) {
+    val t = LocalTokens.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        StepButton("−", { onChange(percent - 5) }, enabled = enabled && percent > 30)
+        Column(Modifier.widthIn(min = if (compact) 52.dp else 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$percent%", color = t.ink, style = TextStyle(fontFamily = t.serif, fontWeight = t.figureWeight, fontSize = if (compact) 20.sp else 24.sp))
+            if (!compact) Text("♩ $bpm / $target", color = t.secondary, fontSize = 12.sp, maxLines = 1)
+        }
+        StepButton("+", { onChange(percent + 5) }, enabled = enabled && percent < 120)
     }
 }

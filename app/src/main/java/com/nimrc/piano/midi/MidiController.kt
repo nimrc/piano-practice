@@ -8,7 +8,6 @@ import android.media.midi.MidiInputPort
 import android.media.midi.MidiManager
 import android.media.midi.MidiOutputPort
 import android.media.midi.MidiReceiver
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -82,12 +81,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
         val m = manager ?: return
         if (started) return
         started = true
-        if (Build.VERSION.SDK_INT >= 33) {
-            m.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, { handler.post(it) }, callback)
-        } else {
-            @Suppress("DEPRECATION")
-            m.registerDeviceCallback(callback, handler)
-        }
+        m.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, { handler.post(it) }, callback)
         refreshDevices()
         autoConnect()
     }
@@ -195,12 +189,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
 
     private fun deviceInfos(): List<MidiDeviceInfo> {
         val m = manager ?: return emptyList()
-        return if (Build.VERSION.SDK_INT >= 33) {
-            m.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
-        } else {
-            @Suppress("DEPRECATION")
-            m.devices.toList()
-        }
+        return m.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
     }
 
     private fun summarize(info: MidiDeviceInfo) = DeviceSummary(

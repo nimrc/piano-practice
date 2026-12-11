@@ -5,53 +5,48 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nimrc.piano.Appearance
 import com.nimrc.piano.AppState
 import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.ConnectionStatus
@@ -63,27 +58,86 @@ import com.nimrc.piano.ui.screens.LiveScreen
 import com.nimrc.piano.ui.screens.MetronomeScreen
 import com.nimrc.piano.ui.screens.ScoreScreen
 import com.nimrc.piano.ui.screens.SightReadingScreen
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.nimrc.piano.ui.theme.LocalTokens
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.NavigationRail
+import io.github.suqi8.coui.kmp.basic.NavigationRailDefaults
+import io.github.suqi8.coui.kmp.basic.NavigationRailDisplayMode
+import io.github.suqi8.coui.kmp.basic.NavigationRailItem
+import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.SnackbarHost
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.ListView
+import io.github.suqi8.coui.kmp.icon.extended.Music
+import io.github.suqi8.coui.kmp.icon.extended.Notes
+import io.github.suqi8.coui.kmp.icon.extended.Playlist
+import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.Timer
+import io.github.suqi8.coui.kmp.icon.extended.Tune
+import io.github.suqi8.coui.kmp.preference.StepperPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
 
-enum class Tab(val zh: String, val glyph: String) {
-    LIVE("实时", "♪"),
-    SIGHT("识谱", "𝄞"),
-    SCORE("跟弹", "▤"),
-    BEYER("拜厄", "♫"),
-    INTERVAL("音程", "⇅"),
-    METRONOME("节拍器", "◔"),
+/** [scrollsUnder]: the page is a list that scrolls beneath the glass bars, so it is recorded for the blur. */
+enum class Tab(val zh: String, val icon: ImageVector, val scrollsUnder: Boolean = false) {
+    LIVE("实时", COUIIcons.Music),
+    SIGHT("识谱", COUIIcons.Notes),
+    SCORE("跟弹", COUIIcons.Playlist),
+    BEYER("拜厄", COUIIcons.ListView, scrollsUnder = true),
+    INTERVAL("音程", COUIIcons.Tune),
+    METRONOME("节拍器", COUIIcons.Timer),
+}
+
+/** Page chrome geometry plus the slot a page fills with its own top-bar controls. */
+@Stable
+class Chrome(val compact: Boolean, val rail: Dp, val bar: Dp, val gap: Dp, val insets: PaddingValues, val ltr: androidx.compose.ui.unit.LayoutDirection) {
+    var actions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+
+    /** Whether the page title gives way to the page's controls on a phone. */
+    var titleYields by mutableStateOf(true)
+
+    /** Room the floating chrome takes: pages pad by this, or use it as content padding when they scroll under. */
+    val content: PaddingValues
+        get() = PaddingValues(
+            start = insets.calculateStartPadding(ltr) + gap + rail + gap,
+            top = insets.calculateTopPadding() + gap + bar + gap,
+            end = insets.calculateEndPadding(ltr) + gap,
+            bottom = insets.calculateBottomPadding(),
+        )
+}
+
+val LocalChrome = staticCompositionLocalOf<Chrome> { error("no chrome") }
+
+/**
+ * Puts [content] in the glass top bar while the calling page is on screen. On a phone the page title makes room
+ * for the controls unless [keepTitle].
+ */
+@Composable
+fun TopBarActions(keepTitle: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    val chrome = LocalChrome.current
+    val latest = rememberUpdatedState(content)
+    DisposableEffect(chrome, keepTitle) {
+        val mine: @Composable RowScope.() -> Unit = { latest.value(this) }
+        chrome.actions = mine
+        chrome.titleYields = !keepTitle
+        onDispose { if (chrome.actions === mine) chrome.actions = null }
+    }
 }
 
 @Composable
-fun PianoApp(state: AppState) {
-    var tab by rememberSaveable { mutableStateOf(Tab.LIVE) }
+fun PianoApp(state: AppState, initialTab: Tab = Tab.LIVE) {
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     var showDevices by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     val midi by state.midi.state.collectAsStateWithLifecycle()
-    val settings by state.settings.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val t = LocalTokens.current
 
     LaunchedEffect(midi.status, midi.connected?.id) {
         when (midi.status) {
@@ -94,205 +148,236 @@ fun PianoApp(state: AppState) {
     }
 
     val compact = LocalConfiguration.current.screenHeightDp < 520
-    CompositionLocalProvider(LocalCompact provides compact) {
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { pad ->
-        Row(Modifier.fillMaxSize().padding(pad)) {
-            NavigationRail {
-                Spacer(Modifier.padding(top = 4.dp))
-                for (t in Tab.entries) {
-                    NavigationRailItem(
-                        selected = tab == t,
-                        onClick = { tab = t },
-                        icon = { Text(t.glyph, fontSize = 20.sp) },
-                        label = { Text(t.zh) },
-                        alwaysShowLabel = !compact,
-                    )
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    val ltr = LocalLayoutDirection.current
+    val chrome = remember(compact, insets, ltr) {
+        if (compact) Chrome(true, rail = 64.dp, bar = 56.dp, gap = 6.dp, insets, ltr) else Chrome(false, rail = 84.dp, bar = 64.dp, gap = 12.dp, insets, ltr)
+    }
+    val backdrop = rememberLayerBackdrop()
+
+    CompositionLocalProvider(LocalCompact provides compact, LocalChrome provides chrome, LocalGlassBackdrop provides backdrop) {
+        Scaffold(
+            containerColor = t.canvas,
+            contentWindowInsets = WindowInsets(0),
+            snackbarHost = { SnackbarHost(snackbar) },
+        ) { _ ->
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                    Haze()
+                    if (tab.scrollsUnder) Page(state, tab) { tab = it }
                 }
-            }
-            Column(Modifier.fillMaxSize()) {
-                TopBar(
-                    title = tab.zh,
-                    midi = midi,
-                    naming = settings.naming,
-                    onNaming = { n -> state.updateSettings { it.copy(naming = n) } },
-                    onStatusClick = { showDevices = true },
-                    onSettings = { showSettings = true },
-                )
-                HorizontalDivider()
-                Box(Modifier.fillMaxSize()) {
-                    when (tab) {
-                        Tab.LIVE -> LiveScreen(state)
-                        Tab.SIGHT -> SightReadingScreen(state)
-                        Tab.SCORE -> ScoreScreen(state)
-                        Tab.BEYER -> BeyerScreen(state) { tab = Tab.SCORE }
-                        Tab.INTERVAL -> IntervalScreen(state)
-                        Tab.METRONOME -> MetronomeScreen(state)
-                    }
+                if (!tab.scrollsUnder) {
+                    Box(Modifier.fillMaxSize().padding(chrome.content)) { Page(state, tab) { tab = it } }
                 }
+                Rail(tab, chrome) { tab = it }
+                TopBar(tab, chrome, midi, onStatus = { showDevices = true }, onSettings = { showSettings = true })
             }
+            DevicesSheet(showDevices, state, midi) { showDevices = false }
+            SettingsSheet(showSettings, state) { showSettings = false }
         }
     }
-
-    }
-    if (showDevices) DeviceDialog(state, midi) { showDevices = false }
-    if (showSettings) SettingsDialog(state) { showSettings = false }
 }
 
 @Composable
-private fun TopBar(
-    title: String,
-    midi: MidiState,
-    naming: NoteNaming,
-    onNaming: (NoteNaming) -> Unit,
-    onStatusClick: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    val compact = LocalCompact.current
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 0.dp else 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+private fun Page(state: AppState, tab: Tab, go: (Tab) -> Unit) {
+    when (tab) {
+        Tab.LIVE -> LiveScreen(state)
+        Tab.SIGHT -> SightReadingScreen(state)
+        Tab.SCORE -> ScoreScreen(state)
+        Tab.BEYER -> BeyerScreen(state) { go(Tab.SCORE) }
+        Tab.INTERVAL -> IntervalScreen(state)
+        Tab.METRONOME -> MetronomeScreen(state)
+    }
+}
+
+@Composable
+private fun Rail(tab: Tab, chrome: Chrome, onTab: (Tab) -> Unit) {
+    val t = LocalTokens.current
+    val shape = RoundedCornerShape(if (chrome.compact) 24.dp else 30.dp)
+    Box(
+        Modifier
+            .padding(chrome.insets.let { PaddingValues(start = it.calculateStartPadding(chrome.ltr), top = it.calculateTopPadding(), bottom = it.calculateBottomPadding()) })
+            .padding(chrome.gap)
+            .width(chrome.rail)
+            .fillMaxHeight()
+            .glass(shape),
     ) {
-        Text(title, style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.weight(1f))
-        SingleChoiceSegmentedButtonRow(Modifier.width(240.dp)) {
-            SegmentedButton(naming == NoteNaming.LETTER, { onNaming(NoteNaming.LETTER) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("C D E", maxLines = 1, softWrap = false) }
-            SegmentedButton(naming == NoteNaming.SOLFEGE, { onNaming(NoteNaming.SOLFEGE) }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("do re mi", maxLines = 1, softWrap = false) }
+        NavigationRail(
+            color = Color.Transparent,
+            showDivider = false,
+            defaultWindowInsetsPadding = false,
+            minWidth = chrome.rail,
+            mode = if (chrome.compact) NavigationRailDisplayMode.IconOnly else NavigationRailDisplayMode.IconAndText,
+        ) {
+            for (x in Tab.entries) {
+                NavigationRailItem(
+                    selected = tab == x,
+                    onClick = { onTab(x) },
+                    icon = x.icon,
+                    label = x.zh,
+                    colors = NavigationRailDefaults.itemColors(selectedColor = t.accent, unselectedColor = t.secondary, pressedColor = t.ink),
+                )
+            }
         }
-        ConnectionChip(midi, onStatusClick)
-        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "设置") }
     }
 }
 
 @Composable
-fun ConnectionChip(midi: MidiState, onClick: () -> Unit) {
-    val (dot, text) = when {
-        !midi.supported -> Color.Gray to "设备不支持 MIDI · 屏幕键盘"
-        midi.status == ConnectionStatus.CONNECTED -> Color(0xFF2E9E5B) to "${midi.connected?.name}${if (midi.canSend) " · 键盘发声" else ""}"
-        midi.status == ConnectionStatus.CONNECTING -> Color(0xFFE0A100) to "正在连接…"
-        midi.status == ConnectionStatus.LOST -> Color(0xFFD64545) to "${midi.lost} 已断开 · 等待重新插入"
-        else -> Color.Gray to "未连接 MIDI · 屏幕键盘"
+private fun TopBar(tab: Tab, chrome: Chrome, midi: MidiState, onStatus: () -> Unit, onSettings: () -> Unit) {
+    val t = LocalTokens.current
+    val i = chrome.insets
+    Row(
+        Modifier
+            .padding(start = i.calculateStartPadding(chrome.ltr) + chrome.gap * 2 + chrome.rail, top = i.calculateTopPadding() + chrome.gap, end = i.calculateEndPadding(chrome.ltr) + chrome.gap)
+            .fillMaxWidth()
+            .height(chrome.bar)
+            .glass()
+            .padding(start = if (chrome.compact) 14.dp else 22.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (chrome.compact) 6.dp else 10.dp),
+    ) {
+        val actions = chrome.actions
+        if (!chrome.compact || actions == null || !chrome.titleYields) Title(tab.zh, Modifier.padding(end = 8.dp), size = if (chrome.compact) 22.sp else 26.sp)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (chrome.compact) 6.dp else 10.dp)) {
+            actions?.invoke(this)
+        }
+        MidiStatus(midi, chrome.compact, onStatus)
+        IconButton(onClick = onSettings, minWidth = Touch, minHeight = Touch, material = false) {
+            Icon(COUIIcons.Settings, "设置", Modifier.size(24.dp), tint = t.ink)
+        }
     }
-    AssistChip(
+}
+
+/** Always visible: a filled dot when connected, a ring when waiting, a cross when lost — never colour alone. */
+@Composable
+fun MidiStatus(midi: MidiState, compact: Boolean, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    val (mark, color, text) = when {
+        !midi.supported -> Triple("○", t.tertiary, "屏幕键盘")
+        midi.status == ConnectionStatus.CONNECTED -> Triple("●", t.correct, midi.connected?.name ?: "MIDI")
+        midi.status == ConnectionStatus.CONNECTING -> Triple("◌", t.missed, "正在连接…")
+        midi.status == ConnectionStatus.LOST -> Triple("✗", t.wrong, "已断开")
+        else -> Triple("○", t.secondary, "未连接 MIDI")
+    }
+    SoftPillContent(onClick, Modifier.widthIn(max = 260.dp)) {
+        Text(mark, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        // On a phone the glyph alone says it; the name is one tap away.
+        if (!compact) {
+            Spacer(Modifier.width(8.dp))
+            Text(text, color = t.text, fontSize = 15.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun SoftPillContent(onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    val t = LocalTokens.current
+    io.github.suqi8.coui.kmp.basic.Button(
         onClick = onClick,
-        label = { Text(text, maxLines = 1) },
-        leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(dot)) },
-        colors = AssistChipDefaults.assistChipColors(),
+        modifier = modifier,
+        minWidth = Touch,
+        minHeight = Touch,
+        colors = io.github.suqi8.coui.kmp.basic.ButtonDefaults.buttonColors(color = t.chip.copy(alpha = 0.7f), contentColor = t.ink),
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        materialBackdrop = false,
+        content = content,
     )
 }
 
 @Composable
-private fun DeviceDialog(state: AppState, midi: MidiState, onDismiss: () -> Unit) {
+private fun DevicesSheet(show: Boolean, state: AppState, midi: MidiState, onDismiss: () -> Unit) {
+    val t = LocalTokens.current
     val ble by state.ble.state.collectAsStateWithLifecycle()
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) state.ble.start()
     }
-    AlertDialog(
-        onDismissRequest = { state.ble.stop(); onDismiss() },
-        confirmButton = { TextButton(onClick = { state.ble.stop(); onDismiss() }) { Text("关闭") } },
-        title = { Text("MIDI 设备") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!midi.supported) Text("这台设备没有 MIDI 支持（android.software.midi），只能用屏幕键盘。")
-                midi.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    GlassSheet(show, "MIDI 设备", onDismiss = { state.ble.stop(); onDismiss() }) {
+        if (!midi.supported) Text("这台设备没有 MIDI 支持，只能用屏幕键盘。", color = t.secondary, fontSize = 15.sp)
+        midi.error?.let { FeedbackLine(it, Mark.WRONG, size = 15.sp, maxLines = 3) }
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
                 if (midi.devices.isEmpty()) {
-                    Text("没有发现 MIDI 设备。用 USB OTG 线接上键盘后会自动连接。")
+                    item { BasicComponent(title = "没有发现 MIDI 设备", summary = "用 USB OTG 线接上键盘后会自动连接") }
                 }
                 for (d in midi.devices) {
                     val current = midi.connected?.id == d.id
-                    Surface(
-                        onClick = { state.midi.connect(d.id) },
-                        shape = MaterialTheme.shapes.small,
-                        tonalElevation = if (current) 4.dp else 0.dp,
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                            Text((if (current) "● " else "") + d.name, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "${d.transport.zh} · 输出 ${d.outputs} · 输入 ${d.inputs}" +
-                                    if (d.outputs == 0) " · 不能作为输入" else "",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
+                    item {
+                        BasicComponent(
+                            title = d.name,
+                            summary = "${d.transport.zh} · 输出 ${d.outputs} · 输入 ${d.inputs}" + if (d.outputs == 0) " · 不能作为输入" else "",
+                            endActions = { if (current) Text("● 已连接", color = t.correct, fontSize = 15.sp) },
+                            onClick = { state.midi.connect(d.id) },
+                        )
                     }
                 }
-                HorizontalDivider()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("蓝牙 MIDI", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    TextButton(
+            }
+        }
+        SheetSection("蓝牙 MIDI")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(
+                        title = if (ble.scanning) "扫描中…" else "扫描蓝牙 MIDI 键盘",
+                        summary = ble.error,
                         enabled = !ble.scanning,
                         onClick = { permissions.launch(BleMidiScanner.permissions) },
-                    ) { Text(if (ble.scanning) "扫描中…" else "扫描") }
+                    )
                 }
-                ble.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 for (c in ble.found) {
-                    TextButton(onClick = { state.ble.stop(); state.midi.connectBluetooth(c.device) }) {
-                        Text("${c.name}  (${c.address})")
-                    }
+                    item { BasicComponent(title = c.name, summary = c.address, onClick = { state.ble.stop(); state.midi.connectBluetooth(c.device) }) }
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-private fun SettingsDialog(state: AppState, onDismiss: () -> Unit) {
+private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit) {
     val s by state.settings.collectAsStateWithLifecycle()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } },
-        title = { Text("设置") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SettingSwitch("黑键用降号拼写（D♭ 而不是 C♯）", s.preferFlat) { v -> state.updateSettings { it.copy(preferFlat = v) } }
-                SettingSwitch("显示锚点辅助线（C3 · F3 · C4 · G4 · C5）", s.showLandmarks) { v -> state.updateSettings { it.copy(showLandmarks = v) } }
-                SettingSwitch("App 跟随 MIDI 输入发声（键盘没有喇叭时打开）", s.monitorInput) { v -> state.updateSettings { it.copy(monitorInput = v) } }
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Text("渐进提速（跟弹 · 按速度）", fontWeight = FontWeight.SemiBold)
-                SettingStepper("起始速度", s.ladder.start, "%", 30..100, 5) { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(start = v)) } }
-                SettingStepper("每次提速", s.ladder.step, "%", 1..20, 1) { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(step = v)) } }
-                SettingStepper("提速需要的分数", s.ladder.passScore, " 分", 50..100, 5) { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Text("拜厄过关标准", fontWeight = FontWeight.SemiBold)
-                SettingSwitch("必须双手", s.pass.requireBothHands) { v -> state.updateSettings { it.copy(pass = it.pass.copy(requireBothHands = v)) } }
-                SettingStepper("速度至少", s.pass.percent, "%", 50..120, 5) { v -> state.updateSettings { it.copy(pass = it.pass.copy(percent = v)) } }
-                SettingStepper("总分至少", s.pass.score, " 分", 50..100, 5) { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }
+    GlassSheet(show, "设置", onDismiss) {
+        SheetSection("显示")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(title = "外观", endActions = {
+                        Segments(Appearance.entries.map { it.zh }, s.appearance.ordinal, { i -> state.updateSettings { it.copy(appearance = Appearance.entries[i]) } }, Modifier.width(240.dp))
+                    })
+                }
+                item {
+                    BasicComponent(title = "音名", endActions = {
+                        Segments(listOf("C D E", "do re mi"), s.naming.ordinal, { i -> state.updateSettings { it.copy(naming = NoteNaming.entries[i]) } }, Modifier.width(200.dp))
+                    })
+                }
+                item { SwitchPreference(s.preferFlat, { v -> state.updateSettings { it.copy(preferFlat = v) } }, "黑键用降号拼写", summary = "D♭ 而不是 C♯") }
+                item { SwitchPreference(s.showLandmarks, { v -> state.updateSettings { it.copy(showLandmarks = v) } }, "锚点辅助线", summary = "C3 · F3 · C4 · G4 · C5") }
+                item { SwitchPreference(s.monitorInput, { v -> state.updateSettings { it.copy(monitorInput = v) } }, "App 跟随 MIDI 输入发声", summary = "键盘没有喇叭时打开") }
             }
-        },
-    )
-}
-
-@Composable
-fun SettingStepper(label: String, value: Int, unit: String, range: IntRange, step: Int, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        TextButton(onClick = { onChange((value - step).coerceIn(range)) }, enabled = value > range.first) { Text("−") }
-        Text("$value$unit", Modifier.width(56.dp), fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = { onChange((value + step).coerceIn(range)) }, enabled = value < range.last) { Text("+") }
+        }
+        SheetSection("渐进提速（跟弹 · 按速度）")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item { StepperPreference(s.ladder.start, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(start = v)) } }, "起始速度 %", minValue = 30, maxValue = 100, step = 5) }
+                item { StepperPreference(s.ladder.step, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(step = v)) } }, "每次提速 %", minValue = 1, maxValue = 20) }
+                item { StepperPreference(s.ladder.passScore, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }, "提速需要的分数", minValue = 50, maxValue = 100, step = 5) }
+            }
+        }
+        SheetSection("拜厄过关标准")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item { SwitchPreference(s.pass.requireBothHands, { v -> state.updateSettings { it.copy(pass = it.pass.copy(requireBothHands = v)) } }, "必须双手") }
+                item { StepperPreference(s.pass.percent, { v -> state.updateSettings { it.copy(pass = it.pass.copy(percent = v)) } }, "速度至少 %", minValue = 50, maxValue = 120, step = 5) }
+                item { StepperPreference(s.pass.score, { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }, "总分至少", minValue = 50, maxValue = 100, step = 5) }
+            }
+        }
     }
 }
 
-@Composable
-fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f).padding(end = 8.dp))
-        Switch(checked, onChange)
-    }
-}
-
-/** Practice counters: big numbers with labels, or one line of text on a short screen. */
+/** Practice counters: serif figures, or one line of text on a short screen. */
 @Composable
 fun Stats(vararg stats: Pair<String, String>) {
     if (LocalCompact.current) {
-        Text(stats.joinToString("  ") { (label, value) -> "$label $value" }, fontWeight = FontWeight.SemiBold)
+        Text(stats.joinToString("  ") { (label, value) -> "$label $value" }, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = LocalTokens.current.ink)
     } else {
-        stats.forEach { (label, value) -> StatBox(label, value) }
-    }
-}
-
-@Composable
-private fun StatBox(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        stats.forEach { (label, value) -> Figure(value, label, Modifier.width(84.dp), size = 30.sp) }
     }
 }
