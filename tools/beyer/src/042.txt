@@ -1,0 +1,26 @@
+% Nr. 42, Vierhändig: Prima p. 35, Seconda p. 34
+id: beyer-042
+number: 42
+label: 第42条
+key: a
+time: 3/4
+bpm: 72
+clefs: G G
+tclefs: F F
+pages: 34-35
+focus: a 小调三拍子，两手八度同行
+
+[S1]
+{T:Andante} c6:4-3 b5-2 a5-1 | e6-5 d6-4 c6-3 | b5 c6 b5 | a5:2. | c6:4 b5 a5 | e6 d6 c6 | b5 c6 b5 | a5:2. ||
+|: b5:4-2 a5 b5 | c6 d6 e6 | d6 e6 d6 | c6:2. | c6:4 b5 a5 | e6 d6 c6 | b5 c6 b5 | a5:2. :|
+[S2]
+c5:4-3 b4-4 a4-5 | e5-1 d5-2 c5-3 | b4 c5 b4 | a4:2. | c5:4 b4 a4 | e5 d5 c5 | b4 c5 b4 | a4:2. ||
+|: b4:4-4 a4 b4 | c5 d5 e5 | d5 e5 d5 | c5:2. | c5:4 b4 a4 | e5 d5 c5 | b4 c5 b4 | a4:2. :|
+[T1]
+{T:Andante} {dolce} e4:8 e3 d4 e3 c4 e3 | c4 e3 b3 e3 a3 e3 | g#3 e3 ^b3:8 a3 e3 g#3 e3 | c3 e3 a3 c4 a3 e3 |
+e4 e3 d4 e3 c4 e3 | c4 e3 b3 e3 a3 e3 | g#3 e3 ^b3:8 a3 e3 g#3 e3 | c3 e3 a3 c4 e4 c4 ||
+|: d4:8 g3 c4 g3 d4 g3 | e4 g3 f4 g3 g4 g3 | f4 g3 g4 g3 f4 g3 | e4 c4 a3 e3 a3 c4 |
+a3 d#4 b3 d#4 c4 d#4 | c4 e4 b3 e4 a3 e4 | g#3 e3 ^b3:8 a3 e3 g#3 d3 | c3 e3 a3 c4 a3:4 :|
+[T2]
+a1:2. | a2 | e2 | a2 | a1 | a2 | e2 | <a1 a2> ||
+|: <g1 g2> | <c2 c3> | <g1 g2> | <a1 a2> | <f2 f3> | <e2 e3> | e2 | <a1 a2> :|

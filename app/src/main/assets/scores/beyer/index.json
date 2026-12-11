@@ -841,5 +841,44 @@
     "focus": "两手都在 g 位置弹四分音符分解和弦",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-041",
+    "number": 41,
+    "label": "第41条",
+    "file": "beyer/041.musicxml",
+    "key": "a",
+    "time": "4/4",
+    "bpm": 100,
+    "teacherPart": true,
+    "focus": "新手位：a 小调，右手 a²–e³，左手 a¹–e²",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-042",
+    "number": 42,
+    "label": "第42条",
+    "file": "beyer/042.musicxml",
+    "key": "a",
+    "time": "3/4",
+    "bpm": 72,
+    "teacherPart": true,
+    "focus": "a 小调三拍子，两手八度同行",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-043",
+    "number": 43,
+    "label": "第43条",
+    "file": "beyer/043.musicxml",
+    "key": "a",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": true,
+    "focus": "a 小调，两手同时弹二分音符和四分音符",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]

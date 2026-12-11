@@ -1,0 +1,24 @@
+% Nr. 41, Vierhändig: Prima p. 35, Seconda p. 34
+id: beyer-041
+number: 41
+label: 第41条
+key: a
+time: 4/4
+bpm: 100
+clefs: G G
+tclefs: F F
+pages: 34-35
+focus: 新手位：a 小调，右手 a²–e³，左手 a¹–e²
+
+[S1]
+{T:Allegretto} {legato} e6:4-5 d6-4 c6-3 b5-2 | a5-1 b5 c6 a5 | b5 c6 d6 b5 | c6-3 e6-5 c6-3 a5-1 | e6 d6 c6 b5 | a5 b5 c6 a5 | b5 c6 d6 e6 | a5:1 ||
+|: b5:4 c6 d6 b5 | c6 d6 e6 c6 | b5 c6 d6 b5 | c6 d6 e6 e6 | e6 d6 c6 b5 | a5 b5 c6 a5 | b5 c6 d6 b5 | c6 e6 c6 a5 | e6 d6 c6 b5 | a5 b5 c6 a5 | b5 c6 d6 e6 | a5:1 :|
+[S2]
+e5:4-1 d5-2 c5-3 b4-4 | a4-5 b4 c5 a4 | b4 c5 d5 b4 | c5-3 e5-1 c5-3 a4-5 | e5 d5 c5 b4 | a4 b4 c5 a4 | b4 c5 d5 e5 | a4:1 ||
+|: b4:4 c5 d5 b4 | c5 d5 e5 c5 | b4 c5 d5 b4 | c5 d5 e5 e5 | e5 d5 c5 b4 | a4 b4 c5 a4 | b4 c5 d5 b4 | c5 e5 c5 a4 | e5 d5 c5 b4 | a4 b4 c5 a4 | b4 c5 d5 e5 | a4:1 :|
+[T1]
+{T:Allegretto} {p} <e3 a3 c4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 g#3 d4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 g#3 d4 e4>:1 | <e3 a3 c4 e4>:4 <e3 a3 c4 e4> <e3 a3 c4 e4> <e3 a3 c4 e4> ||
+|: <f3 g3 b3 d4>:1 | <e3 g3 c4> | <g3 b3 d4 f4> | <g3 c4 e4>:2 <g#3 b3 d4 e4> | <e3 a3 c4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 g#3 d4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 a3 c4 e4>:1 | <e3 g#3 d4 e4>:1 | <e3 a3 c4 e4>:4 <e3 a3 c4> <c3 e3 a3>:2 :|
+[T2]
+<a1 a2>:1 | <a1 a2> | e2 | <a1 a2> | <a1 a2> | <a1 a2> | e2 | <a1 a2>:4 <a1 a2> <a1 a2> <a1 a2> ||
+|: <g1 g2>:1 | <c2 c3> | <g1 g2> | <c2 c3>:2 <b1 b2>:4 <e2 e3> | <a1 a2>:1 | <a1 a2> | e2 | <a1 a2> | <a1 a2> | <a1 a2> | e2 | <a1 a2>:4 <a1 a2> <a1 a2>:2 :|
