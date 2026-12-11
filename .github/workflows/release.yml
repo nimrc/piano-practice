@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Parse tag
+        id: tag
+        run: |
+          tag=$GITHUB_REF_NAME
+          if [[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-debug\.([0-9]+)$ ]]; then
+            ver=${BASH_REMATCH[1]} n=${BASH_REMATCH[2]}
+            task=assembleDebug apk=app/build/outputs/apk/debug/app-debug.apk
+            asset=piano-practice-$ver-debug.$n.apk title="$ver debug build $n" flag=--prerelease
+          elif [[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            ver=${BASH_REMATCH[1]}
+            task=assembleRelease apk=app/build/outputs/apk/release/app-release.apk
+            asset=piano-practice-$ver.apk title=$ver flag=--latest
+          else
+            echo "::error::$tag is neither v<semver> nor v<semver>-debug.<n>"; exit 1
+          fi
+          name=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [[ $ver != "$name" ]]; then
+            echo "::error::$tag does not match versionName $name"; exit 1
+          fi
+          # Notes start at the tag sorted just below this one (v0.4.0-debug.1 < v0.4.0 < v0.4.1-debug.1);
+          # a release only counts earlier releases.
+          tags=$(git -c versionsort.suffix=- tag -l 'v*' --sort=v:refname)
+          [[ $task == assembleRelease ]] && tags=$(grep -v -- -debug <<<"$tags")
+          prev=$(awk -v t="$tag" '$0 == t { print p; exit } { p = $0 }' <<<"$tags")
+          cat >> "$GITHUB_OUTPUT" <<OUT
+          task=$task
+          apk=$apk
+          asset=$asset
+          title=$title
+          flag=$flag
+          prev=$prev
+          OUT
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ~/.android
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+      - run: ./gradlew ${{ steps.tag.outputs.task }}
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.tag.outputs.apk }}
+          ASSET: ${{ steps.tag.outputs.asset }}
+          TITLE: ${{ steps.tag.outputs.title }}
+          FLAG: ${{ steps.tag.outputs.flag }}
+          PREV: ${{ steps.tag.outputs.prev }}
+        run: |
+          cp "$APK" "$ASSET"
+          gh release create "$GITHUB_REF_NAME" "$ASSET" --verify-tag --title "$TITLE" "$FLAG" \
+            --generate-notes ${PREV:+--notes-start-tag "$PREV"}

@@ -46,6 +46,17 @@ adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es hex "'B0 40 7F
 adb shell am broadcast -n com.nimrc.piano/.DebugMidiReceiver --es beat 3.98 --es seq "'90 48 64,+600,80 48 00,+400,90 4A 64,+600,80 4A 00'"
 ```
 
+## 发布
+
+在 `main` 的提交上推一个 tag，CI 会自动构建并发布。tag 的版本号必须与 `app/build.gradle.kts` 里的 `versionName` 一致。
+
+```sh
+git tag v0.4.1-debug.1 && git push origin v0.4.1-debug.1   # 预发布 "0.4.1 debug build 1"，assembleDebug
+git tag v0.4.1 && git push origin v0.4.1                   # 正式发布 "0.4.1"，assembleRelease，标为 latest
+```
+
+APK 以 `piano-practice-<去掉 v 的 tag>.apk` 附在 release 上，说明列出自上一个 tag 以来合并的 PR。两种构建都用 `DEBUG_KEYSTORE_BASE64` secret 里的 debug 密钥签名，新包可以直接覆盖安装旧包。PR 会跑单元测试和两种构建，APK 作为 workflow artifact 上传。
+
 ## 架构
 
 Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/com/nimrc/piano/`。
