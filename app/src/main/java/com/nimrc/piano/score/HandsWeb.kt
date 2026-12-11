@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -26,6 +27,7 @@ import org.json.JSONObject
 class HandsWeb(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
+    private var destroyed = false
     private val queue = mutableListOf<String>()
 
     private val assets = WebViewAssetLoader.Builder()
@@ -34,6 +36,8 @@ class HandsWeb(context: Context) {
 
     @SuppressLint("SetJavaScriptEnabled")
     val view: WebView = WebView(context).apply {
+        // AndroidView would give it WRAP_CONTENT, and a wrap-content WebView lays the page out 0 px tall.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true // IndexedDB keeps planned pieces
         settings.allowFileAccess = false
@@ -63,11 +67,15 @@ class HandsWeb(context: Context) {
 
     fun seek(whole: Double) = js("hands.seek($whole)")
 
-    fun destroy() = view.destroy()
+    fun destroy() {
+        destroyed = true
+        view.destroy()
+    }
 
     private fun js(code: String) = main.post { run(code) }
 
     private fun run(code: String) {
+        if (destroyed) return
         if (ready) view.evaluateJavascript(code, null) else queue += code
     }
 
@@ -75,6 +83,7 @@ class HandsWeb(context: Context) {
         @JavascriptInterface
         fun onReady() {
             main.post {
+                if (destroyed) return@post
                 ready = true
                 queue.forEach { view.evaluateJavascript(it, null) }
                 queue.clear()

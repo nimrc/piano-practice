@@ -182,12 +182,15 @@ function frameCamera() {
 }
 
 function resize() {
-  const w = Math.max(1, canvas.clientWidth);
-  const h = Math.max(1, canvas.clientHeight);
-  renderer.setSize(w, h, false);
+  // the window's size, not the canvas's: CSS percentages can resolve to 0 in a WebView
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  renderer.setSize(w, h);
   const px = renderer.getPixelRatio();
   labels.width = Math.round(w * px);
   labels.height = Math.round(h * px);
+  labels.style.width = `${w}px`;
+  labels.style.height = `${h}px`;
   camera.aspect = w / h;
   frameCamera();
   if (!playing) draw(shownWhole);
