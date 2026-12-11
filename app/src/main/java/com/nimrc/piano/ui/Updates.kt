@@ -35,6 +35,9 @@ fun rememberOpenDownload(): (UpdateInfo) -> Unit {
     return { info -> runCatching { uri.openUri(info.url) } }
 }
 
+// Matches the text inset of the settings sheet's rows; cards stay edge to edge.
+private val RowInset = 16.dp
+
 private fun UpdateInfo.sizeText(): String? = size.takeIf { it > 0 }?.let { "%.1f MB".format(Locale.ROOT, it / 1_000_000.0) }
 
 /**
@@ -55,14 +58,14 @@ fun UpdateSheet(state: AppState) {
     val language = LocalConfiguration.current.locales[0].language
     val download = rememberOpenDownload()
     GlassSheet(offered != null, "钢琴练习 ${info.versionName} 可以更新了", onDismiss = { closed = info.versionCode }) {
-        info.sizeText()?.let { Text("下载后由系统安装器覆盖安装 · $it", color = t.secondary, fontSize = 14.sp) }
+        info.sizeText()?.let { Text("下载后由系统安装器覆盖安装 · $it", Modifier.padding(horizontal = RowInset), color = t.secondary, fontSize = 14.sp) }
         info.notesFor(language).takeIf { it.isNotEmpty() }?.let { notes ->
             PaperCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(notes, color = t.text, fontSize = 16.sp, lineHeight = 24.sp)
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 16.dp),
+            Modifier.fillMaxWidth().padding(start = RowInset, top = 16.dp, end = RowInset),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
