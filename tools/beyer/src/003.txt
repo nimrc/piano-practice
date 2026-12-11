@@ -1,0 +1,22 @@
+% Nr. 3, Vierhändig: Prima p. 19 (student), Seconda p. 18 (teacher)
+id: beyer-003
+number: 3
+label: 第3条
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+tclefs: F F
+pages: 18-19
+focus: 两手同时弹全音符，两行都是高音谱表，左手在 c¹–g¹
+
+[S1]
+{T:Moderato} c5:1-1 | d5-2 | e5-3 | f5-4 | g5-5 | f5 | e5 | d5 :| c5 | R |.
+[S2]
+c4:1-5 | d4-4 | e4-3 | f4-2 | g4-1 | f4 | e4 | d4 :| c4 | R |.
+[T1]
+{T:Moderato} r:4 <e3 g3> <e3 g3> <e3 g3> | r:4 <f3 g3> <f3 g3> <f3 g3> | r:4 <g3 c4> <g3 c4> <g3 c4> | r:4 <f3 c4> <f3 c4> <f3 c4> |
+r:4 <e3 g3 c4> <e3 g3 c4> <e3 g3 c4> | r:4 <f3 a3 c4> <f3 a3 c4> <f3 a3 d4> | r:4 <e3 g3 c4> <e3 g3 c4> <e3 g3 c4> | r:4 <f3 g3 b3> <f3 g3 b3> <f3 g3 b3> :|
+<e3 g3>:4 <f3 a3> <e3 g3> <f3 a3> | <e3 g3 c4>:1 |.
+[T2]
+c3:1 | b2 | bb2 | a2 | e2 | f2 | g2 | g2 :| c2 | c3 |.

@@ -1,0 +1,17 @@
+% Nr. 29, Zweihändige Übungsstücke (Peters p. 29)
+id: beyer-029
+number: 29
+label: 第29条
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+pages: 29
+focus: 延音线：连起来的同一个音只弹一次，按住不放
+
+[S1]
+c5:4-1 d5 e5 c5 | g5:1~ | g5:4 f5 d5 f5 | e5:1 | c5:4 d5 e5 c5 | g5:1~ | g5:4 f5 d5 e5 | c5:1 ||
+|: d5:4 e5 f5 d5 | g5:1~ | g5:4 f5 d5 f5 | e5:1 | c5:4 d5 e5 c5 | g5:1~ | g5:4 f5 d5 e5 | c5:1 :|
+[S2]
+c4:1-5~ | c4:4 d4 e4 c4 | g4:1~ | g4:4 e4 g4 e4 | c4:1~ | c4:4 d4 e4 c4 | g4:1~ | g4:4 e4 c4:2 ||
+|: g4:1~ | g4:4 e4 c4 e4 | g4:1~ | g4:4 e4 g4 e4 | c4:1~ | c4:4 d4 e4 c4 | g4:1~ | g4:4 e4 c4:2 :|

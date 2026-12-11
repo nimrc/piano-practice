@@ -1,0 +1,17 @@
+% Nr. 39, Zweihändige Übungsstücke (Peters p. 33)
+id: beyer-039
+number: 39
+label: 第39条
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+pages: 33
+focus: 右手二分音符连奏，左手四分音符分解和弦
+
+[S1]
+b4:2-3 c5 | d5 c5 | b4 a4 | g4:1 | a4:2 g4 | a4 g4 | c5-4 b4 | a4:4-2 d5 c5 a4 |
+b4:2 c5 | d5 c5 | b4 a4 | g4:1 | a4:2 g4 | c5 b4 | a4:4-2 c5-4 b4-3 a4-2 | g4-1 b4 g4:2 |.
+[S2]
+g3:4-5 d4-1 a3-4 d4 | b3-3 d4 a3 d4 | g3 d4 c4-2 d4 | b3 d4 b3 d4 | c4 d4 b3 d4 | c4 d4 b3 d4 | a3 d4 g3 b3 | d4:1 |
+g3:4 d4 a3 d4 | b3 d4 a3 d4 | g3 d4 c4 d4 | b3 d4 b3 d4 | c4 d4 b3 d4 | a3 d4 g3 b3 | c4-2 a3-4 d4-1 c4-2 | b3-3 d4 g3:2 |.

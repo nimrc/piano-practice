@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Check the Beyer scores against index.json and the shared conventions.
+
+    pip install -r tools/beyer/requirements.txt
+    python3 tools/beyer/validate.py
+
+For every index entry: required fields; the file parses (music21); part layout (Piano, then
+Teacher when teacherPart); hand vs staff count; every voice of every measure fills the time
+signature (an implicit pickup measure and the matching last measure excepted); all notes on
+the 88 keys; key and time of the first measure match the entry. Exits 1 on any problem.
+"""
+import json
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+import music21
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SCORES = os.path.join(ROOT, "app", "src", "main", "assets", "scores")
+REQUIRED = {"id": str, "label": str, "file": str, "key": str, "time": str, "bpm": int,
+            "teacherPart": bool, "source": str, "license": str}
+LICENSES = {"Public Domain", "CC0"}
+PIANO_MIDI = range(21, 109)
+
+
+def check_entry(e, problems):
+    def bad(msg):
+        problems.append(f"{e.get('id', '?')}: {msg}")
+
+    for k, t in REQUIRED.items():
+        if not isinstance(e.get(k), t):
+            bad(f"field {k} missing or not {t.__name__}")
+    if "number" not in e or not (e["number"] is None or isinstance(e["number"], int)):
+        bad("number must be an int or null")
+    if e.get("hand") not in (None, "left", "right"):
+        bad("hand must be left or right")
+    if not (e.get("license") in LICENSES or str(e.get("license", "")).startswith("CC-BY")):
+        bad(f"license {e.get('license')!r} is not PD/CC0/CC-BY")
+    path = os.path.join(SCORES, e.get("file", ""))
+    if not os.path.isfile(path):
+        bad(f"missing file {e.get('file')}")
+        return
+
+    root = ET.parse(path).getroot()
+    parts = root.findall("part-list/score-part")
+    names = [p.findtext("part-name") for p in parts]
+    want = ["Piano", "Teacher"] if e["teacherPart"] else ["Piano"]
+    if names != want:
+        bad(f"parts {names}, expected {want}")
+    xml_parts = root.findall("part")
+    staves = int(xml_parts[0].findtext("measure/attributes/staves") or 1)
+    if e.get("hand") and staves != 1:
+        bad("hand is set but the student part has more than one staff")
+    if not e.get("hand") and staves != 2:
+        bad("a student part without hand needs two staves (right, left)")
+    counts = {len(p.findall("measure")) for p in xml_parts}
+    if len(counts) != 1:
+        bad(f"parts have different measure counts {sorted(counts)}")
+    pickup = xml_parts[0].find("measure").get("implicit") == "yes"
+
+    score = music21.converter.parse(path)
+    first_ts = score.recurse().getElementsByClass(music21.meter.TimeSignature).first()
+    if first_ts is None or first_ts.ratioString != e["time"]:
+        bad(f"time {first_ts.ratioString if first_ts else None} != index {e['time']}")
+    # the piece key must be the printed key of one of the parts (No. 2 prints none for the student)
+    names = []
+    for part in score.parts:
+        ks = part.recurse().getElementsByClass(music21.key.KeySignature).first()
+        if ks is None:
+            continue
+        k = ks if isinstance(ks, music21.key.Key) else ks.asKey("major")
+        name = k.tonic.name.replace("-", "b")
+        names.append(name if k.mode == "major" else name.lower())
+    if e["key"] not in names:
+        bad(f"key {names} != index {e['key']}")
+
+    for part in score.parts:
+        measures = list(part.getElementsByClass(music21.stream.Measure))
+        ts = None
+        for i, m in enumerate(measures):
+            ts = m.timeSignature or ts
+            bar = ts.barDuration.quarterLength
+            voices = list(m.voices) or [m]
+            for vi, v in enumerate(voices, 1):
+                # invisible spacer rests count; grace notes have no duration
+                length = sum(n.quarterLength for n in v.notesAndRests)
+                if any(r.fullMeasure in (True, "always") for r in v.getElementsByClass(music21.note.Rest)):
+                    length = bar
+                edge = pickup and (i == 0 or i == len(measures) - 1)
+                if length != bar and not (edge and length < bar):
+                    bad(f"{part.partName or part.id} m{m.number}: voice {vi} lasts {length}, bar is {bar}")
+            for n in m.recurse().notes:
+                for p in n.pitches:
+                    if p.midi not in PIANO_MIDI:
+                        bad(f"m{m.number}: {p.nameWithOctave} is outside the piano")
+
+
+def main():
+    with open(os.path.join(SCORES, "beyer", "index.json"), encoding="utf-8") as f:
+        index = json.load(f)
+    problems = []
+    ids = [e.get("id") for e in index]
+    if len(set(ids)) != len(ids):
+        problems.append("duplicate ids")
+    numbers = [e["number"] for e in index if e.get("number") is not None]
+    if numbers != sorted(numbers):
+        problems.append("entries are not in Op. 101 order")
+    seen_numbered = False
+    for e in index:
+        if e.get("number") is not None:
+            seen_numbered = True
+        elif seen_numbered:
+            problems.append(f"{e['id']}: preparatory entry after numbered ones")
+    listed = {e["file"] for e in index}
+    for fn in os.listdir(os.path.join(SCORES, "beyer")):
+        if fn.endswith(".musicxml") and f"beyer/{fn}" not in listed:
+            problems.append(f"beyer/{fn} is not in index.json")
+    for e in index:
+        check_entry(e, problems)
+    for p in problems:
+        print(p)
+    print(f"{len(index)} entries, {len(problems)} problems")
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()

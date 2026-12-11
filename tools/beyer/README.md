@@ -1,0 +1,80 @@
+# Beyer Op. 101 scores
+
+Ferdinand Beyer, *Vorschule im Klavierspiel* Op. 101, as MusicXML for the 跟弹 screen:
+`app/src/main/assets/scores/beyer/*.musicxml` plus `index.json`.
+
+**Coverage so far:** preparatory drills (prep-01 … prep-03) and Nos. 1–40, which is 63 index entries.
+Nos. 1 and 2 are split into one entry per theme or variation. Nos. 41–106 will follow in later PRs.
+
+## Source and license
+
+| | |
+| --- | --- |
+| Edition | Leipzig: Edition Peters No. 2721, revised by Adolf Ruthardt (plate 8033, c. 1895) |
+| Scan | IMSLP #81208 (`https://imslp.org/wiki/Special:ReverseLookup/81208`), mirrored on archive.org as `imslp-im-klavierspiel-op101-beyer-ferdinand` (`PMLP31149-F_Beyer-Op101.pdf`) |
+| Status | Public domain. Beyer died in 1863 and Ruthardt in 1934, so the edition, including Ruthardt's fingering, is out of copyright in China, the EU and the US. |
+| License of these files | Public Domain. Every `index.json` entry has `"license": "Public Domain"` and the scan URL as `source`. |
+
+No digital edition with a clear license exists. The LilyPond and MuseScore sets on GitHub and MuseScore.com carry no license, and clavedemi.com states none. Nothing was taken from the 人民音乐出版社 edition or any other modern edition.
+
+## How the files were made
+
+1. **OMR.** Every page of the scan was run through Audiveris 5.11 (300 dpi). Its MusicXML served as a draft and as an independent second reading.
+2. **Transcription.** Each piece was written by hand in the compact text format in `src/*.txt` (see `build.py`), reading the scan at 2–4× zoom.
+   Fingering, tempo words, dynamics, repeats, ties and the teacher part come from the scan.
+3. **Cross-check.** The pitch sequence of every staff was diffed against the OMR output with `difflib`, and durations were compared wherever the pitches lined up.
+   Every disagreement was looked up in the scan. In unclear spots a notehead detector (staff-line positions → pitch) settled the pitch.
+4. **Render and compare.** Every file was rendered with `render.py` (Verovio) and the student part was compared bar by bar with the scan, fingering included.
+   This found one error, now fixed: printed counting numbers had been taken for fingering in No. 1 Var. 5, bar 7.
+5. **Validation.** `validate.py` (music21) runs on every file, and so does the JVM test `BeyerScoresTest`.
+
+```sh
+python3 tools/beyer/build.py                         # src/*.txt -> assets (standard library only)
+pip install -r tools/beyer/requirements.txt          # music21, verovio, cairosvg (needs: brew install cairo)
+python3 tools/beyer/validate.py                      # exits 1 on any problem
+python3 tools/beyer/render.py /tmp/beyer [ID ...]    # PNG per entry for proof-reading
+./gradlew testDebugUnitTest                          # BeyerScoresTest: decode + follow every entry
+```
+
+`validate.py` checks each entry for:
+
+- required `index.json` fields, Op. 101 order, and no unlisted files;
+- part list: `Piano`, then `Teacher` exactly when `teacherPart` is true;
+- two staves, or one staff with `hand` set;
+- equal measure counts in both parts;
+- every voice in every measure filling the time signature;
+- all notes within A0–C8;
+- the first time signature matching `time`, and `key` matching a part's key signature.
+
+`BeyerScoresTest` decodes every file with `MusicXml.decode`. It then builds follow steps the way `score.js` `extract()` does (student part only, repeats unrolled, hand from the staff or from `hand`) and plays every step through `WaitFollower`.
+
+## Conventions and deviations from the print
+
+- **Numbering** follows Op. 101 as printed in Peters. The preparatory drills are grouped as prep-01 (right hand 1–24), prep-02 (left hand 1–24) and prep-03 (both hands 1–24). Each drill starts a new bar with its number above it.
+  The owner checked a copy of the 人民音乐出版社 edition: its numbering is the same as Op. 101 (No. 1 is a theme with 12 variations), so no concordance table is needed.
+- **prep-03** is printed on one treble staff (right hand stems up, left hand stems down). It is written on two treble staves so that hand = staff.
+- **prep-01/02/03:** each drill starts with a forward repeat bar line, so that its `:|` repeats only that drill. The print has a plain double bar there.
+- **Left-hand-only pieces** (prep-02, No. 2) keep the printed single treble staff and set `"hand": "left"`.
+- **`key`** is the printed key signature. Where the student staff has none but the teacher's has one (Nos. 2, 11, 32–34), `key` is the teacher's key (G) and the student part keeps its empty signature.
+  Pieces in G position without any signature (e.g. Nos. 37–40) have `key: C`.
+- **`bpm`** is an editorial target speed derived from the tempo word (Andante 72, Moderato 88, Comodo 92, Allegretto 100–104). The source has no metronome marks.
+  The MusicXML carries the same value as a `<sound tempo>` on the tempo word.
+- **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), and accents.
+  Fingering, tempo words, dynamics, *legato*/*leggiero*/*staccato*/*dolce* words, staccato dots, ties, fermatas, repeats and grace notes are kept.
+- **Fingering placement** follows the hand (right hand above, left hand below), except No. 2, which prints left-hand fingering above.
+
+## Doubtful spots (存疑)
+
+Student parts. These are the notes the student is asked to play, and they agree with both the scan and the OMR reading except as listed:
+
+1. **prep-03 drills 1–12:** the hands sit on b′–f″ (right) and b–f′ (left), not on c″/g′. This is what Peters prints; it was confirmed by OMR and by measuring notehead positions. It looks unusual, so it is worth checking against another edition.
+2. **No. 22, last bar, left hand:** printed fingering "1 3 5" on e′ g′ c′. It is kept as printed, but "3 1 5" is probably meant.
+
+Teacher parts (accompaniment played by the App, not followed). They were transcribed from the scan with the OMR as a draft. Dense spots were reconstructed and may differ from the print in voicing:
+
+3. **No. 1 Var. 6 and Var. 11, bars 7–8:** inner-voice layout (half-note C/D against A–A♭, final bar voicing).
+4. **No. 1 Var. 12, bar 4:** the rhythm of the inner voice (C–B–A run) is approximated.
+5. **No. 1 Var. 9, bar 7:** chord spelling A♭/F, G/E, F/D taken as printed but partly unclear.
+6. **No. 2 Var. 7:** the pitches of the three grace notes before each bass note are assumed to be the chord arpeggio (G–B–D, D–F♯–A).
+7. **No. 2 Var. 3/4/6:** bass octave doublings were normalised (OMR and scan disagree in a few bars).
+8. **Nos. 32–34 Seconda:** the doubled stems in the eighth-note figures are written as one voice; in No. 34 the held C in bars 2/4 is a separate voice. In No. 33 the OMR reads an extra A in the bass chords; the scan shows G–D–G.

@@ -1,0 +1,17 @@
+% Nr. 38, Zweihändige Übungsstücke (Peters p. 33)
+id: beyer-038
+number: 38
+label: 第38条 儿歌
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+pages: 33
+focus: 非连奏（non legato）：每个音都分开弹；儿歌《冬天来了》
+
+[S1]
+{w:non legato} g4:2-1 b4-3 | d5:2.-5 c5:4 | b4 b4 a4 a4 | g4:2 r | d5:4 d5 c5 c5 | b4 b4 a4 a4 |
+d5 d5 c5 c5 | b4 b4 a4 a4 | g4:2 b4 | d5:2. c5:4 | b4 b4 a4 a4 | g4:1 |.
+[S2]
+b3:4-3 g3-5 d4-1 g3 | b3 a3 b3 c4 | d4 g3 c4 d4 | b3 d4 b3 g3 | b3 d4 a3 d4 | g3 d4 c4 d4 |
+b3 d4 a3 d4 | g3 d4 c4 d4 | b3 a3 g3 a3 | b3 c4 b3 a3 | g3 d4 c4 d4 | b3 d4 g3:2 |.

@@ -1,0 +1,23 @@
+% Nr. 1, Dreihändig: Schüler p. 13 (right hand alone), Lehrer p. 12
+id: beyer-001-v07
+number: 1
+label: 第1条 变奏7
+key: C
+time: 4/4
+bpm: 88
+clefs: G
+hand: right
+tclefs: F
+pages: 12-13
+focus: 四分休止符：休止时手要抬起
+[S1]
+r:4 c5-1 d5-2 e5-3 | r:4 d5-2 e5-3 f5-4 | r:4 e5 d5 c5 | d5:1 | r:4 f5-4 e5 d5 | r:4 e5 d5 c5 | r:4 d5 e5 d5 | c5:1 |.
+[T1]
+<c4 e4>:1 && r:4 g3 g3 g3 && c2:1 |
+<d4 f4>:1 && r:4 g3 g3 g3 && <b1 b2>:1 |
+<c4 e4>:1 && r:4 g3 g3 g3 && <c2 c3>:1 |
+<b3 d4>:1 && r:4 g3 g3 g3 && <g1 g2>:1 |
+<d4 f4>:1 && r:4 g3 g3 g3 && <b1 b2>:1 |
+<c4 e4>:1 && r:4 g3 g3 g3 && <c2 c3>:1 |
+<b3 d4>:2. <b3 d4>:4 && r:4 g3 g3 f3 && <g1 g2>:2. <g1 g2>:4 |
+<e3 c4>:4 <e3 c4> <e3 c4>:2 && <c2 c3>:4 <c2 c3> <c2 c3>:2 |
