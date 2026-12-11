@@ -1023,5 +1023,44 @@
     "focus": "左手进入低音谱表（低音谱号）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-055",
+    "number": 55,
+    "label": "第55条",
+    "file": "beyer/055.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "附点四分音符加八分音符；左手在高音、低音谱表之间换谱号；mf（中强）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-056",
+    "number": 56,
+    "label": "第56条",
+    "file": "beyer/056.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "右手大拇指和第 5 指交替（g¹–d²）；左手换到低音谱表",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-057",
+    "number": 57,
+    "label": "第57条",
+    "file": "beyer/057.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "p（piano）弱、f（forte）强的对比",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
