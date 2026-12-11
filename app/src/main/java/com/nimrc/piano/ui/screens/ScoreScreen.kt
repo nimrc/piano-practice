@@ -6,9 +6,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,7 +59,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -679,16 +676,9 @@ fun ScoreScreen(state: AppState) {
                 { web.view },
                 Modifier.fillMaxSize().padding(horizontal = 4.dp).clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
             )
-            // The hands sit in the bottom corner during the demo; otherwise the page stays loaded but unseen.
+            // Shown during the demo, where it was last put; otherwise the page stays loaded but unseen.
             robot?.let { r ->
-                val demo = activity == Activity.DEMO
-                AndroidView(
-                    { r.view },
-                    Modifier.align(Alignment.BottomEnd).padding(12.dp)
-                        .width(minOf(maxWidth * 0.45f, if (compact) 300.dp else 480.dp)).aspectRatio(2.1f)
-                        .alpha(if (demo) 1f else 0f)
-                        .clip(RoundedCornerShape(14.dp)).background(Color(0xFF15110E)),
-                )
+                RobotHandsWindow(r, activity == Activity.DEMO, compact, settings.handsPlace) { p -> state.updateSettings { it.copy(handsPlace = p) } }
             }
         }
         val marks = buildMap<Int, Color> {
