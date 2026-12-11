@@ -1530,5 +1530,18 @@
     "focus": "附点四分音符要拍满；中段右手六度双音；左手两个声部，全音符按住",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-094",
+    "number": 94,
+    "label": "第94条",
+    "file": "beyer/094.musicxml",
+    "key": "F",
+    "time": "2/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "F 大调（降 B）；左手十六分音符分解和弦要连奏均匀，右手旋律轻柔（dolce）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
