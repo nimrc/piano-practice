@@ -6,3 +6,4 @@ local.properties
 .DS_Store
 .kotlin/
 captures/
+web/hands/node_modules/

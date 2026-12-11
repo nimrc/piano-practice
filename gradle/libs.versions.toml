@@ -6,6 +6,7 @@ activity-compose = "1.13.0"
 core-ktx = "1.19.1"
 lifecycle = "2.8.7"
 coui = "2.1.0"
+webkit = "1.18.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
@@ -20,6 +21,7 @@ coui-ui = { module = "io.github.suqi8.coui.kmp:coui-ui", version.ref = "coui" }
 coui-blur = { module = "io.github.suqi8.coui.kmp:coui-blur", version.ref = "coui" }
 coui-preference = { module = "io.github.suqi8.coui.kmp:coui-preference", version.ref = "coui" }
 coui-icons = { module = "io.github.suqi8.coui.kmp:coui-icons", version.ref = "coui" }
+androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 junit = { module = "junit:junit", version = "4.13.2" }
 org-json = { module = "org.json:json", version = "20250517" }
 

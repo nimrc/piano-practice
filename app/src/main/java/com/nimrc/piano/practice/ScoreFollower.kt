@@ -17,7 +17,8 @@ enum class HandSelection(val zh: String) {
  * One note of a cursor position. A tie continuation is held over, not played again.
  * [duration] is how long it sounds, in whole notes (the full tied length for a tie start).
  */
-data class ScoreNote(val midi: Int, val hand: Hand, val tieContinuation: Boolean = false, val duration: Double = 0.25)
+/** [finger] is the printed fingering (1 = thumb), 0 when the score has none. */
+data class ScoreNote(val midi: Int, val hand: Hand, val tieContinuation: Boolean = false, val duration: Double = 0.25, val finger: Int = 0)
 
 /**
  * One cursor position of the score: everything that starts at [time] (whole notes from the
