@@ -1335,5 +1335,18 @@
     "focus": "左手两个声部：二分音符按住，上面的八分音符轻弹；右手唱出旋律",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-079",
+    "number": 79,
+    "label": "第79条 民歌",
+    "file": "beyer/079.musicxml",
+    "key": "A",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "A 大调（F♯、C♯、G♯），弱起；后半段右手三度双音，延长记号处稍停",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
