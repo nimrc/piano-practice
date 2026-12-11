@@ -1543,5 +1543,31 @@
     "focus": "F 大调（降 B）；左手十六分音符分解和弦要连奏均匀，右手旋律轻柔（dolce）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-095",
+    "number": 95,
+    "label": "第95条 古德国民歌",
+    "file": "beyer/095.musicxml",
+    "key": "F",
+    "time": "4/4",
+    "bpm": 72,
+    "teacherPart": false,
+    "focus": "F 大调民歌；右手旋律连奏，左手也是一条旋律线，两手要各自唱出来",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-096",
+    "number": 96,
+    "label": "第96条",
+    "file": "beyer/096.musicxml",
+    "key": "F",
+    "time": "3/8",
+    "bpm": 96,
+    "teacherPart": false,
+    "focus": "3/8 拍，活泼（munter）；十六分音符轻快均匀，中段右手三音和弦要整齐",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
