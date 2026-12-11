@@ -3,8 +3,16 @@
 Ferdinand Beyer, *Vorschule im Klavierspiel* Op. 101, as MusicXML for the 跟弹 screen:
 `app/src/main/assets/scores/beyer/*.musicxml` plus `index.json`.
 
-**Coverage:** preparatory drills (prep-01 … prep-03) and Nos. 1–106, which is 129 index entries.
-Nos. 1 and 2 are split into one entry per theme or variation. Peters continues with Nos. 107–109 and an appendix of scale studies; those follow in a separate PR.
+**Coverage:** the whole of Op. 101 as printed in Peters, which is 200 index entries:
+
+- preparatory drills (prep-01 … prep-03) and Nos. 1–109 (Nos. 1 and 2 split into one entry per theme or variation);
+- scale studies `scale-01` … `scale-68`, after No. 109:
+  - `scale-01` … `scale-08`: the chromatic-scale exercises I–VIII (pp. 74–75);
+  - `scale-09` … `scale-42`: the appendix finger exercises (Anhang) Nos. 1–34 (pp. 77–83);
+  - `scale-43` … `scale-66`: the 24 major and minor scales in Peters' order (C, c, G, g, … F♯, f♯; pp. 84–85);
+  - `scale-67`, `scale-68`: A minor melodic and Phrygian (p. 86).
+
+Not included: the key-relations chart on p. 86 (a table, not an exercise) and the publisher's catalogue on p. 87.
 
 Teacher secondo parts (`"teacherPart": true`): Nos. 1–11, 32–34, 41–44, 63, 64, 86 and 87.
 
@@ -63,7 +71,9 @@ python3 tools/beyer/render.py /tmp/beyer [ID ...]    # PNG per entry for proof-r
   The MusicXML carries the same value as a `<sound tempo>` on the tempo word.
 - **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), tenuto lines, and most accents and hairpins (a few are kept). Portato (dot plus line, No. 79) is written as staccato.
   Fingering, tempo words, dynamics, *legato*/*leggiero*/*staccato*/*dolce* words, staccato dots, ties, fermatas, repeats and grace notes are kept.
-- **Unnumbered exercises are not included.** Peters prints a few short exercises between the numbered pieces: the eighth-note exercise before No. 45, the treble/bass clef comparison on p. 40, the C major scale and double-note exercises on pp. 48–49, and the scales with their short exercises in G (p. 50), D (p. 53), A (p. 55), E (p. 57, including the unnumbered Allegretto), A minor (p. 64) and F (p. 66, including the unnumbered Allegro moderato). Only numbered pieces have index entries.
+- **Scale studies** have ids `scale-NN`, `number: null` and Chinese labels (半音阶 I（右手）, 手指练习 1（右手）, 音阶 C 大调); they sort after the numbered pieces in `index.json`, and `validate.py` checks that order.
+  The 24 scales are printed as one line each (up and back, `:|`, final tonic); the minor ones are harmonic minor, as printed. One-hand exercises set `"hand"`.
+- **Unnumbered exercises inside the course are not included.** Peters prints a few short exercises between the numbered pieces: the eighth-note exercise before No. 45, the treble/bass clef comparison on p. 40, the C major scale and double-note exercises on pp. 48–49, and the scales with their short exercises in G (p. 50), D (p. 53), A (p. 55), E (p. 57, including the unnumbered Allegretto), A minor (p. 64) and F (p. 66, including the unnumbered Allegro moderato). Only numbered pieces have index entries.
 - **Repeats.** First and second endings are written as voltas over the bars they cover (two bars for the first ending of No. 100). Where a repeat sign falls inside a bar (Nos. 64, 67, 82, 90 and 103), the bar is split into two short bars marked `implicit`, as MusicXML does for pickups.
 - **Octave lines** (*8va*, Nos. 44 and 62) are written as `octave-shift` directions; the pitches are stored as sounding, so the follow steps ask for the right keys.
 - **Clef changes** are kept as printed, including mid-bar changes (e.g. No. 83 left hand, No. 87 Seconda) and the right hand moving to the bass clef (Nos. 80 and 100).
@@ -96,3 +106,8 @@ More student-part notes, kept as printed but worth a second look:
 14. **Nos. 86 and 87 Seconda:** transcribed with the OMR as a draft. In No. 86, bar 20, the lowest bass note is read as G₁ (two ledger lines below the bass staff).
 15. **No. 100:** the pitches of the grace notes follow the print; the long run of right-hand clef changes in bars 9–25 was checked bar by bar.
 16. **No. 104, bar 14, and No. 105, bars 5–6:** inner voices are written as two voices; their exact rhythm is simplified where the print is crowded. A small grace note in No. 105, bar 21, is left out.
+17. **No. 107 (Susani):** the right hand is written as two voices following the OMR reading; where the print shares stems the voice split is an editorial choice.
+18. **No. 108, bar 13, left hand:** the chord is read as c′–e′; the print is faint there.
+19. **No. 109, bar 28:** the split of the run between the hands follows the stem direction, which is ambiguous in the scan.
+20. **Scale studies:** fingering is transcribed only where Peters prints it (mostly the first notes and the thumb crossings); the chromatic-scale fingering was read from the scan, which is small and crowded on pp. 74–75.
+21. **Appendix exercises (scale-09 … scale-42):** they are strict sequences, so each was written as a pattern plus its transpositions and diffed against the OMR; the only mismatches were OMR misses on triplets and misread clefs, which the scan resolves.

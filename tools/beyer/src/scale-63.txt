@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 21 (Peters p. 85)
+id: scale-63
+label: 音阶 降 D 大调
+key: Db
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 85
+focus: 降 D 大调音阶，两手相隔一个八度同向弹一个八度
+
+[S1]
+db4:4-2 eb4:8 f4 gb4 ab4 bb4 c5 | db5:4 c5:8 bb4 ab4 gb4 f4 eb4 :| db4:1 |.
+[S2]
+db3:4-3 eb3:8 f3 gb3 ab3 bb3 c4 | db4:4 c4:8 bb3 ab3 gb3 f3 eb3 :| db3:1 |.

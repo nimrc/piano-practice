@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 12 (Peters p. 85)
+id: scale-54
+label: 音阶 b 小调
+key: b
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 85
+focus: b 小调音阶，两手相隔一个八度同向弹一个八度（和声小调，第七级升高）
+
+[S1]
+b3:4-1 c#4:8 d4 e4 f#4 g4 a#4 | b4:4 a#4:8 g4 f#4 e4 d4 c#4 :| b3:1 |.
+[S2]
+b2:4-4 c#3:8 d3 e3 f#3 g3 a#3 | b3:4 a#3:8 g3 f#3 e3 d3 c#3 :| b2:1 |.

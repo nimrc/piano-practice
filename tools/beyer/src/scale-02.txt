@@ -1,0 +1,13 @@
+% Chromatische Tonleiter II (Peters p. 74-75)
+id: scale-02
+label: 半音阶 II（右手）
+key: C
+time: 3/4
+bpm: 88
+clefs: G
+hand: right
+pages: 74
+focus: 右手半音阶，从 g¹ 上行到 g² 再下行；最常用的指法
+
+[S1]
+g4:8-1 g#4-3 a4-1 a#4-3 b4-1 c5-2 | c#5:8-3 d5-1 d#5-3 e5-1 f5-2 f#5-3 | g5:8-4 gb5-3 f5-2 e5-1 eb5-3 d5-1 | db5:8-3 c5-2 b4-1 bb4-3 a4-1 ab4-3 :| g4:2.-1 |.

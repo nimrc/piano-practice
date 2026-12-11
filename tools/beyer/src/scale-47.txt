@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 5 (Peters p. 84)
+id: scale-47
+label: 音阶 D 大调
+key: D
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 84
+focus: D 大调音阶，两手相隔一个八度同向弹一个八度
+
+[S1]
+d4:4-1 e4:8 f#4 g4-1 a4 b4 c#5 | d5:4 c#5:8 b4 a4 g4 f#4-3 e4 :| d4:1 |.
+[S2]
+d3:4-5 e3:8 f#3 g3 a3 b3-3 c#4 | d4:4 c#4:8 b3 a3 g3-1 f#3 e3 :| d3:1 |.

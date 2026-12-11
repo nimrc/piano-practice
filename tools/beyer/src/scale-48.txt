@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 6 (Peters p. 84)
+id: scale-48
+label: 音阶 d 小调
+key: d
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 84
+focus: d 小调音阶，两手相隔一个八度同向弹一个八度（和声小调，第七级升高）
+
+[S1]
+d4:4-1 e4:8 f4 g4-1 a4 bb4 c#5 | d5:4 c#5:8 bb4 a4 g4 f4-3 e4 :| d4:1 |.
+[S2]
+d3:4-5 e3:8 f3 g3 a3 bb3-3 c#4 | d4:4 c#4:8 bb3 a3 g3-1 f3 e3 :| d3:1 |.

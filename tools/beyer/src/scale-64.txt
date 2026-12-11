@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 22 (Peters p. 85)
+id: scale-64
+label: 音阶 升 c 小调
+key: c#
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 85
+focus: 升 c 小调音阶，两手相隔一个八度同向弹一个八度（和声小调，第七级升高）
+
+[S1]
+c#4:4-2 d#4:8 e4 f#4 g#4 a4 b#4 | c#5:4 b#4:8 a4 g#4 f#4 e4 d#4 :| c#4:1 |.
+[S2]
+c#3:4-3 d#3:8 e3 f#3 g#3 a3 b#3 | c#4:4 b#3:8 a3 g#3 f#3 e3 d#3 :| c#3:1 |.

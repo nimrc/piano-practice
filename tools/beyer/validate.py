@@ -109,12 +109,13 @@ def main():
     numbers = [e["number"] for e in index if e.get("number") is not None]
     if numbers != sorted(numbers):
         problems.append("entries are not in Op. 101 order")
-    seen_numbered = False
-    for e in index:
-        if e.get("number") is not None:
-            seen_numbered = True
-        elif seen_numbered:
-            problems.append(f"{e['id']}: preparatory entry after numbered ones")
+    # preparatory drills (prep-*) come first and the scale appendix (scale-*) last
+    groups = [0 if e["id"].startswith("prep-") else 2 if e["id"].startswith("scale-") else 1 for e in index]
+    if groups != sorted(groups):
+        problems.append("entries are not ordered prep-*, numbered pieces, scale-*")
+    for e, g in zip(index, groups):
+        if (g == 1) != (e.get("number") is not None):
+            problems.append(f"{e['id']}: only numbered pieces may have a number")
     listed = {e["file"] for e in index}
     for fn in os.listdir(os.path.join(SCORES, "beyer")):
         if fn.endswith(".musicxml") and f"beyer/{fn}" not in listed:

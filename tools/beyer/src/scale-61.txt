@@ -1,0 +1,14 @@
+% 24 Dur- und Molltonleitern Nr. 19 (Peters p. 85)
+id: scale-61
+label: 音阶 降 A 大调
+key: Ab
+time: 4/4
+bpm: 80
+clefs: G G
+pages: 85
+focus: 降 A 大调音阶，两手相隔一个八度同向弹一个八度
+
+[S1]
+ab4:4-2 bb4:8 c5 db5 eb5 f5 g5 | ab5:4 g5:8 f5 eb5 db5 c5 bb4 :| ab4:1 |.
+[S2]
+ab3:4-3 bb3:8 c4 db4 eb4 f4 g4 | ab4:4 g4:8 f4 eb4 db4 c4 bb3 :| ab3:1 |.
