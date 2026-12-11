@@ -1166,5 +1166,31 @@
     "focus": "C 大调音阶，两手轮流弹八分音符；大拇指穿过（穿指）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-066",
+    "number": 66,
+    "label": "第66条",
+    "file": "beyer/066.musicxml",
+    "key": "C",
+    "time": "6/8",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "6/8 拍子的附点四分音符旋律，左手分解和弦",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-067",
+    "number": 67,
+    "label": "第67条",
+    "file": "beyer/067.musicxml",
+    "key": "C",
+    "time": "2/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "右手六度双音（两个音同时弹），手腕放松；倒三角（▼）表示很短的跳音",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
