@@ -1,0 +1,23 @@
+% p. 38 "Princess Waltz"; accompaniment (one treble staff, two voices in the same rhythm, written as chords)
+id: th1-27
+label: 公主圆舞曲
+title: Princess Waltz
+group: 新音 F（左手）
+key: C
+time: 3/4
+bpm: 96
+clefs: G F
+tclefs: G
+pages: 38
+focus: 圆舞曲节奏：左手弹第 1 拍，右手弹第 2、3 拍，数清 1 2 3
+[S1]
+r:4 e4-3 g4-5 | r:4 e4 g4 | r:4 f4-4 g4 | r:4 f4 g4 | r:4 f4 g4 | r:4 f4 g4 |
+r:4 e4 g4 | r:4 e4 g4 | r:4 e4 g4 | r:4 e4 g4 | r:4 c4 f4-4 | r:4 d4-2 f4 |
+r:4 c4 e4 | r:4 r f4-4 | r:4 e4 g4 | R |.
+[S2]
+c4:4-1 r r | g3:4-4 r r | b3:4-2 r r | g3:4 r r | b3:4 r r | g3:4 r r |
+c4:4 r r | g3:4 r r | c4:4 r r | c4:4 r r | f3:4 r r | f3:4 r r |
+g3:4 r r | g3:4-4 b3-2 r | c4:4 r r | c4:4 r r |.
+[T1]
+<e5 g5>:2. | <e5 a5>:2. | <f5 g5>:2. | <f5 d6>:2. | <f5 g5>:2. | <f5 a5>:2. | <e5 g5>:2. | <e5 e6>:2. |
+<e5 g5>:2. | <e5 bb5>:2. | <f5 a5>:2. | <d5 ab5 d6>:2. | <e5 g5>:2. | <f5 d6>:2. | <e5 c6>:2.~ | <e5 c6>:4 r r |.

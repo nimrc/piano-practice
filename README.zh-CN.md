@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-面向钢琴初学者的 Android 练习应用。接上 USB（或蓝牙）MIDI 键盘，或直接用屏幕键盘，练习识谱、跟谱弹奏、拜厄教程、音程和节奏。所有输入都来自 MIDI 或触摸，不使用麦克风音高识别。
+面向钢琴初学者的 Android 练习应用。接上 USB（或蓝牙）MIDI 键盘，或直接用屏幕键盘，练习识谱、跟谱弹奏、拜厄和小汤教程、音程和节奏。所有输入都来自 MIDI 或触摸，不使用麦克风音高识别。
 
 ## 功能
 
@@ -11,7 +11,7 @@
 | 实时 | 在大谱表和键盘上显示正在按下的键（支持和弦，识别延音踏板），并给出音名（C D E 或 do re mi）、和弦名称和谱表位置的文字描述。 |
 | 识谱 | 在高音、低音或大谱表上按所选音域随机出题，可加升降号。按错的键标 ✗（颜色加形状），统计正确率、连对次数和反应时间。 |
 | 跟弹 | 用 OpenSheetMusicDisplay 渲染 MusicXML 曲谱（.musicxml / .xml / .mxl 或内置曲目）。等待模式或按速度模式（节拍器预备拍）；可选左手、右手或双手，另一只手和老师声部由应用演奏（可单独调音量或静音）。可循环指定小节范围；「示范」带光标演奏全曲。速度按目标速度的百分比设置，「渐进提速」从 60% 开始，每次得分 ≥ 90 后 +5%。每遍都按音准和节奏评分，给出逐小节热力图，「练难点」循环最差的小节。每遍都会录下来，可回放或导出 .mid。 |
-| 拜厄 | 完整的拜厄 Op. 101 教程：每首练习显示调性、拍号、练习重点和进度（未开始 / 练习中 / 已过关、最高分、达到的速度）。「继续」跳到当前练习，「已学到」把之前的练习标为已过关，过关标准可在设置中调整。 |
+| 教程 | 顶部切换教程：完整的拜厄 Op. 101 和约翰·汤普森简易钢琴教程第一册（小汤1）。每首显示调性、拍号、练习重点和进度（未开始 / 练习中 / 已过关、最高分、达到的速度），每本书分开记录。「继续」跳到当前一首，「已学到」把之前的标为已过关，过关标准可在设置中调整。 |
 | 音程 | 按给定音程弹出第二个音、说出谱上显示的音程（点按钮或弹两个键），或听辨音程。可配置音程范围（默认小二度到纯八度）、上行 / 下行、旋律 / 和声。 |
 | 节拍器 | 30–240 BPM，预设速度，拍号，强拍重音，点击测速，拍点指示灯，以及节奏检测：每次按键比拍点早或晚多少毫秒（以半拍或四分之一拍为准）。 |
 
@@ -56,7 +56,7 @@ Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/
 | `audio/` | `AudioEngine` 持有一个流式 `AudioTrack`，由写入线程渲染每个采样，因此节拍器和钢琴音都精确落在对应帧上。`AudioTrack.getTimestamp` 把帧映射到 `System.nanoTime`（MIDI 事件使用的时钟），据此比较按键与拍点，并实现按速度模式的跟谱。`Player` 在绝对时间点播放应用自己的音符：键盘有 MIDI 输入时通过 MIDI，否则用钢琴采样（`PianoSamples`）；采样加载期间由一个小型加法合成器顶替。 |
 | `practice/` | 纯 Kotlin，有单元测试：`SightReadingSession`、`IntervalQuiz`、`WaitFollower` / `TempoFollower`（支持反复记号和拍号变化的跟谱）、`Accompaniment`、`Scoring`（评分、热力图、最难小节、渐进提速）、`Recording`（录制、回放、SMF 写出）、`PracticeStore`（每首曲目一个 JSON，位于 `filesDir/practice`）、`Rhythm`、`TapTempo`。 |
 | `score/` | `MusicXml` 读取 .musicxml / .xml / .mxl；`ScoreWeb` 负责与曲谱 `WebView` 通信（见下文）。 |
-| `course/` | `Beyer` 读取 `scores/beyer/index.json` 并计算教程进度。 |
+| `course/` | `Course` 列出各本教程（`Book`），读取 `scores/<book>/index.json`，把条目分组成标题并计算教程进度。 |
 | `music/` | 带拼写的音符、谱表几何、按度数拼写的音程（C + 小三度 = E♭）、和弦名称。 |
 | `ui/` | 视觉规范见 [`DESIGN.md`](DESIGN.md)（Slate，默认深色）。组件来自 [COUI](https://github.com/suqi8/coui)，主题取自 `ui/theme/Tokens.kt`；液态玻璃只用于悬浮顶栏、侧边栏和弹出面板（`ui/Glass.kt`），从不覆盖曲谱或琴键。`PianoApp` 是外壳，`GrandStaff` 在 Compose `Canvas` 上绘制单音、和弦和音程。 |
 
@@ -84,7 +84,11 @@ uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano
 
 ### 拜厄 Op. 101
 
-`app/src/main/assets/scores/beyer/` 收录拜厄《钢琴基本教程》（*Vorschule im Klavierspiel*）Op. 101 的 MusicXML 及 `index.json`：预备练习、第 1–109 首和附录中的音阶练习，老师的第二钢琴声部单独作为 `Teacher` 声部。它们依据公有领域的 Edition Peters 扫描本（IMSLP #81208）转录，并用 Audiveris OMR 交叉核对。源文件在 `tools/beyer/src/`；[`tools/beyer/README.md`](tools/beyer/README.md) 说明了格式、校验方式（`tools/beyer/validate.py`、`BeyerScoresTest`）和存疑之处。
+`app/src/main/assets/scores/beyer/` 收录拜厄《钢琴基本教程》（*Vorschule im Klavierspiel*）Op. 101 的 MusicXML 及 `index.json`：预备练习、第 1–109 首和附录中的音阶练习，老师的第二钢琴声部单独作为 `Teacher` 声部。它们依据公有领域的 Edition Peters 扫描本（IMSLP #81208）转录，并用 Audiveris OMR 交叉核对。源文件在 `tools/beyer/src/`；[`tools/beyer/README.md`](tools/beyer/README.md) 说明了格式、校验方式（`tools/course/validate.py`、`CourseScoresTest`）和存疑之处。`tools/course/` 里的构建、校验、渲染脚本各本教程共用。
+
+### 小汤1（Thompson, Easiest Piano Course Part One）
+
+`app/src/main/assets/scores/thompson1/` 收录 1955 年 Willis 版第一册里可弹奏的曲子（29 条：所有带标题的曲子，加上最后一页练习纸上的两条弹奏练习），书中印的伴奏作为 `Teacher` 声部。它们依据书主人扫描的二手书转录，**不是公有领域**（美国版权到 2050 年），所以只放在本地分支，不得推送。源文件在 `tools/thompson1/src/`；[`tools/thompson1/README.md`](tools/thompson1/README.md) 说明了约定和存疑之处。
 
 ## 开源协议
 
@@ -97,4 +101,5 @@ uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano
 | OpenSheetMusicDisplay | `app/src/main/assets/osmd/` | BSD 3-Clause（[LICENSE.txt](app/src/main/assets/osmd/LICENSE.txt)） |
 | FreePats Upright Piano KW 采样 | `app/src/main/assets/piano/` | CC0 |
 | 拜厄 Op. 101 转录谱 | `app/src/main/assets/scores/beyer/` | 公有领域 |
+| 小汤1 转录谱（仅本地分支） | `app/src/main/assets/scores/thompson1/` | © 1955 The Willis Music Co.，仅限个人使用 |
 | COUI（依赖库，不在源码中） | — | Apache 2.0 |

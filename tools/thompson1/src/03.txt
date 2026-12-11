@@ -1,0 +1,20 @@
+% p. 10 "Middle C in Half Notes", Grandfather's Clock; accompaniment below it (stacc.)
+id: th1-03
+label: 老爷钟
+title: Grandfather's Clock
+group: 中央 C
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+tclefs: F F
+pages: 10
+focus: 二分音符，每个音数 2 拍；中央 C 左右手轮流弹
+[S1]
+c4:2-1 c4 | s:1 | c4:2 c4 | s:1 |.
+[S2]
+s:1 | c4:2-1 c4 | s:1 | c4:2 c4 |.
+[T1]
+{wb:stacc.} e3:4'> a3' g3' f3' | e3:4'> f3' e3' d3' | c3:4'> a3' g3' f3' | e3:4'> e3' e3' e3' |.
+[T2]
+c2:4'> f2' e2' d2' | c2:4'> ab2' g2' f2' | e2:4'> f2' e2' d2' | c2:4'> c2' c2' c2' |.

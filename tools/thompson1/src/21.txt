@@ -1,0 +1,28 @@
+% p. 32 Theme from "New World" Symphony; accompaniment at the foot of the page (one bass staff)
+id: th1-21
+label: 《新世界》交响曲主题
+title: Theme from "New World" Symphony
+group: 新音 G（右手）
+composer: Antonín Dvořák
+key: C
+time: 4/4
+bpm: 66
+clefs: G F
+tclefs: F
+pages: 32
+focus: 新音 G：右手五指弹 G，整首只用右手，附点二分音符要数满 3 拍
+[S1]
+e4:2.-3 g4:4 | g4:1 | e4:2. d4:4 | c4:1 |
+d4:2 e4 | g4:2. e4:4 | d4:1~ | d4:1 |
+e4:2. g4:4 | g4:1 | e4:2. d4:4 | c4:1 |
+d4:2 e4 | d4:2. c4:4 | c4:1~ | c4:1 |.
+[S2]
+R | R | R | R |
+R | R | R | R |
+R | R | R | R |
+R | R | R | R |.
+[T1]
+<c3~ g3>:1 | <c3 e3>:1 | g3:2. f3:4 && c3:1~ | <c3 e3>:1 |
+<g2~ f3~ b3~>:1 | <g2~ f3~ b3~>:1 | <g2 f3~ b3~>:1 | <g1 f3 b3>:1 |
+<c3~ g3>:1 | <c3 e3>:1 | <e2 b2 g#3>:1 | <a2 e3 a3>:1 |
+<f2 d3 a3>:1 | <g2 f3 b3>:1 | <c3 e3~ g3~>:1 | <c2 e3 g3>:1 |.

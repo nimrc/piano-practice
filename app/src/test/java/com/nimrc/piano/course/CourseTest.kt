@@ -13,9 +13,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class BeyerTest {
+class CourseTest {
     private fun resource(path: String) = javaClass.classLoader!!.getResourceAsStream(path)!!.readBytes()
-    private val entries = BeyerIndex.parse(String(resource("beyer/index.json")))
+    private val entries = CourseIndex.parse(Book.BEYER, String(resource("beyer/index.json")))
 
     @Test
     fun parsesTheSampleIndex() {
@@ -45,29 +45,41 @@ class BeyerTest {
 
     @Test
     fun missingEmptyOrBrokenIndexIsEmpty() {
-        assertTrue(BeyerIndex.parse(null).isEmpty())
-        assertTrue(BeyerIndex.parse("").isEmpty())
-        assertTrue(BeyerIndex.parse("[]").isEmpty())
-        assertTrue(BeyerIndex.parse("{not json").isEmpty())
-        assertTrue(BeyerIndex.parse("""[{"label": "no id"}]""").isEmpty())
+        assertTrue(CourseIndex.parse(Book.BEYER, null).isEmpty())
+        assertTrue(CourseIndex.parse(Book.BEYER, "").isEmpty())
+        assertTrue(CourseIndex.parse(Book.BEYER, "[]").isEmpty())
+        assertTrue(CourseIndex.parse(Book.BEYER, "{not json").isEmpty())
+        assertTrue(CourseIndex.parse(Book.BEYER, """[{"label": "no id"}]""").isEmpty())
     }
 
     @Test
     fun themeAndVariationsGroupUnderOneNumber() {
-        val g = BeyerIndex.groups(entries)
+        val g = CourseIndex.groups(entries)
         assertEquals(listOf(null, 1, 3), g.map { it.number })
-        assertEquals(listOf(BeyerGroup.Kind.PREP, BeyerGroup.Kind.NUMBERED, BeyerGroup.Kind.NUMBERED), g.map { it.kind })
+        assertEquals(listOf(CourseGroup.Kind.PREP, CourseGroup.Kind.NUMBERED, CourseGroup.Kind.NUMBERED), g.map { it.kind })
         assertEquals(listOf(1, 2), g[1].members.map { it.index })
     }
 
     @Test
     fun preparatoryAndScaleEntriesGroupByIdPrefix() {
-        val withScales = BeyerIndex.parse(String(resource("beyer/index-scales.json")))
-        val g = BeyerIndex.groups(withScales)
+        val withScales = CourseIndex.parse(Book.BEYER, String(resource("beyer/index-scales.json")))
+        val g = CourseIndex.groups(withScales)
         assertEquals(listOf("预备练习", "第 1 条", "第 109 条", "音阶练习"), g.map { it.title })
         assertEquals(listOf("prep-01", "prep-02"), g[0].members.map { it.value.id })
         // Scales keep their index positions, so progress and opening still line up with the file.
         assertEquals(listOf("scale-01", "scale-02") to listOf(4, 5), g[3].members.map { it.value.id } to g[3].members.map { it.index })
+    }
+
+    @Test
+    fun namedGroupsHeadConsecutiveEntriesAndKeepTheBookInTheStoreKey() {
+        fun entry(id: String, group: String?) = """{"id": "$id", "number": null, "label": "$id", "file": "x/$id.musicxml", "group": ${group?.let { "\"$it\"" }}}"""
+        val json = "[" + listOf(entry("th1-01", "中央 C"), entry("th1-02", "中央 C"), entry("th1-03", "新音 D、B"), entry("th1-04", "中央 C")).joinToString() + "]"
+        val th = CourseIndex.parse(Book.THOMPSON1, json)
+        assertEquals("thompson1:th1-01", th[0].storeKey)
+        val g = CourseIndex.groups(th)
+        assertEquals(listOf("中央 C", "新音 D、B", "中央 C"), g.map { it.title })
+        assertEquals(listOf(listOf(0, 1), listOf(2), listOf(3)), g.map { gr -> gr.members.map { it.index } })
+        assertTrue(g.all { it.kind == CourseGroup.Kind.SECTION })
     }
 
     private fun attempt(percent: Int, overall: Int, hands: HandSelection = HandSelection.BOTH, loop: IntRange? = null, tempo: Boolean = true) =

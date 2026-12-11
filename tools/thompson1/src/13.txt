@@ -1,0 +1,19 @@
+% p. 23 The Chimes; no accompaniment printed
+id: th1-13
+label: 钟声
+title: The Chimes
+group: 新音 G（左手）
+key: C
+time: 3/4
+bpm: 92
+clefs: G F
+pages: 23
+focus: 新音低音 G：左手 4 指弹 G，结尾双手 C 和 G 一起像钟声
+[S1]
+e4:4-3 c4 d4 | s:2. | c4:4 d4 e4 | c4:2. |
+e4:4 d4 c4 | s:2. | s:4 d4 e4 | c4:2. ||
+c4:2.-1 | c4 | c4 | c4 |.
+[S2]
+s:2. | g3:2.-4 | s:2. | s:2. |
+s:2. | g3:2. | g3:4 s:2 | s:2. ||
+g3:2.-4 | g3 | g3 | g3 |.

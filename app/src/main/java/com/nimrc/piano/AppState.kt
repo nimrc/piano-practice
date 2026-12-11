@@ -10,8 +10,9 @@ import com.nimrc.piano.audio.AudioEngine
 import com.nimrc.piano.audio.PianoSamples
 import com.nimrc.piano.audio.Player
 import com.nimrc.piano.course.PassCriteria
-import com.nimrc.piano.course.BeyerEntry
-import com.nimrc.piano.course.BeyerIndex
+import com.nimrc.piano.course.Book
+import com.nimrc.piano.course.CourseEntry
+import com.nimrc.piano.course.CourseIndex
 import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.Ladder
 import com.nimrc.piano.practice.Mix
@@ -75,7 +76,7 @@ data class Settings(
 /**
  * A score open in 跟弹. [key] identifies it in the practice store; [quarterBpm] is its target
  * tempo if known; [hand] when every student note is for that hand (one-hand pieces on one staff).
- * [courseIndex] is its position in the Beyer index.
+ * [course] is its place in a course book.
  */
 data class Piece(
     val key: String,
@@ -83,8 +84,11 @@ data class Piece(
     val xml: String,
     val quarterBpm: Int? = null,
     val hand: Hand? = null,
-    val courseIndex: Int? = null,
+    val course: CourseRef? = null,
 )
+
+/** Entry [index] of [book]'s index. */
+data class CourseRef(val book: Book, val index: Int)
 
 /** Merges MIDI and on-screen keys into one stream and tracks what sounds. */
 class InputHub {
@@ -128,22 +132,35 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val player = Player(audio, midi)
     val store = PracticeStore(File(app.filesDir, "practice"))
 
-    /** The score open in 跟弹; the 拜厄 page sets it before switching tabs. */
+    /** The score open in 跟弹; the 教程 page sets it before switching tabs. */
     val piece = MutableStateFlow<Piece?>(null)
 
-    /** `scores/beyer/index.json`, empty while the scores are not imported. */
-    val beyer: List<BeyerEntry> by lazy {
-        BeyerIndex.parse(runCatching { app.assets.open(BeyerIndex.PATH).bufferedReader().use { it.readText() } }.getOrNull())
+    /** The book shown on the 教程 page. */
+    private val _book = MutableStateFlow(Book.of(prefs.getString("book", null)) ?: Book.BEYER)
+    val book: StateFlow<Book> = _book.asStateFlow()
+
+    fun selectBook(b: Book) {
+        _book.value = b
+        prefs.edit().putString("book", b.id).apply()
     }
 
-    /** Opens entry [index] of the Beyer course in 跟弹; false when its file is missing. */
-    fun openBeyer(index: Int): Boolean {
-        val e = beyer.getOrNull(index) ?: return false
+    private val courses = mutableMapOf<Book, List<CourseEntry>>()
+
+    /** [book]'s `index.json`, empty while its scores are not imported. */
+    fun course(book: Book): List<CourseEntry> = synchronized(courses) {
+        courses.getOrPut(book) {
+            CourseIndex.parse(book, runCatching { getApplication<Application>().assets.open(book.indexPath).bufferedReader().use { it.readText() } }.getOrNull())
+        }
+    }
+
+    /** Opens entry [index] of [book] in 跟弹; false when its file is missing. */
+    fun openCourse(book: Book, index: Int): Boolean {
+        val e = course(book).getOrNull(index) ?: return false
         val xml = runCatching {
             MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
         }.getOrNull() ?: return false
-        piece.value = Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, index)
-        store.saveCourse(BeyerIndex.COURSE, store.course(BeyerIndex.COURSE).copy(lastOpened = e.id))
+        piece.value = Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(book, index))
+        store.saveCourse(book.id, store.course(book.id).copy(lastOpened = e.id))
         return true
     }
 

@@ -52,7 +52,7 @@ import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.ConnectionStatus
 import com.nimrc.piano.midi.MidiState
 import com.nimrc.piano.music.NoteNaming
-import com.nimrc.piano.ui.screens.BeyerScreen
+import com.nimrc.piano.ui.screens.CourseScreen
 import com.nimrc.piano.ui.screens.IntervalScreen
 import com.nimrc.piano.ui.screens.LiveScreen
 import com.nimrc.piano.ui.screens.MetronomeScreen
@@ -89,7 +89,7 @@ enum class Tab(val zh: String, val icon: ImageVector, val scrollsUnder: Boolean 
     LIVE("实时", COUIIcons.Music),
     SIGHT("识谱", COUIIcons.Notes),
     SCORE("跟弹", COUIIcons.Playlist),
-    BEYER("拜厄", COUIIcons.ListView, scrollsUnder = true),
+    COURSE("教程", COUIIcons.ListView, scrollsUnder = true),
     INTERVAL("音程", COUIIcons.Tune),
     METRONOME("节拍器", COUIIcons.Timer),
 }
@@ -184,7 +184,7 @@ private fun Page(state: AppState, tab: Tab, go: (Tab) -> Unit) {
         Tab.LIVE -> LiveScreen(state)
         Tab.SIGHT -> SightReadingScreen(state)
         Tab.SCORE -> ScoreScreen(state)
-        Tab.BEYER -> BeyerScreen(state) { go(Tab.SCORE) }
+        Tab.COURSE -> CourseScreen(state) { go(Tab.SCORE) }
         Tab.INTERVAL -> IntervalScreen(state)
         Tab.METRONOME -> MetronomeScreen(state)
     }

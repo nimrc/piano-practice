@@ -1,0 +1,18 @@
+% p. 36 "In a Rickshaw"; no accompaniment. New note: F below middle C for the LH (finger 5).
+% Bar 3 RH beats 1-2: the print's cartoon covers the staff there; a half rest is assumed.
+id: th1-25
+label: 坐黄包车
+title: In a Rickshaw
+group: 新音 F（左手）
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+pages: 36
+focus: 左手新音 F（5 指），左手 F–C、右手 C–G 两个五指位置轮流弹
+[S1]
+f4:4-4 f4 d4-2 d4 | c4:4 c4 r:2 | r:2 c4:4 f4 | d4:4 d4 d4:2 |
+f4:4 f4 d4 d4 | c4:4 c4 r:2 | r:2 c4:4 d4 | R |.
+[S2]
+R | r:2 a3:4-3 a3 | f3:4-5 a3 r:2 | R |
+R | r:2 a3:4 a3 | f3:4 a3 r:2 | a3:4-3 f3-5 f3:2 |.

@@ -1,0 +1,21 @@
+% p. 28 "The Church Organ"; accompaniment at the foot of the page (one bass staff, two lines of 4 bars)
+id: th1-17
+label: 教堂风琴
+title: The Church Organ
+group: 新音 F（右手）
+key: C
+time: 4/4
+bpm: 72
+clefs: G F
+tclefs: F
+pages: 28
+focus: 新音 F：右手四指弹 F，在 C–F 之间用二分音符级进
+[S1]
+f4:2-4 e4 | d4:2 c4 | d4:2 e4 | f4:1 |
+f4:2 e4 | d4:2 c4 | d4:2 e4 | f4:1 |.
+[S2]
+R | R | R | R |
+R | R | R | R |.
+[T1]
+<f2 c3 f3 a3>:2 <a2 c3 e3 a3> | <bb2 d3 f3>:2 <f2 c3 f3 a3> | <d2 d3 f3 a3>:2 <a2 c#3 e3 a3> | <f3 a3>:1 && d3:2 eb3 |
+<d3 f3 bb3>:2 <bn2 f3 g#3> | <f3 a3>:1 && c3:2 c2 | <g2 f3 bb3>:2 <c2 e3 bb3> | <d3 bb3>:2 <c3 a3> && f2:1 |.

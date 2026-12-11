@@ -1,0 +1,38 @@
+% p. 17 "Three-Four and the Dotted Half Note", Dance of the Gnomes; accompaniment at the top right: one bass staff
+% per system with up to three voices (upper chords, middle after-beats, bass)
+% Teacher bar 2: the printed sharp sits on the C3 space (C#3 as engraved), read as D#3: the same F - F#dim7 step prints
+% D#3 in bar 6 and on p. 8, and C#3 would clash with the student's C4.
+id: th1-08
+label: 小矮人舞曲
+title: Dance of the Gnomes
+group: 2/4 和 3/4 拍
+key: C
+time: 3/4
+bpm: 96
+clefs: G F
+tclefs: F
+pages: 17
+focus: 3/4 拍和附点二分音符（数 3 拍）；音和《小矮人进行曲》相同，节拍不同
+[S1]
+c4:2-1 d4:4-2 | s:2. | c4:2. | s:2. | c4:2 d4:4 | s:2. | c4:2. | s:2. |
+c4:2 d4:4 | s:2. | c4:2. | s:2. | c4:2 d4:4 | s:2. | c4:2. | s:2. |.
+[S2]
+s:2. | c4:2-1 b3:4-2 | s:2. | c4:2. | s:2. | c4:2 b3:4 | s:2. | c4:2. |
+s:2. | c4:2 b3:4 | s:2. | c4:2. | s:2. | c4:2 b3:4 | s:2. | c4:2. |.
+[T1]
+r:4 <c3 f3 a3> <c3 f3 a3> && f2:2. |
+r:4 <c3 d#3 a3> <c3 d#3 a3> && f#2:2. |
+r:4 <c3 e3 bb3> <c3 e3 bb3> && g2:2. |
+c3:4 d3 e3 && c2:2. |
+<f3 a3>:2. && r:4 c3 c3 && f2:2. |
+<d#3 a3>:2. && r:4 c3 c3 && f#2:2. |
+<e3 bb3>:2. && r:4 c3 c3 && g2:2. |
+bb3:4 a3 g#3 && c2:2. |
+a3:2. && r:4 c3 c3 && f2:2. |
+g3:2. && r:4 c3 c3 && eb2:2. |
+f#3:2. && r:4 d3 d3 && d2:2. |
+r:4 e3 f#3 && d3:2. |
+g3:4 d3 bb3 && g2:2. |
+a3:2 g#3:4 && r:4 c3 r:4 && c2:2. |
+a3:2. && r:4 c3 c3 && f2:2. |
+a3:2. && f1:2. |.

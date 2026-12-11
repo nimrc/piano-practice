@@ -1,0 +1,24 @@
+% p. 13, The Train; accompaniment at the top of the page
+id: th1-05
+label: 火车
+title: The Train
+group: 新音 D、B
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+tclefs: F F
+pages: 13
+focus: 新音 D：右手 1 指弹 C、2 指弹 D，强调每小节第一拍
+[S1]
+c4:1-1 | d4:1-2 | c4:2 d4 | c4:2 d4 |
+c4:4 d4 c4 d4 | c4:4 d4 c4 d4 | c4:4 c4 c4 c4 | c4:4 c4 c4 c4 |.
+[S2]
+s:1 | s:1 | s:1 | s:1 | s:1 | s:1 | s:1 | s:1 |.
+[T1]
+{sf} <c3 e3>:1 | {sf} <c3 d3 f3>:1 | {sf} <c3 e3>:2 {sf} <c3 d3 f3> | {sf} <c3 e3>:2 {sf} <c3 d3 f3> |
+{mf} r:8 g2 e3 g2 r:8 g2 e3 g2 | r:8 ab2 f3 ab2 r:8 ab2 f3 ab2 |
+{mp} r:8 g2 e3 g2 e3 g2 e3 g2 | r:8 g2 e3 g2 e3 g2 e3 g2 |.
+[T2]
+<c2 g2 a2>:1 | <c2 ab2 b2>:1 | <c2 g2 an2?>:2 <c2 ab2 b2> | <c2 g2 an2?>:2 <c2 ab2 b2> |
+c2:4 r:4 c2:4 r:4 | c2:4 r:4 c2:4 r:4 | c2:1 | c2:1 |.

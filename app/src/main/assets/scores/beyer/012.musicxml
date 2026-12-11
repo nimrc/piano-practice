@@ -5,7 +5,7 @@
   <identification>
     <creator type="composer">Ferdinand Beyer (Op. 101)</creator>
     <rights>Public Domain</rights>
-    <encoding><software>tools/beyer/build.py</software></encoding>
+    <encoding><software>tools/course/build.py</software></encoding>
     <source>https://imslp.org/wiki/Special:ReverseLookup/81208 — Edition Peters No. 2721 (rev. A. Ruthardt, 1895), p. 24</source>
   </identification>
   <part-list>

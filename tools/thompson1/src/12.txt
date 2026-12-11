@@ -1,0 +1,26 @@
+% p. 21 Rag-Time Raggles; accompaniment (one bass staff, two lines of 8 bars) below it
+% Bar 15 prints three voices: F3 (stem up) and Ab2 (stem down) each after a half rest, over the tied C2.
+id: th1-12
+label: 拉格泰姆小丑
+title: Rag-Time Raggles
+group: 新音 E、A
+key: C
+time: 4/4
+bpm: 96
+clefs: G F
+tclefs: F
+pages: 21
+focus: 右手 C D E 与左手 C B A 轮流，二分音符落在第 2 拍，弹出切分感
+[S1]
+c4:4-1 d4:2 e4:4 | d4:2 c4 | d4:1 | d4 |
+s:1 | s:1 | s:1 | s:1 | c4:4 d4:2 e4:4 | d4:2 c4 |
+c4:4 d4:2 e4:4 | d4:2 c4 | e4:4 d4:2 c4:4 | d4:2 e4 | c4:1 | s:1 |.
+[S2]
+s:1 | s:1 | s:1 | s:1 |
+c4:4-1 b3:2 a3:4 | b3:2 c4 | b3:1 | b3 | s:1 | s:1 |
+s:1 | s:1 | s:1 | s:1 | s:1 | c4:1 |.
+[T1]
+r:2 <g2 e3>:2 && c2:1 | r:2 <c3 g3>:2 && e2:1 | r:2 <d3 b3>:2 && g2:1 | r:2 f3:2 && g#2:1 |
+r:2 e3:2 && a2:1 | r:2 e3:2 && e2:1 | r:2 e3:2 && g#2:1 | r:2 f3:2 && gn2:1? |
+r:2 <e3 g3>:2 && c3:1 | r:2 <e3 g3>:2 && bb2:1 | r:2 f3:2 && a2:1 | r:2 <f#3 ab3>:2 && ab2:1 |
+r:2 <e3 g3>:2 && g2:1 | r:2 <fn3? b3>:2 && g2:1 | r:2 f3:2 && r:2 ab2:2 && c2:1~ | <g2 e3>:1 && c2:1 |.

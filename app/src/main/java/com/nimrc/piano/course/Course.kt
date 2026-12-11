@@ -7,8 +7,25 @@ import com.nimrc.piano.practice.HandSelection
 import com.nimrc.piano.practice.PieceRecord
 import org.json.JSONArray
 
-/** One row of `scores/beyer/index.json`. [number] is null for the preparatory exercises; theme and variations share one. */
-data class BeyerEntry(
+/** A course book: its scores and `index.json` live in `assets/scores/<id>/`. [unit] counts its entries (12 条练习). */
+enum class Book(val id: String, val zh: String, val title: String, val unit: String) {
+    BEYER("beyer", "拜厄", "拜厄钢琴基本教程 Op.101", "条练习"),
+    THOMPSON1("thompson1", "小汤1", "约翰·汤普森简易钢琴教程 第一册", "首曲子"),
+    ;
+
+    val indexPath: String get() = "scores/$id/index.json"
+
+    companion object {
+        fun of(id: String?): Book? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/**
+ * One row of a book's `index.json`. [number] is the printed number (Beyer Op. 101), null when there is none;
+ * a theme and its variations share one. [title] is the printed title, [group] the heading it is listed under.
+ */
+data class CourseEntry(
+    val book: Book,
     val id: String,
     val number: Int?,
     val label: String,
@@ -22,8 +39,10 @@ data class BeyerEntry(
     val license: String?,
     /** "left" / "right" when the piece is for one hand on one staff; null takes the hand from the staff. */
     val hand: String? = null,
+    val title: String? = null,
+    val group: String? = null,
 ) {
-    val storeKey: String get() = "beyer:$id"
+    val storeKey: String get() = "${book.id}:$id"
     val studentHand: Hand? get() = when (hand) {
         "left" -> Hand.LEFT
         "right" -> Hand.RIGHT
@@ -31,18 +50,16 @@ data class BeyerEntry(
     }
 }
 
-object BeyerIndex {
-    const val PATH = "scores/beyer/index.json"
-    const val COURSE = "beyer"
-
+object CourseIndex {
     /** Entries in course order; an empty list when the text is blank or not a valid index. */
-    fun parse(json: String?): List<BeyerEntry> {
+    fun parse(book: Book, json: String?): List<CourseEntry> {
         if (json.isNullOrBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(json)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
-                BeyerEntry(
+                CourseEntry(
+                    book = book,
                     id = o.getString("id"),
                     number = if (o.isNull("number")) null else o.getInt("number"),
                     label = o.getString("label"),
@@ -55,47 +72,52 @@ object BeyerIndex {
                     source = o.optString("source").ifBlank { null },
                     license = o.optString("license").ifBlank { null },
                     hand = o.optString("hand").ifBlank { null },
+                    title = o.optString("title").ifBlank { null },
+                    group = o.optString("group").ifBlank { null },
                 )
             }
         }.getOrDefault(emptyList())
     }
 
     /**
-     * The headings of the course page, by id prefix: `prep-*` under 预备练习, consecutive entries that share a
-     * number (a theme and its variations) under 第 N 条, and every `scale-*` entry in one 音阶练习 group at the end.
+     * The headings of the course page. Consecutive entries with the same `group` share it. Without one, by id prefix
+     * (Beyer): `prep-*` under 预备练习, consecutive entries that share a number (a theme and its variations) under
+     * 第 N 条, and every `scale-*` entry in one 音阶练习 group at the end.
      */
-    fun groups(entries: List<BeyerEntry>): List<BeyerGroup> {
-        val out = mutableListOf<BeyerGroup>()
-        val scales = mutableListOf<IndexedValue<BeyerEntry>>()
+    fun groups(entries: List<CourseEntry>): List<CourseGroup> {
+        val out = mutableListOf<CourseGroup>()
+        val scales = mutableListOf<IndexedValue<CourseEntry>>()
         entries.withIndex().forEach { e ->
             val kind = when {
-                e.value.id.startsWith("scale-") -> BeyerGroup.Kind.SCALE
-                e.value.id.startsWith("prep-") || e.value.number == null -> BeyerGroup.Kind.PREP
-                else -> BeyerGroup.Kind.NUMBERED
+                e.value.group != null -> CourseGroup.Kind.SECTION
+                e.value.id.startsWith("scale-") -> CourseGroup.Kind.SCALE
+                e.value.id.startsWith("prep-") || e.value.number == null -> CourseGroup.Kind.PREP
+                else -> CourseGroup.Kind.NUMBERED
             }
-            if (kind == BeyerGroup.Kind.SCALE) {
+            if (kind == CourseGroup.Kind.SCALE) {
                 scales += e
                 return@forEach
             }
-            val number = if (kind == BeyerGroup.Kind.NUMBERED) e.value.number else null
+            val number = if (kind == CourseGroup.Kind.NUMBERED) e.value.number else null
             val last = out.lastOrNull()
-            if (last != null && last.kind == kind && last.number == number) {
+            if (last != null && last.kind == kind && last.number == number && last.name == e.value.group) {
                 out[out.lastIndex] = last.copy(members = last.members + e)
             } else {
-                out += BeyerGroup(kind, number, listOf(e))
+                out += CourseGroup(kind, number, listOf(e), e.value.group)
             }
         }
-        if (scales.isNotEmpty()) out += BeyerGroup(BeyerGroup.Kind.SCALE, null, scales)
+        if (scales.isNotEmpty()) out += CourseGroup(CourseGroup.Kind.SCALE, null, scales)
         return out
     }
 }
 
-/** One heading on the course page and the entries under it, with their positions in the index. */
-data class BeyerGroup(val kind: Kind, val number: Int?, val members: List<IndexedValue<BeyerEntry>>) {
-    enum class Kind { PREP, NUMBERED, SCALE }
+/** One heading on the course page and the entries under it, with their positions in the index. [name] titles a SECTION. */
+data class CourseGroup(val kind: Kind, val number: Int?, val members: List<IndexedValue<CourseEntry>>, val name: String? = null) {
+    enum class Kind { SECTION, PREP, NUMBERED, SCALE }
 
     val title: String
         get() = when (kind) {
+            Kind.SECTION -> name.orEmpty()
             Kind.PREP -> "预备练习"
             Kind.NUMBERED -> "第 $number 条"
             Kind.SCALE -> "音阶练习"
@@ -134,7 +156,7 @@ fun progressOf(index: Int, record: PieceRecord, course: CourseState, criteria: P
  * 继续上次: the entry last opened if it is not passed yet, otherwise the first entry after it
  * (or from the start) that is not passed. Null when everything is passed or there are no entries.
  */
-fun currentEntry(entries: List<BeyerEntry>, course: CourseState, progress: (Int) -> Progress): Int? {
+fun currentEntry(entries: List<CourseEntry>, course: CourseState, progress: (Int) -> Progress): Int? {
     if (entries.isEmpty()) return null
     val last = entries.indexOfFirst { it.id == course.lastOpened }
     if (last >= 0 && progress(last).status != Status.PASSED) return last

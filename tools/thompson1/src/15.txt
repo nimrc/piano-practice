@@ -1,0 +1,19 @@
+% p. 25 Old MacDonald; no accompaniment printed
+id: th1-15
+label: 老麦克唐纳
+title: Old MacDonald
+group: 新音 G（左手）
+key: C
+time: 4/4
+bpm: 96
+clefs: G F
+pages: 25
+focus: 左手 G 和 A 两个音一起弹（像鸭子叫），右手同时弹中央 C
+[S1]
+s:1 | s:1 | e4:4-3 e4 d4 d4 | c4:2. s:4 |
+s:1 | s:1 | e4:4 e4 d4 d4 | c4:1 | c4:4-1 c4 c4:2 | c4:4 c4 c4:2 |
+c4:4 c4 c4 c4 | c4:4 c4 c4:2 | s:1 | s:1 | e4:4 e4 d4 d4 | c4:1 |.
+[S2]
+c4:4-1 c4 c4 g3-4 | a3:4 a3 g3:2 | s:1 | s:2. g3:4-4 |
+c4:4 c4 c4 g3 | a3:4 a3 g3:2 | s:1 | s:1 | <g3-4 a3-3>:4 <g3 a3> <g3 a3>:2 | <g3 a3>:4 <g3 a3> <g3 a3>:2 |
+<g3 a3>:4 <g3 a3> <g3 a3> <g3 a3> | <g3 a3>:4 <g3 a3> <g3 a3>:2 | c4:4 c4 c4 g3 | a3:4 a3 g3:2 | s:1 | s:1 |.

@@ -30,20 +30,20 @@ No digital edition with a clear license exists. The LilyPond and MuseScore sets 
 ## How the files were made
 
 1. **OMR.** Every page of the scan was run through Audiveris 5.11 (300 dpi). Its MusicXML served as a draft and as an independent second reading.
-2. **Transcription.** Each piece was written by hand in the compact text format in `src/*.txt` (see `build.py`), reading the scan at 2–4× zoom.
+2. **Transcription.** Each piece was written by hand in the compact text format in `src/*.txt` (see `tools/course/build.py`), reading the scan at 2–4× zoom.
    Fingering, tempo words, dynamics, repeats, ties and the teacher part come from the scan.
 3. **Cross-check.** The pitch sequence of every staff was diffed against the OMR output with `difflib`, and durations were compared wherever the pitches lined up.
    Every disagreement was looked up in the scan. In unclear spots a notehead detector (staff-line positions → pitch) settled the pitch.
-4. **Render and compare.** Every file was rendered with `render.py` (Verovio) and the student part was compared bar by bar with the scan, fingering included.
+4. **Render and compare.** Every file was rendered with `tools/course/render.py` (Verovio) and the student part was compared bar by bar with the scan, fingering included.
    This found one error, now fixed: printed counting numbers had been taken for fingering in No. 1 Var. 5, bar 7.
-5. **Validation.** `validate.py` (music21) runs on every file, and so does the JVM test `BeyerScoresTest`.
+5. **Validation.** `tools/course/validate.py` (music21) runs on every file, and so does the JVM test `CourseScoresTest`.
 
 ```sh
-python3 tools/beyer/build.py                         # src/*.txt -> assets (standard library only)
-pip install -r tools/beyer/requirements.txt          # music21, verovio, cairosvg (needs: brew install cairo)
-python3 tools/beyer/validate.py                      # exits 1 on any problem
-python3 tools/beyer/render.py /tmp/beyer [ID ...]    # PNG per entry for proof-reading
-./gradlew testDebugUnitTest                          # BeyerScoresTest: decode + follow every entry
+python3 tools/course/build.py beyer                         # src/*.txt -> assets (standard library only)
+pip install -r tools/course/requirements.txt                # music21, verovio, cairosvg (needs: brew install cairo)
+python3 tools/course/validate.py beyer                      # exits 1 on any problem
+python3 tools/course/render.py beyer /tmp/beyer [ID ...]    # PNG per entry for proof-reading
+./gradlew testDebugUnitTest                                 # CourseScoresTest: decode + follow every entry
 ```
 
 `validate.py` checks each entry for:
@@ -56,7 +56,7 @@ python3 tools/beyer/render.py /tmp/beyer [ID ...]    # PNG per entry for proof-r
 - all notes within A0–C8;
 - the first time signature matching `time`, and `key` matching a part's key signature.
 
-`BeyerScoresTest` decodes every file with `MusicXml.decode`. It then builds follow steps the way `score.js` `extract()` does (student part only, repeats unrolled, hand from the staff or from `hand`) and plays every step through `WaitFollower`.
+`CourseScoresTest` decodes every file with `MusicXml.decode`. It then builds follow steps the way `score.js` `extract()` does (student part only, repeats unrolled, hand from the staff or from `hand`) and plays every step through `WaitFollower`.
 
 ## Conventions and deviations from the print
 

@@ -1,0 +1,20 @@
+% p. 19 The Paratrooper; accompaniment (one bass staff, two lines of 4 bars) at the top of the page
+id: th1-10
+label: 伞兵
+title: The Paratrooper
+group: 新音 E、A
+key: C
+time: 3/4
+bpm: 96
+clefs: G F
+tclefs: F
+pages: 19
+focus: 新音 A：左手 3 指弹 A，A B C 三个音，3/4 拍附点二分音符数满 3 拍
+[S1]
+s:2. | s:2. | s:2. | s:2. | s:2. | s:2. | s:2. | s:2. |.
+[S2]
+a3:2-3 c4:4-1 | b3:2.-2 | a3:2 c4:4 | b3:2. |
+a3:2 b3:4 | c4:4 b3 a3 | b3:2 c4:4 | a3:2. |.
+[T1]
+r:4 <c3 e3>' <c3 e3>' && a2:2. | r:4 <d3 e3>' <d3 e3>' && e2:2. | r:4 <c3 e3>' <c3 e3>' && a2:2. | r:4 <d3 e3>' <d3 e3>' && e2:2. |
+r:4 <c3 e3>' <c3 e3>' && a2:2. | r:4 <c3 f#3>' <c3 f#3>' && d#2:2. | r:4 <d3 g#3>' <d3 g#3>' && e2:2. | <a2 c3 e3>:2. |.

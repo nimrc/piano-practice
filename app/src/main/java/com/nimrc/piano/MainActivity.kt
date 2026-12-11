@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
-        // Screenshot hook: --es tab score|beyer|…
+        // Screenshot hook: --es tab score|course|…
         val tab = intent.getStringExtra("tab")?.let { x -> Tab.entries.firstOrNull { it.name.equals(x, true) } } ?: Tab.LIVE
         setContent {
             val settings by state.settings.collectAsStateWithLifecycle()

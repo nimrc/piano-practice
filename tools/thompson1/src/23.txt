@@ -1,0 +1,19 @@
+% p. 34 "Row, Row"; no accompaniment. G position: LH G3-C4, RH C4-G4.
+id: th1-23
+label: 划船歌
+title: Row, Row
+group: 新音 G（右手）
+key: C
+time: 3/4
+bpm: 96
+clefs: G F
+pages: 34
+focus: 旋律在左手 G–C 和右手 C–G 之间交替，注意附点二分音符和连音线
+[S1]
+R | R | R | R |
+R | R | d4:2.-2~ | d4:2. |
+g4:4-5 g4 g4 | d4:4-2 d4 d4 | R | R | d4:2-2 c4:4 | R | R | R |.
+[S2]
+g3:2.-4 | g3:2. | g3:2 a3:4 | b3:2. |
+b3:2 a3:4 | b3:2 c4:4 | R | R |
+R | R | b3:4-2 b3 b3 | g3:2. | R | b3:2 a3:4 | g3:2.~ | g3:2. |.

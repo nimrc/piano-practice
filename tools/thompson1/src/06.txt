@@ -1,0 +1,26 @@
+% p. 14, The Seabees; accompaniment at the top right: one bass staff per system, R.H. stems up, L.H. stems down
+id: th1-06
+label: 海军工兵
+title: The Seabees
+group: 新音 D、B
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+tclefs: F
+pages: 14
+focus: 新音 B：左手 1 指弹 C、2 指弹 B
+[S1]
+s:1 | s:1 | s:1 | s:1 | s:1 | s:1 | s:1 | s:1 |.
+[S2]
+c4:1-1 | b3:1-2 | c4:4 b3 c4 b3 | c4:2 c4 |
+c4:1 | b3:1 | c4:4 b3 c4 b3 | c4:2 c4 |.
+[T1]
+{mp} e3:4'> e3' e3' e3' && a2:4'> a2' a2' a2' |
+g#3:4'> g#3' g#3' g#3' && e2:4'> e2' e2' e2' |
+e3:4'> g#3' e3' g#3' && a2:4'> e2' a2' e2' |
+e3:4'> e3' f3' f#3' && a2:4'> a2' ab2' ab2' |
+e3:4'> e3' e3' e3' && g2:4'> g2' g2' g2' |
+d3:4'> d3' d3' d3' && g2:4'> g2' g2' g2' |
+e3:4'> fn3?' e3' f3' && <c2 g2>:4'> <c2 ab2>' <c2 g2>' <c2 ab2>' |
+e3:4'> e3' e3' e3' && <c2 g2>:4'> <c2 g2>' <c2 g2>' <c2 g2>' |.

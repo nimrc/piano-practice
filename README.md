@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI keyboard, or use the on-screen keyboard, and practise reading notes, playing along with scores, working through the Beyer method, training intervals and keeping time. Every input comes from MIDI or touch; there is no microphone pitch detection.
+A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI keyboard, or use the on-screen keyboard, and practise reading notes, playing along with scores, working through the Beyer and Thompson courses, training intervals and keeping time. Every input comes from MIDI or touch; there is no microphone pitch detection.
 
 > The app's interface is in Chinese. Tab names below are given as English (中文).
 
@@ -13,7 +13,7 @@ A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI key
 | Live (实时) | Shows the keys being played (chords too, sustain pedal honoured) on the grand staff and the keyboard, with note names (C D E or do re mi), the chord name and the staff position in words. |
 | Sight reading (识谱) | Random target notes on the treble, bass or grand staff within a chosen range, optional accidentals. Wrong keys are marked ✗ (colour plus shape); accuracy, streak and reaction time are tracked. |
 | Play along (跟弹) | MusicXML scores (.musicxml / .xml / .mxl, or the bundled pieces) rendered with OpenSheetMusicDisplay. Wait mode or tempo mode with a metronome count-in; left, right or both hands, with the app playing the other hand and any teacher part (own volume / mute). Loop a measure range; a demo mode plays the piece with the cursor. Speed is a percentage of the target tempo, with an optional ladder (start at 60%, +5% after each pass scoring ≥ 90). Every pass is scored for pitch and rhythm, with a per-measure heat map and a "practise hard spot" button that loops the worst measure. Passes are recorded for replay and .mid export. |
-| Beyer (拜厄) | The complete Beyer Op. 101 course: every exercise with key, time signature, focus and progress (not started / practising / passed, best score, tempo reached). "Continue" jumps to the current exercise, "learned up to here" marks earlier ones passed, and pass criteria are configurable. |
+| Course (教程) | Course books, switched at the top: the complete Beyer Op. 101 (拜厄) and John Thompson's Easiest Piano Course Part One (小汤1). Every piece with key, time signature, focus and progress (not started / practising / passed, best score, tempo reached), kept per book. "Continue" jumps to the current piece, "learned up to here" marks earlier ones passed, and pass criteria are configurable. |
 | Intervals (音程) | Play the second note of a named interval, name the interval shown on the staff (by button or by playing both keys), or identify an interval by ear. Configurable interval set (default m2–P8), ascending / descending, melodic / harmonic. |
 | Metronome (节拍器) | 30–240 BPM with preset tempos, time signatures, accented downbeat, tap tempo, beat lights, and a rhythm check that reports how early or late each key press is (ms, against half or quarter beats). |
 
@@ -58,7 +58,7 @@ Kotlin and Jetpack Compose, one module (`app/`), sources under `app/src/main/jav
 | `audio/` | `AudioEngine` owns one streaming `AudioTrack` whose writer thread renders every sample, so metronome clicks and piano notes land on exact frames. `AudioTrack.getTimestamp` maps frames to `System.nanoTime`, the clock MIDI events are stamped with; that is how key presses are compared with beats and how tempo-mode following works. `Player` plays the app's own notes at absolute times, over MIDI when the keyboard has MIDI in, else on the sampled piano (`PianoSamples`); a small additive synth stands in while the samples load. |
 | `practice/` | Pure Kotlin, unit-tested: `SightReadingSession`, `IntervalQuiz`, `WaitFollower` / `TempoFollower` (score following over repeats and time-signature changes), `Accompaniment`, `Scoring` (pass scores, heat map, hardest measure, speed ladder), `Recording` (recording, replay, SMF writer), `PracticeStore` (per-piece JSON under `filesDir/practice`), `Rhythm`, `TapTempo`. |
 | `score/` | `MusicXml` reads .musicxml / .xml / .mxl; `ScoreWeb` bridges the score `WebView` (see below). |
-| `course/` | `Beyer` reads `scores/beyer/index.json` and works out course progress. |
+| `course/` | `Course` lists the books (`Book`), reads `scores/<book>/index.json`, groups the entries into headings and works out course progress. |
 | `music/` | Spelled notes, staff geometry, intervals spelled by number (C + m3 = E♭), chord names. |
 | `ui/` | The look is specified in [`DESIGN.md`](DESIGN.md) (Slate, dark by default). Components come from [COUI](https://github.com/suqi8/coui), themed from `ui/theme/Tokens.kt`; liquid glass is used only on the floating top bar, side rail and sheets (`ui/Glass.kt`), never over the score or keys. `PianoApp` is the shell. `GrandStaff` draws notes, chords and intervals on a Compose `Canvas`. |
 
@@ -86,7 +86,11 @@ The Entertainer (simplified) is converted from `tools/entertainer/the_entertaine
 
 ### Beyer Op. 101
 
-`app/src/main/assets/scores/beyer/` holds Beyer's *Vorschule im Klavierspiel* Op. 101 as MusicXML with an `index.json`: the preparatory drills, Nos. 1–109 and the scale studies of the appendix, with the teacher's secondo as a separate `Teacher` part. They were transcribed from the public-domain Edition Peters scan (IMSLP #81208), with Audiveris OMR as a cross-check. Sources live in `tools/beyer/src/`; [`tools/beyer/README.md`](tools/beyer/README.md) covers the format, validation (`tools/beyer/validate.py`, `BeyerScoresTest`) and the list of doubtful spots.
+`app/src/main/assets/scores/beyer/` holds Beyer's *Vorschule im Klavierspiel* Op. 101 as MusicXML with an `index.json`: the preparatory drills, Nos. 1–109 and the scale studies of the appendix, with the teacher's secondo as a separate `Teacher` part. They were transcribed from the public-domain Edition Peters scan (IMSLP #81208), with Audiveris OMR as a cross-check. Sources live in `tools/beyer/src/`; [`tools/beyer/README.md`](tools/beyer/README.md) covers the format, validation (`tools/course/validate.py`, `CourseScoresTest`) and the list of doubtful spots. The build, validate and render scripts in `tools/course/` are shared by every book.
+
+### Thompson, Easiest Piano Course Part One (小汤1)
+
+`app/src/main/assets/scores/thompson1/` holds the playable pieces of the 1955 Willis edition (29 entries: every titled piece plus the two playing exercises of the last work sheet), with the printed accompaniment as the `Teacher` part. They were transcribed from the owner's scan of a used copy and are **not public domain** (US copyright until 2050), so they live only on a local branch and must not be pushed. Sources are in `tools/thompson1/src/`; [`tools/thompson1/README.md`](tools/thompson1/README.md) covers the conventions and the doubtful spots.
 
 ## License
 
@@ -99,4 +103,5 @@ Bundled third-party material keeps its own license:
 | OpenSheetMusicDisplay | `app/src/main/assets/osmd/` | BSD 3-Clause ([LICENSE.txt](app/src/main/assets/osmd/LICENSE.txt)) |
 | FreePats Upright Piano KW samples | `app/src/main/assets/piano/` | CC0 |
 | Beyer Op. 101 transcriptions | `app/src/main/assets/scores/beyer/` | Public domain |
+| Thompson Part One transcriptions (local branch only) | `app/src/main/assets/scores/thompson1/` | © 1955 The Willis Music Co., private use |
 | COUI (dependency, not bundled in source) | — | Apache 2.0 |

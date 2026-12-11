@@ -579,10 +579,10 @@ fun ScoreScreen(state: AppState) {
                         icon = COUIIcons.Music,
                         enabled = !busy,
                     )
-                    piece?.courseIndex?.let { ci ->
+                    piece?.course?.let { (book, ci) ->
                         if (!tight) {
-                            SoftPill(null, { state.openBeyer(ci - 1) }, desc = "上一条", icon = COUIIcons.ChevronBackward, enabled = !busy && ci > 0)
-                            SoftPill(null, { state.openBeyer(ci + 1) }, desc = "下一条", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.beyer.size)
+                            SoftPill(null, { state.openCourse(book, ci - 1) }, desc = "上一首", icon = COUIIcons.ChevronBackward, enabled = !busy && ci > 0)
+                            SoftPill(null, { state.openCourse(book, ci + 1) }, desc = "下一首", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.course(book).size)
                         }
                     }
                     if (oneHand) {

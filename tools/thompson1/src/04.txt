@@ -1,0 +1,28 @@
+% p. 11 "Middle C in Quarter Notes", Moccasin Dance; accompaniment below it
+% The accompaniment is one bass staff printed over two lines (bars 1-4, 5-8), R.H. stems up, L.H. stems down.
+id: th1-04
+label: 鹿皮鞋舞
+title: Moccasin Dance
+group: 中央 C
+key: C
+time: 4/4
+bpm: 80
+clefs: G F
+tclefs: F
+pages: 11
+focus: 四分音符，每个音数 1 拍；右手、左手每小节轮流弹中央 C
+[S1]
+c4:4-1 c4 c4 c4 | s:1 | c4:4 c4 c4 c4 | s:1 |
+c4:4 c4 c4 c4 | s:1 | c4:4 c4 c4 c4 | s:1 |.
+[S2]
+s:1 | c4:4-1 c4 c4 c4 | s:1 | c4:4 c4 c4 c4 |
+s:1 | c4:4 c4 c4 c4 | s:1 | c4:4 c4 c4 c4 |.
+[T1]
+eb3:2> f3 && <c2 g2>:4 <c2 g2> <c2 ab2> <c2 ab2> |
+eb3:4> c3 c3:2 && <c2 g2>:4 <c2 g2> <c2 g2> <c2 g2> |
+eb3:4> eb3 f3 f3 && <c2 g2>:4 <c2 g2> <c2 ab2> <c2 ab2> |
+eb3:4> c3 c3:2 && <c2 g2>:4 <c2 g2> <c2 g2> <c2 g2> |
+g3:2 ab3 && <c3 eb3>:4> <c3 eb3> <c3 f3> <c3 f3> |
+g3:2 f3 && <c3 eb3>:4> <c3 eb3> <c3 d3> <c3 d3> |
+eb3:4 eb3 f3 f3 && <c2 g2>:4> <c2 g2> <c2 ab2> <c2 ab2> |
+eb3:4 c3 c3:2 && <c2 g2>:4> <c2 g2> <c2 g2> <c2 g2> |.
