@@ -1,0 +1,19 @@
+% Nr. 77 (Peters p. 54)
+id: beyer-077
+number: 77
+label: 第77条
+key: C
+time: 3/4
+bpm: 88
+clefs: G F
+pages: 54
+focus: 右手八分音符连奏，注意 C♯ 和左手的 F♯、F♮ 临时记号
+
+[S1]
+{T:Moderato} {mf} c5:8-3 b4 c5 d5 e5 c5 | g4:2. | d5:8-3 c#5 d5 e5 f5 d5 | g4:2. | {w:poco cresc.} c5:8-3 b4 c5 d5 e5 c5 | b4 a4 f5 e5 d5 c5 | b4:2. | c5:8 d5 e5 d5 c5:4 |
+{p} d5:8-3 c#5 d5 e5 f5 d5 | g4:2. | c5:8-3 b4 c5 d5 e5 c5 | g4:2. | {w:cresc.} b4:8-3 d5 c5 b4 a4 g4 | a4:2. | g4:8 d5 a4 d5 b4 d5 | g4:4-1 b4:2-2 |
+{mf} c5:8-3 b4 c5 d5 e5 c5 | g4:2. | d5:8-3 c#5 d5 e5 f5 d5 | g4:2. | {w:poco cresc.} c5:8-3 b4 c5 d5 e5 c5 | b4 a4 f5 e5 d5 c5 | b4:2. | c5:8 d5 e5 d5 c5:4 |.
+[S2]
+c3:4-5 e3-3 g3 | c3:8 g3 e3 g3 e3 g3 | b2:4-5 d3-3 g3 | b2:8 g3 d3 g3 d3 g3 | c3:4-5 e3 g3 | f3:2. | g3:8-1 f#3 g3 fn3 e3 d3 | c3:2 e3:8 g3 |
+b2:4-5 d3 g3 | b2:8 g3-3 d3 g3 d3 g3 | c3:4-5 e3 g3 | c3:8 g3 e3 g3 e3 g3 | d3:2.-4 | f#3:8-2 e3 f#3 d3 e3 f#3 | g3:2.~ | g3:8 f#3 g3 fn3 e3 d3 |
+c3:4-5 e3-3 g3 | c3:8 g3 e3 g3 e3 g3 | b2:4 d3 g3 | b2:8-5 g3 d3-3 g3 d3 g3 | c3:4 e3 g3 | f3:2. | g3:8-1 f#3 g3 fn3 e3 d3 | c3:2 r:4 |.

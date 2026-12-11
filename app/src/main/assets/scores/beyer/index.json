@@ -1309,5 +1309,31 @@
     "focus": "左手轻弹和弦，手腕放松；右手音阶上行要均匀",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-077",
+    "number": 77,
+    "label": "第77条",
+    "file": "beyer/077.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "右手八分音符连奏，注意 C♯ 和左手的 F♯、F♮ 临时记号",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-078",
+    "number": 78,
+    "label": "第78条 爱尔兰民歌《很久以前》",
+    "file": "beyer/078.musicxml",
+    "key": "D",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手两个声部：二分音符按住，上面的八分音符轻弹；右手唱出旋律",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
