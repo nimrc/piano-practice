@@ -35,7 +35,8 @@ rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
-`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`, `{ending:1}` one-bar volta (in S1).
+`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`, `{ending:1}` one-bar volta and
+`{short}` an intentionally incomplete bar (both in S1).
 """
 import json
 import math
@@ -319,7 +320,7 @@ class Builder:
         fifths = self.fifths
         self.measure_info = []
         for mi, (toks, left, right) in enumerate(s1):
-            info = {"time": None, "key": None, "left": left, "right": right, "drill": None, "ending": None}
+            info = {"time": None, "key": None, "left": left, "right": right, "drill": None, "ending": None, "short": False}
             for t in toks:
                 if t.startswith("{time:"):
                     b, tt = t[6:-1].split("/")
@@ -332,6 +333,8 @@ class Builder:
                     info["drill"] = t[3:-1]
                 elif t.startswith("{ending:"):
                     info["ending"] = t[8:-1]
+                elif t == "{short}":
+                    info["short"] = True
             info["cur_time"] = time
             self.measure_info.append(info)
         if self.measure_info[-1]["right"] == "|":
@@ -381,7 +384,8 @@ class Builder:
             mtime = info["cur_time"]
             mlen = measure_len(mtime)
             number = mi if self.pickup else mi + 1
-            implicit = ' implicit="yes"' if self.pickup and mi == 0 else ""
+            # an incomplete bar inside the piece (a repeat that splits a bar) is implicit too
+            implicit = ' implicit="yes"' if (self.pickup and mi == 0) or info["short"] else ""
             out.append(f'    <measure number="{number}"{implicit}>')
             if info["left"]:
                 out.append('      <barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
@@ -423,7 +427,7 @@ class Builder:
             first = True
             for si in range(nst):
                 toks = [t for t in staves[f"{prefix}{si+1}"][mi][0]
-                        if not re.match(r"^\{(time|key|clef|n|ending):", t)]
+                        if not re.match(r"^\{(time|key|clef|n|ending):", t) and t != "{short}"]
                 voices = [[]]
                 for t in toks:
                     if t == "&&":
@@ -439,7 +443,7 @@ class Builder:
                     first = False
                     total = self.emit_voice(out, notes, si + 1, vi + 1 + si * 4, mlen, mtime, key_alt, acc_state, ties, where)
                     if total != mlen:
-                        short_ok = self.pickup and (mi == 0 or mi == count - 1)
+                        short_ok = (self.pickup and (mi == 0 or mi == count - 1)) or info["short"]
                         if total > mlen or not short_ok:
                             raise SrcError(f"{where}: voice lasts {total}, measure is {mlen}")
                         out.append(f"      <forward><duration>{fmt_dur(mlen - total)}</duration></forward>")

@@ -58,6 +58,8 @@ def check_entry(e, problems):
     if len(counts) != 1:
         bad(f"parts have different measure counts {sorted(counts)}")
     pickup = xml_parts[0].find("measure").get("implicit") == "yes"
+    # implicit bars after the first are split by a repeat and may be short
+    split_bars = {m.get("number") for m in xml_parts[0].findall("measure")[1:] if m.get("implicit") == "yes"}
 
     score = music21.converter.parse(path)
     first_ts = score.recurse().getElementsByClass(music21.meter.TimeSignature).first()
@@ -87,7 +89,7 @@ def check_entry(e, problems):
                 length = sum(n.quarterLength for n in v.notesAndRests)
                 if any(r.fullMeasure in (True, "always") for r in v.getElementsByClass(music21.note.Rest)):
                     length = bar
-                edge = pickup and (i == 0 or i == len(measures) - 1)
+                edge = (pickup and (i == 0 or i == len(measures) - 1)) or str(m.number) in split_bars
                 if length != bar and not (edge and length < bar):
                     bad(f"{part.partName or part.id} m{m.number}: voice {vi} lasts {length}, bar is {bar}")
             for n in m.recurse().notes:

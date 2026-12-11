@@ -1127,5 +1127,31 @@
     "focus": "跳音（音符上的点）：弹下后立刻离开琴键；右手在三个八度上弹 c–g",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-063",
+    "number": 63,
+    "label": "第63条 儿歌",
+    "file": "beyer/063.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": true,
+    "focus": "四手联弹儿歌《林中小人》；左手只弹 g¹ 和 d¹（跳音）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-064",
+    "number": 64,
+    "label": "第64条 美国民歌《哦，苏珊娜》",
+    "file": "beyer/064.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 100,
+    "teacherPart": true,
+    "focus": "弱起和分开的反复：反复记号在小节中间",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
