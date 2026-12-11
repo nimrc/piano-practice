@@ -155,7 +155,7 @@ fun SoftPill(text: String?, onClick: () -> Unit, modifier: Modifier = Modifier, 
     ) {
         if (icon != null) Icon(icon, if (text == null) desc else null, Modifier.size(22.dp))
         if (icon != null && text != null) Spacer(Modifier.width(6.dp))
-        if (text != null) Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        if (text != null) Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import com.nimrc.piano.ui.FeedbackLine
 import com.nimrc.piano.ui.Figure
 import com.nimrc.piano.ui.GlassSheet
-import com.nimrc.piano.ui.Grow
 import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.Mark
 import com.nimrc.piano.ui.PaperCard
@@ -566,44 +566,52 @@ fun ScoreScreen(state: AppState) {
 
     // Only what is used while playing sits on the page: piece, hands, speed, start / stop, demo. The rest is in 练习选项.
     TopBarActions {
-        SoftPill(
-            piece?.name ?: "选曲",
-            onClick = { showPieces = true },
-            modifier = Modifier.widthIn(max = if (compact) 124.dp else 260.dp),
-            icon = COUIIcons.Music,
-            enabled = !busy,
-        )
-        piece?.courseIndex?.let { ci ->
-            if (!compact) {
-                SoftPill(null, { state.openBeyer(ci - 1) }, desc = "上一条", icon = COUIIcons.ChevronBackward, enabled = !busy && ci > 0)
-                SoftPill(null, { state.openBeyer(ci + 1) }, desc = "下一条", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.beyer.size)
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // A tablet in portrait is too narrow for every label: shorten them before the piece name has to vanish.
+            val tight = compact || maxWidth < 900.dp
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                // The piece name takes only the room left over, so a long name can never push out start / stop.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                    SoftPill(
+                        piece?.name ?: "选曲",
+                        onClick = { showPieces = true },
+                        modifier = Modifier.weight(1f, fill = false).widthIn(max = if (compact) 124.dp else 260.dp),
+                        icon = COUIIcons.Music,
+                        enabled = !busy,
+                    )
+                    piece?.courseIndex?.let { ci ->
+                        if (!tight) {
+                            SoftPill(null, { state.openBeyer(ci - 1) }, desc = "上一条", icon = COUIIcons.ChevronBackward, enabled = !busy && ci > 0)
+                            SoftPill(null, { state.openBeyer(ci + 1) }, desc = "下一条", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.beyer.size)
+                        }
+                    }
+                    if (oneHand) {
+                        Text(if (piece?.hand == com.nimrc.piano.practice.Hand.LEFT) "左手曲" else "右手曲", color = t.secondary, fontSize = 16.sp)
+                    } else {
+                        // Left, both, right: in the order the hands sit on the keyboard.
+                        val order = listOf(HandSelection.LEFT, HandSelection.BOTH, HandSelection.RIGHT)
+                        Segments(order.map { it.zh }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (tight) 176.dp else 210.dp), enabled = !busy)
+                    }
+                    SpeedControl(percent, bpm, targetBpm, enabled = !busy, compact = compact) { setPercent(it) }
+                }
+                when (activity) {
+                    Activity.DEMO -> PrimaryPill("停止示范", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
+                    Activity.REPLAY -> PrimaryPill("停止回放", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
+                    else -> if (tempoMode) {
+                        PrimaryPill(
+                            if (activity == Activity.RUN) "停止" else "开始",
+                            { activity = if (activity == Activity.RUN) Activity.IDLE else Activity.RUN },
+                            icon = if (activity == Activity.RUN) COUIIcons.Pause else COUIIcons.Play,
+                            enabled = loaded != null,
+                        )
+                    } else {
+                        PrimaryPill(if (tight) "从头" else "从头开始", { restart++ }, icon = COUIIcons.Refresh, enabled = loaded != null)
+                    }
+                }
+                if (!busy) SoftPill(if (tight) null else "示范", { activity = Activity.DEMO }, icon = COUIIcons.Play, enabled = loaded != null, desc = "示范")
+                SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "练习选项")
             }
         }
-        if (oneHand) {
-            Text(if (piece?.hand == com.nimrc.piano.practice.Hand.LEFT) "左手曲" else "右手曲", color = t.secondary, fontSize = 16.sp)
-        } else {
-            // Left, both, right: in the order the hands sit on the keyboard.
-            val order = listOf(HandSelection.LEFT, HandSelection.BOTH, HandSelection.RIGHT)
-            Segments(order.map { it.zh }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (compact) 176.dp else 210.dp), enabled = !busy)
-        }
-        SpeedControl(percent, bpm, targetBpm, enabled = !busy, compact = compact) { setPercent(it) }
-        Grow()
-        when (activity) {
-            Activity.DEMO -> PrimaryPill("停止示范", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
-            Activity.REPLAY -> PrimaryPill("停止回放", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
-            else -> if (tempoMode) {
-                PrimaryPill(
-                    if (activity == Activity.RUN) "停止" else "开始",
-                    { activity = if (activity == Activity.RUN) Activity.IDLE else Activity.RUN },
-                    icon = if (activity == Activity.RUN) COUIIcons.Pause else COUIIcons.Play,
-                    enabled = loaded != null,
-                )
-            } else {
-                PrimaryPill(if (compact) "从头" else "从头开始", { restart++ }, icon = COUIIcons.Refresh, enabled = loaded != null)
-            }
-        }
-        if (!busy) SoftPill(if (compact) null else "示范", { activity = Activity.DEMO }, icon = COUIIcons.Play, enabled = loaded != null, desc = "示范")
-        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "练习选项")
     }
 
     Column(Modifier.fillMaxSize()) {
