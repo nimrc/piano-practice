@@ -1491,5 +1491,18 @@
     "focus": "6/8 拍，右手三度和六度双音；中段右手同音换指（3 2 1），左手和弦要突出（marcato）",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-091",
+    "number": 91,
+    "label": "第91条",
+    "file": "beyer/091.musicxml",
+    "key": "a",
+    "time": "2/4",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "A 小调，十六分音符要均匀连贯；左手上声部轻、下声部二分音符按住；结尾 G♯ 导音",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
