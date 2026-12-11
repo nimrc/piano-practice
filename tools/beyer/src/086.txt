@@ -1,0 +1,20 @@
+% Nr. 86, Vierhändig: Prima p. 61, Seconda p. 60
+id: beyer-086
+number: 86
+label: 第86条
+key: C
+time: 4/4
+bpm: 88
+clefs: G G
+tclefs: G F
+pages: 60-61
+focus: 四手联弹：两手同音相隔八度，练习全音符到十六分音符的时值；结尾跳音（staccato）
+
+[S1]
+{T:Moderato} {8va} c6:1-1 | e6:1-3 | g6:2-5 f6 | e6:2 d6 | c6:4 d6 e6 f6 | g6 f6 e6 d6 | c6 d6 e6 f6 | g6 f6 e6 d6 | c6:8 d6 e6 f6 g6 f6 e6 d6 | c6:8 d6 e6 f6 g6 f6 e6 d6 | 3[ c6:8 d6 e6 ] 3[ f6:8 g6 f6 ] 3[ e6:8 f6 e6 ] 3[ d6:8 e6 d6 ] | 3[ c6:8 d6 e6 ] 3[ f6:8 g6 f6 ] 3[ e6:8 f6 e6 ] 3[ d6:8 e6 d6 ] | c6:16 d6 e6 f6 g6 f6 e6 d6 c6 d6 e6 f6 g6 f6 e6 d6 | c6:16 d6 e6 f6 g6 f6 e6 d6 c6 d6 e6 f6 g6 f6 e6 d6 | 3[ c6:8 d6 e6 ] 3[ f6:8 g6 f6 ] 3[ e6:8 f6 e6 ] 3[ d6:8 e6 d6 ] | 3[ c6:8 d6 e6 ] 3[ f6:8 g6 f6 ] 3[ e6:8 f6 e6 ] 3[ d6:8 e6 d6 ] | c6:8 d6 e6 f6 g6 f6 e6 d6 | c6:8 d6 e6 f6 g6 f6 e6 d6 | {w:staccato} c6:4' d6' e6' f6' | g6' f6' e6' d6' | c6:4 r {f} <e6-1 c7-5>:2 | <e6 c7>:1 {8va!} |.
+[S2]
+{wb:legato} c5:1-5 | e5:1-3 | g5:2-1 f5 | e5:2 d5 | c5:4 d5 e5 f5 | g5 f5 e5 d5 | c5 d5 e5 f5 | g5 f5 e5 d5 | c5:8 d5 e5 f5 g5 f5 e5 d5 | c5:8 d5 e5 f5 g5 f5 e5 d5 | 3[ c5:8 d5 e5 ] 3[ f5:8 g5 f5 ] 3[ e5:8 f5 e5 ] 3[ d5:8 e5 d5 ] | 3[ c5:8 d5 e5 ] 3[ f5:8 g5 f5 ] 3[ e5:8 f5 e5 ] 3[ d5:8 e5 d5 ] | c5:16 d5 e5 f5 g5 f5 e5 d5 c5 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5 d5 e5 f5 g5 f5 e5 d5 | 3[ c5:8 d5 e5 ] 3[ f5:8 g5 f5 ] 3[ e5:8 f5 e5 ] 3[ d5:8 e5 d5 ] | 3[ c5:8 d5 e5 ] 3[ f5:8 g5 f5 ] 3[ e5:8 f5 e5 ] 3[ d5:8 e5 d5 ] | c5:8 d5 e5 f5 g5 f5 e5 d5 | c5:8 d5 e5 f5 g5 f5 e5 d5 | c5:4' d5' e5' f5' | g5' f5' e5' d5' | c5:4 r <c5-5 g5-1>:2 | <c5 g5>:1 |.
+[T1]
+{p} c4:1 | e4:1 | g4:2 f4 | e4:2 d4 | c4:4 d4 e4 f4 | <d4 g4> f4 e4 d4 | c4 d4 e4 f4 | <d4 g4> f4 e4 d4 | c4:8 d4 e4 f4 <b3 g4> f4 e4 d4 | c4:8 d4 e4 f4 <b3 g4> f4 e4 d4 | 3[ c4:8 d4 e4 ] 3[ f4:8 g4 f4 ] 3[ e4:8 f4 e4 ] 3[ d4:8 e4 d4 ] | 3[ c4:8 d4 e4 ] 3[ f4:8 g4 f4 ] 3[ e4:8 f4 e4 ] 3[ d4:8 e4 d4 ] | c4:16 d4 e4 f4 <b3 g4> f4 e4 d4 c4 d4 e4 f4 <b3 g4> f4 e4 d4 | c4:16 d4 e4 f4 <b3 g4> f4 e4 d4 c4 d4 e4 f4 <b3 g4> f4 e4 d4 | 3[ c4:8 d4 e4 ] 3[ f4:8 g4 f4 ] 3[ e4:8 f4 e4 ] 3[ d4:8 e4 d4 ] | 3[ c4:8 d4 e4 ] 3[ f4:8 g4 f4 ] 3[ e4:8 f4 e4 ] 3[ d4:8 e4 d4 ] | c4:8 d4 e4 f4 <b3 g4> f4 e4 d4 | c4:8 d4 e4 f4 <b3 g4> f4 e4 d4 | c4:4' d4' <c4 e4>' <c4 f4>' | <c4 g4>' <d4 f4>' <c4 e4>' <b3 d4>' | c4:4 r <c4 e4 g4>:2 | <g3 c4 e4>:1 |.
+[T2]
+<c3 e3 g3>:4' <c3 e3 g3>' <c3 e3 g3>' <c3 e3 g3>' | <c3 e3 g3>:4' <c3 e3 g3>' <c3 e3 g3>' <c3 e3 g3>' | <b2 d3 g3>:4' <b2 d3 g3>' <b2 d3 g3>' <b2 d3 g3>' | <c3 e3 g3>:4' <c3 e3 g3>' <b2 f3 g3>' <b2 f3 g3>' | <c3 e3 g3>:4 d3 e3 f3 | <b2 g3> f3 e3 d3 | <c3 e3> d3 e3 f3 | <b2 g3> f3 e3 d3 | <c3 e3 g3>:8 r:8 r:4 <g2 d3 f3>:8 r:8 r:4 | <c3 e3 g3>:8 r:8 r:4 <g2 d3 f3>:8 r:8 r:4 | 3[ <c3 e3>:8 f3 g3 ] <c3 a3>:4 <c3 g3> <c3 f3> | 3[ <c3 e3>:8 <c3 f3> <c3 g3> ] <c3 a3>:8 r <c3 g3> r <c3 f3> r | <c3 e3 g3>:8 r <g2 d3 f3> r <c3 e3 g3> r <g2 d3 f3> r | <c3 e3 g3>:8 r <g2 d3 f3> r <c3 e3 g3> r <g2 d3 f3> r | 3[ <c3 e3>:8 f3 g3 ] <c3 a3>:4 <c3 g3> <c3 f3> | 3[ <c3 e3>:8 <c3 f3> <c3 g3> ] <c3 a3>:8 r <c3 g3> r <c3 f3> r | <c3 e3 g3>:8 r:8 r:4 <g2 d3 f3>:8 r:8 r:4 | <c3 e3 g3>:8 r:8 r:4 <g2 d3 f3>:8 r:8 r:4 | <c3 e3 g3>:4' <b2 g3>' <bb2 g3>' <a2 f3>' | <e2 g3>:4 <f2 a3> <g2 g3> <g1 f3> | <c2 e3>:4 <c3 c4> <g2 g3> <e2 e3> | <c2 c3>:1 |.

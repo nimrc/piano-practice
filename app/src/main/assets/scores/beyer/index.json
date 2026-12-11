@@ -1426,5 +1426,18 @@
     "focus": "右手跳进要准（g¹ 到 e²）；结尾“约德尔”唱法的三连音要均匀",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-086",
+    "number": 86,
+    "label": "第86条",
+    "file": "beyer/086.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": true,
+    "focus": "四手联弹：两手同音相隔八度，练习全音符到十六分音符的时值；结尾跳音（staccato）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
