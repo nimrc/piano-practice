@@ -57,6 +57,12 @@ git tag v0.4.1 && git push origin v0.4.1                   # 正式发布 "0.4.1
 
 APK 以 `piano-practice-<去掉 v 的 tag>.apk` 附在 release 上，说明列出自上一个 tag 以来合并的 PR。两种构建都用 `DEBUG_KEYSTORE_BASE64` secret 里的 debug 密钥签名，新包可以直接覆盖安装旧包。PR 会跑单元测试和两种构建，APK 作为 workflow artifact 上传。
 
+正式版 tag 还会发布到 <https://dl.nimrc.com>（R2 bucket `piano-practice-downloads`，通过 R2 的 S3 API 上传，用 `R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` 和 `CLOUDFLARE_ACCOUNT_ID` 三个 secret）：先传 `piano-practice-<版本>.apk`（缓存一年），再传始终指向最新版的 `piano-practice.apk`，最后传 `latest.json`（这两个缓存 5 分钟）。`latest.json` 由 `scripts/release-manifest.sh` 生成，也会附在 GitHub release 上，字段有 `versionCode`、`versionName`、`url`、`sha256`、`size`、`minSdk` 和 `notes.en` / `notes.zh`。更新说明取自 `release-notes/<版本>.en.txt` 和 `release-notes/<版本>.zh.txt`；没有英文文件时，用 GitHub 自动生成的说明里合并的 PR 标题。debug tag 不会发布到这里。
+
+### 更新检查
+
+应用回到前台时会读取 `https://dl.nimrc.com/latest.json`，每天最多一次（`update/Updates.kt`）。如果其中的 `versionCode` 高于已安装的版本，会弹出一个面板，显示新版本号和按设备语言选择的更新说明（中文，否则英文）。「下载」在浏览器中打开 APK，下载后由系统安装器覆盖安装；「跳过此版本」让这个版本不再提示。关掉面板后，下次启动前不再显示。设置 → 关于 → 检查更新 可以手动检查。自动检查失败时不提示。应用本身从不安装任何东西，所以不需要 `REQUEST_INSTALL_PACKAGES` 权限。每个正式版的 `versionCode` 都必须增大（按 1、2、3… 递增）。
+
 ## 架构
 
 Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/com/nimrc/piano/`。
@@ -69,6 +75,7 @@ Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/
 | `score/` | `MusicXml` 读取 .musicxml / .xml / .mxl；`ScoreWeb` 负责与曲谱 `WebView` 通信（见下文）。 |
 | `course/` | `Course` 列出各本教程（`Book`），读取 `scores/<book>/index.json`，把条目分组成标题并计算教程进度。 |
 | `music/` | 带拼写的音符、谱表几何、按度数拼写的音程（C + 小三度 = E♭）、和弦名称。 |
+| `update/` | `UpdateManifest` 解析并校验 `latest.json`；`UpdateChecker` 每天最多读取一次，并记住跳过的版本（见[更新检查](#更新检查)）。 |
 | `ui/` | 视觉规范见 [`DESIGN.md`](DESIGN.md)（Slate，默认深色）。组件来自 [COUI](https://github.com/suqi8/coui)，主题取自 `ui/theme/Tokens.kt`；液态玻璃只用于悬浮顶栏、侧边栏和弹出面板（`ui/Glass.kt`），从不覆盖曲谱或琴键。`PianoApp` 是外壳，`GrandStaff` 在 Compose `Canvas` 上绘制单音、和弦和音程。 |
 
 曲谱由 [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/) 2.3.1 渲染，打包在 `app/src/main/assets/osmd/`，在 `WebView` 中离线加载（`score.html`、`score.js`）。网页只负责渲染、移动光标和给音符上色，跟谱逻辑全部在 Kotlin 中。

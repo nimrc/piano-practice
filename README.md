@@ -59,6 +59,12 @@ git tag v0.4.1 && git push origin v0.4.1                   # release "0.4.1", as
 
 The APK is attached as `piano-practice-<tag without v>.apk`, with notes listing the PRs merged since the previous tag. Both build types are signed with the debug key stored in the `DEBUG_KEYSTORE_BASE64` secret, so new builds install over old ones. Pull requests run the unit tests and both builds and upload the APKs as workflow artifacts.
 
+A stable tag also publishes to <https://dl.nimrc.com> (R2 bucket `piano-practice-downloads`, through R2's S3 API with the `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID` secrets): `piano-practice-<version>.apk` (cached for a year), then `piano-practice.apk`, a link that always points at the newest release, then `latest.json` (both cached for 5 minutes). `latest.json` is written by `scripts/release-manifest.sh` and is attached to the GitHub release too: `versionCode`, `versionName`, `url`, `sha256`, `size`, `minSdk` and `notes.en` / `notes.zh`. The notes come from `release-notes/<version>.en.txt` and `release-notes/<version>.zh.txt` when those files exist; without the English file they are the titles of the merged PRs from GitHub's generated notes. Debug tags never touch it.
+
+### Update check
+
+When the app comes to the foreground it fetches `https://dl.nimrc.com/latest.json`, at most once a day (`update/Updates.kt`). If its `versionCode` is higher than the installed one, a sheet shows the new version and its notes in the device language (Chinese, else English), with 下载, which opens the APK in the browser so the system installer updates over the app, and 跳过此版本, which keeps that version from prompting again. Closing the sheet hides it until the next launch. 设置 → 关于 → 检查更新 checks on demand. Failed automatic checks stay silent. The app never installs anything itself, so it needs no `REQUEST_INSTALL_PACKAGES`. `versionCode` must rise with every stable release (it counts 1, 2, 3…).
+
 ## Architecture
 
 Kotlin and Jetpack Compose, one module (`app/`), sources under `app/src/main/java/com/nimrc/piano/`.
@@ -71,6 +77,7 @@ Kotlin and Jetpack Compose, one module (`app/`), sources under `app/src/main/jav
 | `score/` | `MusicXml` reads .musicxml / .xml / .mxl; `ScoreWeb` bridges the score `WebView` (see below). |
 | `course/` | `Course` lists the books (`Book`), reads `scores/<book>/index.json`, groups the entries into headings and works out course progress. |
 | `music/` | Spelled notes, staff geometry, intervals spelled by number (C + m3 = E♭), chord names. |
+| `update/` | `UpdateManifest` parses and checks `latest.json`; `UpdateChecker` fetches it at most daily and remembers a skipped version (see [Update check](#update-check)). |
 | `ui/` | The look is specified in [`DESIGN.md`](DESIGN.md) (Slate, dark by default). Components come from [COUI](https://github.com/suqi8/coui), themed from `ui/theme/Tokens.kt`; liquid glass is used only on the floating top bar, side rail and sheets (`ui/Glass.kt`), never over the score or keys. `PianoApp` is the shell. `GrandStaff` draws notes, chords and intervals on a Compose `Canvas`. |
 
 Scores are rendered by [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/) 2.3.1, bundled in `app/src/main/assets/osmd/` and loaded offline in a `WebView` (`score.html`, `score.js`). The page only renders, moves the cursor and colours notes; all following logic lives in Kotlin.

@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.nimrc.piano.audio.AudioEngine
 import com.nimrc.piano.audio.PianoSamples
 import com.nimrc.piano.audio.Player
@@ -18,6 +19,7 @@ import com.nimrc.piano.practice.Ladder
 import com.nimrc.piano.practice.Mix
 import com.nimrc.piano.practice.PracticeStore
 import com.nimrc.piano.score.MusicXml
+import com.nimrc.piano.update.UpdateChecker
 import java.io.File
 import kotlin.concurrent.thread
 import com.nimrc.piano.midi.BleMidiScanner
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 enum class Source { MIDI, SCREEN }
 
@@ -140,6 +143,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val ble = BleMidiScanner(app)
     val player = Player(audio, midi)
     val store = PracticeStore(File(app.filesDir, "practice"))
+    val updates = UpdateChecker(app)
 
     /** The score open in 跟弹; the 教程 page sets it before switching tabs. */
     val piece = MutableStateFlow<Piece?>(null)
@@ -198,6 +202,13 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun onForeground() {
         audio.start()
         midi.start()
+        // At most daily; a process kept alive in the background still rechecks.
+        checkForUpdates(force = false)
+    }
+
+    /** On the view model's scope, so closing the settings sheet does not cancel a check midway. */
+    fun checkForUpdates(force: Boolean) {
+        viewModelScope.launch { updates.check(force) }
     }
 
     fun onBackground() {
