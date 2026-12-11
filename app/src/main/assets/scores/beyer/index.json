@@ -1400,5 +1400,31 @@
     "focus": "两手轮流弹音阶，大拇指穿过要平稳；左手进入高音谱表",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-084",
+    "number": 84,
+    "label": "第84条",
+    "file": "beyer/084.musicxml",
+    "key": "C",
+    "time": "6/8",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "6/8 拍，两手轮流弹三度双音，三个音连起来；左手在高、低音谱号之间转换",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-085",
+    "number": 85,
+    "label": "第85条 瑞士民歌",
+    "file": "beyer/085.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "右手跳进要准（g¹ 到 e²）；结尾“约德尔”唱法的三连音要均匀",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
