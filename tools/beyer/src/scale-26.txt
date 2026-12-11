@@ -1,0 +1,13 @@
+% Anhang Nr. 18 (Peters p. 79)
+id: scale-26
+label: 手指练习 18（左手）
+key: C
+time: 3/4
+bpm: 88
+clefs: F
+hand: left
+pages: 79
+focus: 左手五指一个音一个手指（5 4 3 2 1），每小节移一级
+
+[S1]
+c3:8-5 d3-4 e3-3 f3-2 g3:4-1 | d3:8-5 e3 f3 g3 a3:4 | e3:8 f3 g3 a3 b3:4 | f3:8 g3 a3 b3 c4:4 | g3:8 a3 b3 c4 d4:4 | a3:8 b3 c4 d4 e4:4 | b3:8 c4 d4 e4 f4:4 | c4:8 d4 e4 f4 g4:4 | g4:8-1 f4 e4 d4 c4:4 | f4:8-1 e4 d4 c4 b3:4 | e4:8 d4 c4 b3 a3:4 | d4:8 c4 b3 a3 g3:4 | c4:8 b3 a3 g3 f3:4 | b3:8 a3 g3 f3 e3:4 | a3:8 g3 f3 e3 d3:4 | g3:8-1 f3 e3 d3 c3:4 |.

@@ -1,0 +1,13 @@
+% Anhang Nr. 15 (Peters p. 79)
+id: scale-23
+label: 手指练习 15（左手）
+key: C
+time: 4/4
+bpm: 88
+clefs: F
+hand: left
+pages: 79
+focus: 左手三度音反复（3–1 指），每半小节移一级
+
+[S1]
+c3:8-3 e3-1 c3-3 e3-1 d3-3 f3-1 d3-3 f3-1 | e3:8-3 g3 e3 g3 f3-3 a3 f3 a3 | g3:8 b3 g3 b3 a3 c4 a3 c4 | b3:8 d4 b3 d4 c4 e4 c4 e4 | e4:8-1 c4-3 e4 c4 d4-3 b3 d4 b3 | c4:8 a3 c4 a3 b3 g3 b3 g3 | a3:8 f3 a3 f3 g3 e3 g3 e3 | f3:8 d3 f3 d3 e3 c3 e3 c3 |.
