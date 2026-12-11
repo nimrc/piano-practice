@@ -66,9 +66,9 @@ Scores are rendered by [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org
 
 ## Content
 
-### Robot hands (local branch only)
+### Robot hands
 
-This branch (`robot-hands`) adds the demo's corner animation: a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist, vendored in `web/hands/vendor`. That repository has no licence, so this branch is for personal builds only and is never pushed to this public repository (see `web/hands/vendor/README.md`). `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`; 练习选项 → 示范时显示机器手 turns it off.
+The demo's corner animation is a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist. `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`; 练习选项 → 示范时显示机器手 turns it off.
 
 ### Piano sound
 
@@ -94,7 +94,7 @@ The Entertainer (simplified) is converted from `tools/entertainer/the_entertaine
 
 ### Thompson, Easiest Piano Course Part One (小汤1)
 
-`app/src/main/assets/scores/thompson1/` holds the playable pieces of the 1955 Willis edition (29 entries: every titled piece plus the two playing exercises of the last work sheet), with the printed accompaniment as the `Teacher` part. They were transcribed from the owner's scan of a used copy and are **not public domain** (US copyright until 2050), so they live only on a local branch and must not be pushed. Sources are in `tools/thompson1/src/`; [`tools/thompson1/README.md`](tools/thompson1/README.md) covers the conventions and the doubtful spots.
+`app/src/main/assets/scores/thompson1/` holds the playable pieces of the 1955 Willis edition (29 entries: every titled piece plus the two playing exercises of the last work sheet), with the printed accompaniment as the `Teacher` part. They were transcribed from the owner's scan of a used copy and are **not public domain** (US copyright until 2050). Sources are in `tools/thompson1/src/`; [`tools/thompson1/README.md`](tools/thompson1/README.md) covers the conventions and the doubtful spots.
 
 ## License
 
@@ -107,5 +107,5 @@ Bundled third-party material keeps its own license:
 | OpenSheetMusicDisplay | `app/src/main/assets/osmd/` | BSD 3-Clause ([LICENSE.txt](app/src/main/assets/osmd/LICENSE.txt)) |
 | FreePats Upright Piano KW samples | `app/src/main/assets/piano/` | CC0 |
 | Beyer Op. 101 transcriptions | `app/src/main/assets/scores/beyer/` | Public domain |
-| Thompson Part One transcriptions (local branch only) | `app/src/main/assets/scores/thompson1/` | © 1955 The Willis Music Co., private use |
+| Thompson Part One transcriptions | `app/src/main/assets/scores/thompson1/` | © 1955 The Willis Music Co., private use |
 | COUI (dependency, not bundled in source) | — | Apache 2.0 |

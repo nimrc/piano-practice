@@ -88,7 +88,7 @@ uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano
 
 ### 小汤1（Thompson, Easiest Piano Course Part One）
 
-`app/src/main/assets/scores/thompson1/` 收录 1955 年 Willis 版第一册里可弹奏的曲子（29 条：所有带标题的曲子，加上最后一页练习纸上的两条弹奏练习），书中印的伴奏作为 `Teacher` 声部。它们依据书主人扫描的二手书转录，**不是公有领域**（美国版权到 2050 年），所以只放在本地分支，不得推送。源文件在 `tools/thompson1/src/`；[`tools/thompson1/README.md`](tools/thompson1/README.md) 说明了约定和存疑之处。
+`app/src/main/assets/scores/thompson1/` 收录 1955 年 Willis 版第一册里可弹奏的曲子（29 条：所有带标题的曲子，加上最后一页练习纸上的两条弹奏练习），书中印的伴奏作为 `Teacher` 声部。它们依据书主人扫描的二手书转录，**不是公有领域**（美国版权到 2050 年）。源文件在 `tools/thompson1/src/`；[`tools/thompson1/README.md`](tools/thompson1/README.md) 说明了约定和存疑之处。
 
 ## 开源协议
 
@@ -101,5 +101,5 @@ uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano
 | OpenSheetMusicDisplay | `app/src/main/assets/osmd/` | BSD 3-Clause（[LICENSE.txt](app/src/main/assets/osmd/LICENSE.txt)） |
 | FreePats Upright Piano KW 采样 | `app/src/main/assets/piano/` | CC0 |
 | 拜厄 Op. 101 转录谱 | `app/src/main/assets/scores/beyer/` | 公有领域 |
-| 小汤1 转录谱（仅本地分支） | `app/src/main/assets/scores/thompson1/` | © 1955 The Willis Music Co.，仅限个人使用 |
+| 小汤1 转录谱 | `app/src/main/assets/scores/thompson1/` | © 1955 The Willis Music Co.，仅限个人使用 |
 | COUI（依赖库，不在源码中） | — | Apache 2.0 |
