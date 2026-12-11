@@ -958,5 +958,70 @@
     "focus": "弱起：乐曲从不完整的小节开始；民歌",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-050",
+    "number": 50,
+    "label": "第50条",
+    "file": "beyer/050.musicxml",
+    "key": "C",
+    "time": "3/4",
+    "bpm": 92,
+    "teacherPart": false,
+    "focus": "右手八分音符，左手分解和弦；手肘不要离开身体",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-051",
+    "number": 51,
+    "label": "第51条",
+    "file": "beyer/051.musicxml",
+    "key": "C",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "左手跨到 g 位（第 5 指在 g、b）；第一、第二结尾",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-052",
+    "number": 52,
+    "label": "第52条",
+    "file": "beyer/052.musicxml",
+    "key": "C",
+    "time": "6/8",
+    "bpm": 100,
+    "teacherPart": false,
+    "focus": "6/8 拍子：每小节六个八分音符，分两大拍",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-053",
+    "number": 53,
+    "label": "第53条",
+    "file": "beyer/053.musicxml",
+    "key": "C",
+    "time": "2/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "f（forte）：强；右手八分休止后进入",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
+  },
+  {
+    "id": "beyer-054",
+    "number": 54,
+    "label": "第54条",
+    "file": "beyer/054.musicxml",
+    "key": "C",
+    "time": "2/4",
+    "bpm": 92,
+    "teacherPart": false,
+    "focus": "左手进入低音谱表（低音谱号）",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
