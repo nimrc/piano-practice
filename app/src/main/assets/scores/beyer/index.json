@@ -1452,5 +1452,18 @@
     "focus": "四手联弹：十六分音符要流畅均匀（练习手指灵活）；两手同音相隔八度",
     "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
     "license": "Public Domain"
+  },
+  {
+    "id": "beyer-088",
+    "number": 88,
+    "label": "第88条",
+    "file": "beyer/088.musicxml",
+    "key": "G",
+    "time": "4/4",
+    "bpm": 88,
+    "teacherPart": false,
+    "focus": "附点八分加十六分音符的节奏要准确；左手上声部轻弹，下声部二分音符按住",
+    "source": "https://imslp.org/wiki/Special:ReverseLookup/81208",
+    "license": "Public Domain"
   }
 ]
