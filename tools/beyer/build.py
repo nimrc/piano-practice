@@ -35,7 +35,8 @@ rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
-`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`, `{ending:1}` one-bar volta and
+`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}` (at the start of a staff's measure, or
+before any event for a mid-measure change), `{ending:1}` volta (on each bar it covers) and
 `{short}` an intentionally incomplete bar (both in S1).
 """
 import json
@@ -337,6 +338,10 @@ class Builder:
                     info["short"] = True
             info["cur_time"] = time
             self.measure_info.append(info)
+        # consecutive bars with the same {ending:N} form one volta bracket
+        for a, b in zip(self.measure_info, self.measure_info[1:]):
+            if a["ending"] and a["ending"] == b["ending"] and a["right"] not in (":|", ":|:"):
+                a["ending_open"] = b["ending_cont"] = True
         if self.measure_info[-1]["right"] == "|":
             self.measure_info[-1]["right"] = "|."
         parts = [("P1", "Piano", "S", self.student_staves)]
@@ -389,8 +394,7 @@ class Builder:
             out.append(f'    <measure number="{number}"{implicit}>')
             if info["left"]:
                 out.append('      <barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
-            if info["ending"]:
-                # one-bar volta: starts and stops in this bar
+            if info["ending"] and not info.get("ending_cont"):
                 out.append(f'      <barline location="left"><ending number="{info["ending"]}" type="start">{info["ending"]}.</ending></barline>')
             attrs = []
             if mi == 0:
@@ -413,6 +417,8 @@ class Builder:
             for si in range(nst):
                 toks = staves[f"{prefix}{si+1}"][mi][0]
                 for t in toks:
+                    if not t.startswith("{"):
+                        break  # a later {clef:} is a mid-measure change, emitted with its note
                     if t.startswith("{clef:"):
                         c = t[6:-1]
                         if mi > 0 or c != cur_clefs[si]:
@@ -426,8 +432,11 @@ class Builder:
                 out.append(f'      <direction placement="above"><direction-type><words font-weight="bold" font-size="12">{escape(info["drill"])}.</words></direction-type><staff>1</staff></direction>')
             first = True
             for si in range(nst):
-                toks = [t for t in staves[f"{prefix}{si+1}"][mi][0]
-                        if not re.match(r"^\{(time|key|clef|n|ending):", t) and t != "{short}"]
+                raw = staves[f"{prefix}{si+1}"][mi][0]
+                lead = next((k for k, t in enumerate(raw) if not t.startswith("{")), len(raw))
+                toks = [t for k, t in enumerate(raw)
+                        if not re.match(r"^\{(time|key|n|ending):", t) and t != "{short}"
+                        and not (k < lead and t.startswith("{clef:"))]
                 voices = [[]]
                 for t in toks:
                     if t == "&&":
@@ -449,9 +458,10 @@ class Builder:
                         out.append(f"      <forward><duration>{fmt_dur(mlen - total)}</duration></forward>")
             right = info["right"]
             style = {"||": "light-light", "|.": "light-heavy", ":|": "light-heavy", ":|:": "light-heavy"}.get(right)
-            if style or info["ending"]:
+            closes = info["ending"] and not info.get("ending_open")
+            if style or closes:
                 rep = '<repeat direction="backward"/>' if right in (":|", ":|:") else ""
-                end = f'<ending number="{info["ending"]}" type="stop"/>' if info["ending"] else ""
+                end = f'<ending number="{info["ending"]}" type="stop"/>' if closes else ""
                 bar = f"<bar-style>{style}</bar-style>" if style else ""
                 out.append(f'      <barline location="right">{bar}{end}{rep}</barline>')
             out.append("    </measure>")
@@ -515,7 +525,11 @@ class Builder:
         total = Fraction(0)
         for n, nb in zip(notes, beams):
             for d in n.directions:
-                out.append(self.direction(d, staff))
+                if d.startswith("clef:"):
+                    sign, line = CLEFS[d[5:]]
+                    out.append(f'      <attributes><clef number="{staff}"><sign>{sign}</sign><line>{line}</line></clef></attributes>')
+                else:
+                    out.append(self.direction(d, staff))
             if getattr(n, "zero", False):
                 continue
             length = mlen if n.measure_rest else n.length()

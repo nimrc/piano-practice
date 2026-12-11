@@ -1,0 +1,21 @@
+% Nr. 78, Irisches Volkslied "Lang, lang ist's her" (Long, long ago) (Peters p. 54)
+id: beyer-078
+number: 78
+label: 第78条 爱尔兰民歌《很久以前》
+key: D
+time: 4/4
+bpm: 88
+clefs: G F
+pages: 54
+focus: 左手两个声部：二分音符按住，上面的八分音符轻弹；右手唱出旋律
+
+[S1]
+{T:Moderato} {p} d4:4-1 d4:8 e4 f#4:4 f#4:8-2 g4 | a4:4 b4:8 a4 f#4:4 r | {p} a4:4 g4:8 f#4 e4:4 r | g4:4-4 f#4:8 e4 d4:4 r |
+d4:4 d4:8 e4 f#4:4 f#4:8-2 g4 | a4:4 b4:8 a4 f#4:4 r | {p} a4:4-4 g4:8 f#4 e4:4 f#4:8-3 e4 | d4:2 r |
+<f#4-2 a4-4>:4 <e4-1 g4-3>:8 <d4-2 f#4-4> e4:4-3 a3:8-1 a3 | <e4-3 g4-5>:4 <d4-1 f#4-3>:8 <c#4 e4-2> d4:4 r | <f#4 a4>:4 <e4 g4>:8 <d4 f#4> e4:4 a3:8 a3 | <e4 g4>:4 <d4 f#4>:8 <c#4 e4> d4:4 r |
+d4:4 d4:8 e4 f#4:4 f#4:8-2 g4 | a4:4 b4:8 a4 f#4:4 r | {p} a4:4 g4:8 f#4 e4:4 f#4:8-3 e4 | d4:2 r |.
+[S2]
+{wb:legato} r:8 a3-1 f#3-2 a3 r a3 f#3 a3 && d3:2-4 d3 | r:8 a3 f#3 a3 r a3 f#3 a3 && d3:2 d3 | r:8 a3 e3 a3 r a3 e3 a3 && c#3:2-3 c#3 | r:8 g3-1 c#3 g3 r a3 f#3 a3 && a2:2-5 d3-4 |
+r:8 a3 f#3 a3 r a3 f#3 a3 && d3:2 d3 | r:8 a3 f#3 a3 r a3 f#3 a3 && d3:2 d3 | r:8 a3 e3 a3 r g3 c#3 g3 && c#3:2 a2 | r:8 f#3 a3 f#3 s:2 && d3:2 d3 |
+r:8 g2-5 a2 b2 c#3-2 a2 c#3 a2 | r:8 e3-4 f#3 g3 f#3 a3 f#3 d3 | r:8 g2 a2 b2 c#3 a2 c#3 a2 | r:8 e3 f#3 g3 f#3 a3 f#3 e3 |
+{wb:legato} r:8 a3 f#3 a3 r a3 f#3 a3 && d3:2 d3 | r:8 a3 f#3 a3 r a3 f#3 a3 && d3:2 d3 | r:8 a3 e3 a3 r g3 c#3 g3 && c#3:2 a2 | r:8 f#3 a3 f#3 s:2 && d3:2 d3 |.

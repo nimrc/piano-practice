@@ -1,0 +1,20 @@
+% Nr. 83 (Peters p. 58-59)
+id: beyer-083
+number: 83
+label: 第83条
+key: C
+time: 4/4
+bpm: 104
+clefs: G F
+pages: 58-59
+focus: 两手轮流弹音阶，大拇指穿过要平稳；左手进入高音谱表
+[S1]
+{T:Allegretto} {mf} e4:8-3 c4-1 d4 e4 f4-1 g4 a4 b4 | c5:1~ | c5:8 e4-1 f4 g4 a4-1 b4 c5 d5 | {w:cresc.} e5:1~ | e5:8 g4-1 a4 b4 c5-4 d5 e5 f5 |
+g5:1~ | {f} g5:8 c5-1 d5 e5 f5-1 g5 a5 b5 | c6:8-5 g5-2 b5-4 a5-3 g5-2 f5-1 e5-3 d5-2 | {mf} c5:2-1 r | r:8 e4-1 f4 g4 a4-1 b4 c5 d5 |
+e5:1~ | {w:cresc.} e5:8 g4-1 a4 b4 c5-4 d5 e5 f5 | g5:1~ | {f} g5:8 c5-1 d5 e5 f5-1 g5 a5 b5 | c6:8 g5 b5 a5 g5 f5 e5 d5 |
+{w:dim.} c5:4 r <b4-1 g5-5>:2 | c5:4-2 r g4:8-5 f4 e4 d4 | c4 d4 e4 f4 g4 f4 e4 d4 | {f} c4:4-1 d4:8 e4 f4-1 g4 a4 b4 | c5:1 |.
+[S2]
+R | e3:8-3 c3-5 d3 e3 f3 g3 a3-3 b3 | c4:1~ | c4:8 e3-5 f3 g3 a3 b3 c4-3 d4 | e4:1~ |
+e4:8 g3-5 a3 b3 c4 d4 e4-3 f4 | {clef:G} g4:8 c4-5 d4 e4 f4 g4 a4-3 b4 | c5:4 r {clef:F} <g3-4 b3-2>:2> | c4:8 c3-5 d3 e3 f3 g3 a3-3 b3 | c4:1~ |
+c4:8 e3-5 f3 g3 a3 b3 c4-3 d4 | e4:1~ | e4:8 g3-5 a3 b3 c4 d4 e4-3 f4 | {clef:G} g4:8 c4-5 d4 e4 f4 g4 a4-3 b4 | c5:4 r {clef:F} <g3 b3>:2> |
+c4:8-1 g3-4 b3-2 a3-3 g3-1 f3 e3 d3 | c3 d3 e3 f3 g3 f3 e3 d3 | c3 d3 e3 f3 g3 f3 e3 d3 | c3:8-5' c3-1' b2 a2 g2-1 f2 e2 d2 | c2:1 |.

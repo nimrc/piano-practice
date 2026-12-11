@@ -1,0 +1,26 @@
+% Nr. 90 (Peters p. 63)
+id: beyer-090
+number: 90
+label: 第90条
+key: C
+time: 6/8
+bpm: 100
+clefs: G F
+pickup: yes
+pages: 63
+focus: 6/8 拍，右手三度和六度双音；中段右手同音换指（3 2 1），左手和弦要突出（marcato）
+
+[S1]
+{T:Allegretto} {f} <e4-3 g4-5>:8' | <e4 g4>:4 <e4 g4>:8 <e4 g4>:4 <e4 g4>:8 | <e4 g4>:4. <c4-1 e4-3>:8 r:8 <e4-1 c5-5>:8' | <e4 c5>:4 <e4 c5>:8 <e4 c5>:4 <e4 c5>:8 | <e4 c5>:4. <e4-1 g4-2>:8 r:8 e5:8-5> |
+{p} d5:4.-4>~ d5:8 a4-1 b4-2 | c5:8-3 d5-4 e5-5 g4' r e5> | d5:4.>~ d5:8 a4 b4 | {short} c5:4. r:4 :|
+|: {short} {p} g4:8-1 | g4:8-3 g4-2 g4-1 g4-3 g4-2 g4-1 | g4 g4 g4 g4 g4 g4 | g4 g4 g4 g4 g4 g4 | g4 g4 g4 g4 g4 g4 |
+g4 g4 g4 g4 g4 g4 | g4 g4 g4 g4 g4 g4 | g4 g4 g4 g4 g4 g4 | g4:8-3 g4-2 g4-1 g4-3 r {f} <e4-3 g4-5>' |
+<e4 g4>:4 <e4 g4>:8 <e4 g4>:4 <e4 g4>:8 | <e4 g4>:4. <c4 e4>:8 r:8 <e4 c5>:8' | <e4 c5>:4 <e4 c5>:8 <e4 c5>:4 <e4 c5>:8 | <e4 c5>:4. <e4 g4>:8 r:8 e5:8> |
+{p} d5:4.>~ d5:8 a4 b4 | c5:8 d5 e5 g4' r e5> | d5:4.>~ d5:8 a4 b4 | c5:4. r:4 :|
+[S2]
+r:8 | {wb:legato} c3:8 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 |
+c3 f3 g3 c3 f3 g3 | c3 e3 g3 c3 e3 g3 | c3 f3 g3 c3 f3 g3 | c3:8 e3 g3 c3' r :|
+|: r:8 | {wb:marcato} <g3-5 d4-1>:4. <c4-3 e4-1>:4. | <d4-3 f4-1>:4. <b3-5 d4-3>:4. | <c4-4 e4-2>:4. <e3-5 c4-1>:4. | <g3-5 d4-1>:2.> |
+<g3 d4>:4. <c4 e4>:4. | <d4 f4>:4. <b3 d4>:4. | <c4 e4>:4. <e3 c4>:4. | <g3 d4>:4.>~ <g3 d4>:4 r:8 |
+c3:8 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 | c3 e3 g3 c3 e3 g3 |
+c3 f3 g3 c3 f3 g3 | c3 e3 g3 c3 e3 g3 | c3 f3 g3 c3 f3 g3 | c3:8 e3 g3 c3' r :|

@@ -1,0 +1,18 @@
+% Nr. 95, Altdeutsches Volkslied "All mein Gedanken" (Peters p. 66-67)
+id: beyer-095
+number: 95
+label: 第95条 古德国民歌
+key: F
+time: 4/4
+bpm: 72
+clefs: G F
+pickup: yes
+pages: 66-67
+focus: F 大调民歌；右手旋律连奏，左手也是一条旋律线，两手要各自唱出来
+
+[S1]
+{T:Andante} {p} f4:4-1 | f4:4 f4 a4-2 a4 | d5:4-5 d5 c5:4. c5:8-5 | a4:2 g4 | f4:2 r:4 f4 | f4 f4 a4 a4 | d5 d5 c5:4. c5:8-5 | a4:2 g4 | f4:2. r:4 |
+e4:2-2 f4:4. f4:8 | a4:4 a4 g4 g4 | d4:2-2 c4 | {mf} a4:4-3 g4-1 a4 bb4 | c5 d5 c5 bb4 | a4-2 f4-1 d4-2 c4-1 | a4:2-5 g4 | f4:2. |.
+[S2]
+f4:4-1 | e4 d4 c4-1 d4 | bb3-2 g3 a3-3 bb3 | c4 c3-5 d3 e3 | f3 g3 a3-1 f4-3 | e4 d4 c4-1 d4 | bb3-2 g3 a3-3 bb3 | c4 c3 d3 e3 | f3 g3 a3 bb3-3 |
+c4 bb3-1 a3 g3 | f3 d3 e3 f3 | g3 f3 e3 g3 | f3 e3 f3 d4-1 | c4 bb3 a3-1 g3-4 | f3 a3 bb3 c4 | c3-5 d3 e3 c3 | a3-1 g3 f3 |.
