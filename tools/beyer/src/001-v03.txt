@@ -1,0 +1,23 @@
+% Nr. 1, Dreihändig: Schüler p. 11/13 (right hand alone), Lehrer p. 10/12
+id: beyer-001-v03
+number: 1
+label: 第1条 变奏3
+key: C
+time: 3/4
+bpm: 88
+clefs: G
+hand: right
+tclefs: F
+pages: 10-11
+focus: 三拍子：二分音符加四分音符
+[S1]
+c5:2-1 d5:4-2 | e5:2 c5:4 | d5:2 e5:4 | f5:2 d5:4 | e5:2 c5:4-1 | g5:2-5 c5:4-1 | d5:4-2 e5-3 d5 | c5:2. |.
+[T1]
+<e3 c4>:4 g3 g3 && <c2 c3>:2. |
+<e3 c4>:4 g3 g3 && <c2 c3>:2. |
+<f3 b3>:4 g3 g3 && <g1 g2>:2. |
+<f3 b3>:4 g3 g3 && <g1 g2>:2. |
+<e3 c4>:4 g3 g3 && <c2 c3>:2. |
+<e3 c4>:4 g3 g3 && <c2 c3>:2. |
+<f3 b3>:4 g3 g3 && <g1 g2>:2. |
+<e3 c4>:2. && <c2 c3>:4 g2 c2 |

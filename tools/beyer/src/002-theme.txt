@@ -1,0 +1,36 @@
+% Nr. 2, Dreihändig: Schüler p. 15 (left hand alone, one treble staff, no key signature), Lehrer p. 14 (G major)
+id: beyer-002-theme
+number: 2
+label: 第2条 主题
+key: G
+skey: C
+time: 4/4
+bpm: 88
+clefs: G
+hand: left
+fingering: above
+tclefs: F
+pages: 14-15
+focus: 左手单独弹：第 3、2、1 指放在 g¹、a¹、b¹ 上（高音谱表）
+
+[S1]
+{T:Moderato} g4:1-3 | b4-1 | a4-2 | b4-1 | g4-3 | b4-1 | a4-2 | g4-3 ||
+a4:1-2 | b4-1 | a4-2 | b4-1 | g4-3 | b4-1 | a4-2 | g4-3 |.
+
+[T1]
+{T:Moderato} b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+c4:4 d4 c4 d4 && <d3 f#3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+c4:4 d4 c4 d4 && <d3 f#3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+c4:4 d4 c4 d4 && <d3 f#3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+c4:4 d4 c4 d4 && <d3 f#3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+b3:4 d4 b3 d4 && <g2 d3 g3>:1 |
+c4:4 d4 c4 d4 && <d3 f#3>:1 |
+b3:4 d4 b3:2 && <g2 d3 g3>:1 |

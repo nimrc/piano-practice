@@ -1,0 +1,23 @@
+% Nr. 1, Dreihändig: Schüler p. 13 (right hand alone), Lehrer p. 12
+id: beyer-001-v12
+number: 1
+label: 第1条 变奏12
+key: C
+time: 4/4
+bpm: 88
+clefs: G
+hand: right
+tclefs: F
+pages: 12-13
+focus: 五个手指在 c²–g² 上跳着弹
+[S1]
+c5:4-1 d5-2 e5-3 c5-1 | d5-2 e5-3 f5-4 d5-2 | e5-3 c5-1 g5-5 e5-3 | d5:1-2 | f5:4-4 e5-3 d5-2 f5-4 | e5-3 d5-2 c5-1 e5-3 | d5-2 g5-5 d5-2 e5-3 | c5-1 e5-3 c5:2-1 |.
+[T1]
+<c3 e3>:8 g3 b3 g3 c4 g3 e4 g3 && c2:1 |
+b3:8 g3 c4 g3 d4 g3 b3 g3 && <g1 g2>:1 |
+c4:8 g3 e4 g3 r:8 <g3 g4>:8 r:8 <g3 e4>:8 && <c2 c3>:2 <e2 e3>:4 <c2 c3> |
+r:8 d4:4. <g3 b3 d4>:8 r:8 r:4 && g3:4. c4:32 b3 a3:16 s:2 && <g1 g2>:2 r:8 <g2 g3>:8 <d2 d3> <b1 b2> |
+<b3 d4>:8 g3 <c4 e4> g3 <d4 f4> g3 <b3 d4> g3 && <g1 g2>:1 |
+<c4 e4>:8 g3 <d4 f4> g3 <e4 g4> g3 <c4 e4> g3 && <c2 c3>:1 |
+<b3 d4>:8 g3 <b3 g4> g3 <b3 d4> g3 g4 g3 && <g1 g2>:1 |
+<c4 e4>:8 g3 <c4 e4> g3 <c4 e4>:2 && <c2 c3>:1 |

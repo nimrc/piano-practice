@@ -1,0 +1,21 @@
+% Nr. 6, Vierhändig: Prima p. 19 (student), Seconda p. 18 (teacher)
+id: beyer-006
+number: 6
+label: 第6条
+key: C
+time: 3/4
+bpm: 88
+clefs: G G
+tclefs: F F
+pages: 18-19
+focus: 三拍子：二分音符加四分音符
+
+[S1]
+c5:2-1 d5:4 | e5:2 f5:4 | g5:2 f5:4 | e5:2 d5:4 | c5:2 d5:4 | e5:2 f5:4 | g5:2 f5:4 | e5:2 d5:4 | c5:2. | g5:2.-5 | c5:2. | R |.
+[S2]
+c4:2-5 d4:4 | e4:2 f4:4 | g4:2 f4:4 | e4:2 d4:4 | c4:2 d4:4 | e4:2 f4:4 | g4:2 f4:4 | e4:2 d4:4 | c4:2. | g4:2.-1 | c4:2. | R |.
+[T1]
+e3:4 g3 g3 | e3 g3 g3 | <f3 b3> g3 g3 | <f3 b3> g3 g3 | e3 g3 g3 | e3 g3 g3 | <f3 b3> g3 g3 | <f3 b3> g3 g3 |
+e3 g3 g3 | e3 g3 g3 | e3 g3 g3 | <e3 c4>:2. |.
+[T2]
+c3:2. | c3 | g2 | g2 | c3 | c3 | g2 | g2 | c3 | c3 | c3 | <c2 c3> |.
