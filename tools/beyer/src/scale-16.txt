@@ -1,0 +1,13 @@
+% Anhang Nr. 8 (Peters p. 78)
+id: scale-16
+label: 手指练习 8（右手）
+key: C
+time: 3/4
+bpm: 88
+clefs: G
+hand: right
+pages: 78
+focus: 右手五指一个音一个手指（1 2 3 4 5），每小节上移一级再下行
+
+[S1]
+c5:8-1 d5-2 e5-3 f5-4 g5:4-5 | d5:8-1 e5 f5 g5 a5:4-5 | e5:8-1 f5 g5 a5 b5:4-5 | f5:8-1 g5 a5 b5 c6:4 | g5:8-1 a5 b5 c6 d6:4 | a5:8-1 b5 c6 d6 e6:4 | b5:8-1 c6 d6 e6 f6:4 | c6:8-1 d6 e6 f6 g6:4 | g6:8-5 f6 e6 d6 c6:4-1 | f6:8-5 e6 d6 c6 b5:4 | e6:8 d6 c6 b5 a5:4 | d6:8 c6 b5 a5 g5:4 | c6:8 b5 a5 g5 f5:4 | b5:8 a5 g5 f5 e5:4 | a5:8 g5 f5 e5 d5:4 | g5:8-5 f5 e5 d5 c5:4 |.

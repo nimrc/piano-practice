@@ -1,0 +1,13 @@
+% Anhang Nr. 12 (Peters p. 78)
+id: scale-20
+label: 手指练习 12（左手）
+key: C
+time: 4/4
+bpm: 88
+clefs: F
+hand: left
+pages: 78
+focus: 左手 1–2 指交替，始终连奏（sempre legato）
+
+[S1]
+{wb:sempre legato} d3:8-1 c3-2 d3-1 c3-2 e3-1 d3-2 e3-1 d3-2 | f3:8 e3 f3 e3 g3 f3 g3 f3 | a3:8 g3 a3 g3 b3 a3 b3 a3 | c4:8 b3 c4 b3 d4 c4 d4 c4 | c4:8-2 d4-1 c4-2 d4-1 b3-2 c4-1 b3-2 c4-1 | a3:8 b3 a3 b3 g3 a3 g3 a3 | f3:8 g3 f3 g3 e3 f3 e3 f3 | d3:8 e3 d3 e3 c3 d3 c3:4-2 |.

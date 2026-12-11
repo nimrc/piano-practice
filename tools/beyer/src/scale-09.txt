@@ -1,0 +1,13 @@
+% Anhang Nr. 1 (Peters p. 77)
+id: scale-09
+label: 手指练习 1（右手）
+key: C
+time: 4/4
+bpm: 88
+clefs: G
+hand: right
+pages: 77
+focus: 右手两个音一组连奏，用 1–2 指；每个练习重复几遍
+
+[S1]
+c5:8-1 d5-2 d5-1 e5-2 e5-1 f5-2 f5-1 g5-2 | g5:8 a5 a5 b5 b5 c6 c6:4-2 || c6:8-2 b5-1 b5-2 a5-1 a5-2 g5-1 g5-2 f5-1 | f5:8 e5 e5 d5 d5 c5 c5:4 |.

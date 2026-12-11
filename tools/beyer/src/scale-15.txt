@@ -1,0 +1,13 @@
+% Anhang Nr. 7 (Peters p. 78)
+id: scale-15
+label: 手指练习 7（右手）
+key: C
+time: 4/4
+bpm: 88
+clefs: G
+hand: right
+pages: 78
+focus: 右手 1–2 指交替后接 3–4 指；音型每小节上移或下移一级
+
+[S1]
+c5:8-1 d5-2 c5 d5 c5 d5 e5-3 f5-4 | d5:8-1 e5-2 d5 e5 d5 e5 f5-3 g5-4 | e5:8 f5 e5 f5 e5 f5 g5 a5 | f5:8 g5 f5 g5 f5 g5 a5 b5 | g5:8 a5 g5 a5 g5 a5 b5 c6 | a5:8 b5 a5 b5 a5 b5 c6 d6 | b5:8 c6 b5 c6 b5 c6 d6 e6 | c6:1-2 || c6:8-1 d6-2 c6 d6 c6 d6 e6-3 f6-4 | b5:8-1 c6 b5 c6 b5 c6 d6 e6 | a5:8 b5 a5 b5 a5 b5 c6 d6 | g5:8 a5 g5 a5 g5 a5 b5 c6 | f5:8 g5 f5 g5 f5 g5 a5 b5 | e5:8 f5 e5 f5 e5 f5 g5 a5 | d5:8-1 e5 d5 e5 d5 e5 f5 g5 | c5:1 |.
