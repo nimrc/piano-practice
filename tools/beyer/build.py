@@ -34,8 +34,9 @@ rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `
 `~` tie, `'` staccato, `>` accent, `@` fermata, `?` force accidental. `^d5:8` grace note.
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
-`{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word,
-`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`.
+`{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
+`{n:7}` drill number, `{time:3/4}` `{key:G}` `{clef:F}`, `{ending:1}` one-bar volta and
+`{short}` an intentionally incomplete bar (both in S1).
 """
 import json
 import math
@@ -319,7 +320,7 @@ class Builder:
         fifths = self.fifths
         self.measure_info = []
         for mi, (toks, left, right) in enumerate(s1):
-            info = {"time": None, "key": None, "left": left, "right": right, "drill": None}
+            info = {"time": None, "key": None, "left": left, "right": right, "drill": None, "ending": None, "short": False}
             for t in toks:
                 if t.startswith("{time:"):
                     b, tt = t[6:-1].split("/")
@@ -330,6 +331,10 @@ class Builder:
                     info["key"] = fifths
                 elif t.startswith("{n:"):
                     info["drill"] = t[3:-1]
+                elif t.startswith("{ending:"):
+                    info["ending"] = t[8:-1]
+                elif t == "{short}":
+                    info["short"] = True
             info["cur_time"] = time
             self.measure_info.append(info)
         if self.measure_info[-1]["right"] == "|":
@@ -379,10 +384,14 @@ class Builder:
             mtime = info["cur_time"]
             mlen = measure_len(mtime)
             number = mi if self.pickup else mi + 1
-            implicit = ' implicit="yes"' if self.pickup and mi == 0 else ""
+            # an incomplete bar inside the piece (a repeat that splits a bar) is implicit too
+            implicit = ' implicit="yes"' if (self.pickup and mi == 0) or info["short"] else ""
             out.append(f'    <measure number="{number}"{implicit}>')
             if info["left"]:
                 out.append('      <barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
+            if info["ending"]:
+                # one-bar volta: starts and stops in this bar
+                out.append(f'      <barline location="left"><ending number="{info["ending"]}" type="start">{info["ending"]}.</ending></barline>')
             attrs = []
             if mi == 0:
                 attrs.append(f"<divisions>{DIV}</divisions>")
@@ -418,7 +427,7 @@ class Builder:
             first = True
             for si in range(nst):
                 toks = [t for t in staves[f"{prefix}{si+1}"][mi][0]
-                        if not re.match(r"^\{(time|key|clef|n):", t)]
+                        if not re.match(r"^\{(time|key|clef|n|ending):", t) and t != "{short}"]
                 voices = [[]]
                 for t in toks:
                     if t == "&&":
@@ -434,15 +443,17 @@ class Builder:
                     first = False
                     total = self.emit_voice(out, notes, si + 1, vi + 1 + si * 4, mlen, mtime, key_alt, acc_state, ties, where)
                     if total != mlen:
-                        short_ok = self.pickup and (mi == 0 or mi == count - 1)
+                        short_ok = (self.pickup and (mi == 0 or mi == count - 1)) or info["short"]
                         if total > mlen or not short_ok:
                             raise SrcError(f"{where}: voice lasts {total}, measure is {mlen}")
                         out.append(f"      <forward><duration>{fmt_dur(mlen - total)}</duration></forward>")
             right = info["right"]
             style = {"||": "light-light", "|.": "light-heavy", ":|": "light-heavy", ":|:": "light-heavy"}.get(right)
-            if style:
+            if style or info["ending"]:
                 rep = '<repeat direction="backward"/>' if right in (":|", ":|:") else ""
-                out.append(f'      <barline location="right"><bar-style>{style}</bar-style>{rep}</barline>')
+                end = f'<ending number="{info["ending"]}" type="stop"/>' if info["ending"] else ""
+                bar = f"<bar-style>{style}</bar-style>" if style else ""
+                out.append(f'      <barline location="right">{bar}{end}{rep}</barline>')
             out.append("    </measure>")
         out.append("  </part>")
         return "\n".join(out)
@@ -597,6 +608,10 @@ class Builder:
             return f'      <direction placement="below"><direction-type><wedge type="{kind}"/></direction-type><staff>{staff}</staff></direction>'
         if d == "!":
             return f'      <direction placement="below"><direction-type><wedge type="stop"/></direction-type><staff>{staff}</staff></direction>'
+        if d in ("8va", "8va!"):
+            # pitches are written as sounding; this only changes how they are printed
+            kind = 'type="down" size="8"' if d == "8va" else 'type="stop" size="8"'
+            return f'      <direction placement="above"><direction-type><octave-shift {kind}/></direction-type><staff>{staff}</staff></direction>'
         if d.startswith("T:"):
             return (f'      <direction placement="above"><direction-type><words font-weight="bold">{escape(d[2:])}</words></direction-type>'
                     f'<staff>{staff}</staff><sound tempo="{self.bpm}"/></direction>')

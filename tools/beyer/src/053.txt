@@ -1,0 +1,15 @@
+% Nr. 53, Zweihändige Übungsstücke (Peters p. 41)
+id: beyer-053
+number: 53
+label: 第53条
+key: C
+time: 2/4
+bpm: 88
+clefs: G G
+pages: 41
+focus: f（forte）：强；右手八分休止后进入
+
+[S1]
+{T:Moderato} {f} r:8 c5-1 e5-3 c5 | r:8 d5-2 f5-4 d5 | r:8 e5-3 g5-5 c5-1 | e5:4 d5 | r:8 c5 e5 c5 | r:8 d5 f5 d5 | r:8 e5 g5 c5 | e5:8 d5 c5:4 |.
+[S2]
+e4:4-3 g4-1 | b3-5 g4-1 | c4-5 e4-3 | g4:8-1 g3-5 b3-3 g3-5 | c4:4-2 g3-5 | b3-3 g3 | c4-2 e4-1 | g3:8-5 b3-3 c4:4-2 |.

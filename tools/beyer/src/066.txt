@@ -1,0 +1,19 @@
+% Nr. 66, Zweihändige Übungsstücke (Peters p. 49)
+id: beyer-066
+number: 66
+label: 第66条
+key: C
+time: 6/8
+bpm: 100
+clefs: G F
+pages: 49
+focus: 6/8 拍子的附点四分音符旋律，左手分解和弦
+
+[S1]
+{T:Allegretto} {dolce} g4:4.-1 e5-5 | g4 e5 | {<} g4:8 e5 d5 {!} {>} c5 b4 c5 {!} | d5:2. | a4:4.-1 d5-4 | a4 d5 |
+a4:8 d5 c5 b4 a4 b4 | c5:2. || |: d5:4.-4 g4-1 | e5:8-5 c5-3 g4-1 e5:4.-5 | d5:4. g4 | e5:8 c5 g4 e5:4. | g4:4. e5 |
+g4:4. e5 | g4:8 e5 d5 c5 b4 c5 | d5:2. | a4:4. d5 | a4 d5 | a4:8 d5 c5 b4 a4 b4 | c5:4.~ c5:8 r r :|
+[S2]
+{legato} c3:8-5 e3-3 g3-1 c3 e3 g3 | c3:8 e3 g3 c3 e3 g3 | c3:8 e3 g3 c3 e3 g3 | c3:8 f3-2 a3-1 c3 f3 a3 | c3:8 f3 a3 c3 f3 a3 | c3:8 f3 a3 c3 f3 a3 |
+c3:8 f3 a3 c3 f3-2 g3-1 | c3 e3 g3 c3 e3-3 g3-1 || |: b2:8-5 d3-3 g3 b2 d3 g3 | c3:8-5 e3 g3 c3 e3 g3 | b2:8 d3 g3 b2 d3 g3 | c3:8 e3 g3 c3 e3 g3 | c3:8 e3 g3 c3 e3 g3 |
+c3:8 e3 g3 c3 e3 g3 | c3:8 e3 g3 c3 e3 g3 | c3:8 f3 a3 c3 f3 a3 | c3:8 f3 a3 c3 f3 a3 | c3:8 f3 a3 c3 f3 a3 | c3:8 f3 a3 c3 f3 g3 | c3 e3 g3 c3 r r :|

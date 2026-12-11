@@ -1,0 +1,24 @@
+% Nr. 43, Vierhändig: Prima p. 35, Seconda p. 34
+id: beyer-043
+number: 43
+label: 第43条
+key: a
+time: 4/4
+bpm: 88
+clefs: G G
+tclefs: F F
+pages: 34-35
+focus: a 小调，两手同时弹二分音符和四分音符
+
+[S1]
+{T:Moderato} a5:4-1 b5-2 c6-3 a5-1 | e6:2-5 e6 | b5:4-2 d6-4 c6 b5 | c6:1 | a5:4 b5 c6 a5 | e6:2 e6 | b5:4 d6 c6 b5 | a5:1 ||
+|: b5:4-2 c6 d6 e6 | d6 c6 b5 a5 | b5 c6 d6 e6 | d6 c6 c6-3 b5 | a5 b5 c6 a5 | e6:2 e6 | b5:4-2 d6 c6 b5 | a5:1 :|
+[S2]
+a4:4-5 b4-4 c5-3 a4-5 | e5:2-1 e5 | b4:4-4 d5-2 c5 b4 | c5:1 | a4:4 b4 c5 a4 | e5:2 e5 | b4:4 d5 c5 b4 | a4:1 ||
+|: b4:4-4 c5 d5 e5 | d5 c5 b4 a4 | b4 c5 d5 e5 | d5 c5 c5-3 b4 | a4 b4 c5 a4 | e5:2 e5 | b4:4-4 d5 c5 b4 | a4:1 :|
+[T1]
+{T:Moderato} {mf} a3:4 b3 c4 a3 | <a3 c4 e4>:2 <a3 c4 e4> | <g#3 b3 e4>:2 <a3 c4 e4>:4 <g#3 d4 e4> | <a3 c4 e4>:2 r | a3:4 b3 c4 a3 | <a3 c4 e4>:2 <a3 c4 e4> | <g#3 b3 e4>:2 <a3 c4 e4>:4 <g#3 d4 e4> | <a3 c4 e4>:2 r ||
+|: {p} <g#3 b3>:4 <a3 c4> <b3 d4> <e3 e4> | {<} <b3 d4> <a3 c4> <d3 b3> <c3 a3> {!} | <b3 d4> <c4 e4> <d4 f4> <g3 g4> | {>} <d4 f4> <c4 e4> <e3 c4> <d3 b3> {!} | <c3 a3> b3 c4 a3 | <a3 c4 e4>:2 <a3 c4 e4> | <g#3 b3 e4>:2 <a3 c4 e4>:4 <g#3 d4 e4> | <a3 c4 e4>:1 :|
+[T2]
+R | <a1 a2>:4 <b1 b2> <c2 c3> <a1 a2> | <e2 e3>:1 | <a1 a2>:4 <c2 c3> <e2 e3> <a2 a3> | <a1 a2> r r:2 | <a1 a2>:4 <b1 b2> <c2 c3> <a1 a2> | <e2 e3>:2 <e2 e3> | <a1 a2>:4 <c2 c3> <e2 e3> <a2 a3> ||
+|: <e2 e3>:4 r r:2 | <a1 a2>:1 | <g1 g2> | <c2 c3>:4 r e2:2 | <a1 a2>:4 r r:2 | <a1 a2>:4 <b1 b2> <c2 c3> <a1 a2> | <e2 e3>:2 <e2 e3>:4 <e2 e3> | <a1 a2> <e2 e3> <a1 a2>:2 :|

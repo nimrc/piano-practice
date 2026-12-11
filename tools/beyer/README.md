@@ -3,8 +3,10 @@
 Ferdinand Beyer, *Vorschule im Klavierspiel* Op. 101, as MusicXML for the 跟弹 screen:
 `app/src/main/assets/scores/beyer/*.musicxml` plus `index.json`.
 
-**Coverage so far:** preparatory drills (prep-01 … prep-03) and Nos. 1–40, which is 63 index entries.
-Nos. 1 and 2 are split into one entry per theme or variation. Nos. 41–106 will follow in later PRs.
+**Coverage so far:** preparatory drills (prep-01 … prep-03) and Nos. 1–74, which is 97 index entries.
+Nos. 1 and 2 are split into one entry per theme or variation. Nos. 75–106 will follow in a later PR.
+
+Teacher secondo parts (`"teacherPart": true`): Nos. 1–11, 32–34, 41–44, 63 and 64.
 
 ## Source and license
 
@@ -55,12 +57,16 @@ python3 tools/beyer/render.py /tmp/beyer [ID ...]    # PNG per entry for proof-r
 - **prep-03** is printed on one treble staff (right hand stems up, left hand stems down). It is written on two treble staves so that hand = staff.
 - **prep-01/02/03:** each drill starts with a forward repeat bar line, so that its `:|` repeats only that drill. The print has a plain double bar there.
 - **Left-hand-only pieces** (prep-02, No. 2) keep the printed single treble staff and set `"hand": "left"`.
-- **`key`** is the printed key signature. Where the student staff has none but the teacher's has one (Nos. 2, 11, 32–34), `key` is the teacher's key (G) and the student part keeps its empty signature.
+- **`key`** is the printed key signature. Where the student staff has none but the teacher's has one (Nos. 2, 11, 32–34, 63, 64), `key` is the teacher's key (G) and the student part keeps its empty signature.
   Pieces in G position without any signature (e.g. Nos. 37–40) have `key: C`.
 - **`bpm`** is an editorial target speed derived from the tempo word (Andante 72, Moderato 88, Comodo 92, Allegretto 100–104). The source has no metronome marks.
   The MusicXML carries the same value as a `<sound tempo>` on the tempo word.
-- **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), and accents.
+- **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), and most accents and hairpins (a few are kept).
   Fingering, tempo words, dynamics, *legato*/*leggiero*/*staccato*/*dolce* words, staccato dots, ties, fermatas, repeats and grace notes are kept.
+- **Unnumbered exercises are not included.** Peters prints a few short exercises between the numbered pieces: the eighth-note exercise before No. 45, the treble/bass clef comparison on p. 40, the C major scale and double-note exercises on pp. 48–49 and the G major scale on p. 50. Only numbered pieces have index entries.
+- **Repeats.** First and second endings are one-bar voltas. Where a repeat sign falls inside a bar (Nos. 64 and 67), the bar is split into two short bars marked `implicit`, as MusicXML does for pickups.
+- **Octave lines** (*8va*, Nos. 44 and 62) are written as `octave-shift` directions; the pitches are stored as sounding, so the follow steps ask for the right keys.
+- **Clef changes** inside the left hand (Nos. 44, 54–57, 59, 60, 62) are kept as printed.
 - **Fingering placement** follows the hand (right hand above, left hand below), except No. 2, which prints left-hand fingering above.
 
 ## Doubtful spots (存疑)
@@ -78,3 +84,9 @@ Teacher parts (accompaniment played by the App, not followed). They were transcr
 6. **No. 2 Var. 7:** the pitches of the three grace notes before each bass note are assumed to be the chord arpeggio (G–B–D, D–F♯–A).
 7. **No. 2 Var. 3/4/6:** bass octave doublings were normalised (OMR and scan disagree in a few bars).
 8. **Nos. 32–34 Seconda:** the doubled stems in the eighth-note figures are written as one voice; in No. 34 the held C in bars 2/4 is a separate voice. In No. 33 the OMR reads an extra A in the bass chords; the scan shows G–D–G.
+9. **Nos. 41–44, 63 and 64 Seconda:** transcribed from the scan with the OMR as a draft, like the earlier teacher parts; dense chords may differ in voicing.
+
+More student-part notes, kept as printed but worth a second look:
+
+10. **No. 71, bar 7, right hand:** d″ quarter followed by d″ half (the slur then runs to f♯′). It reads like a repeated note rather than a tie.
+11. **No. 72, bar 11, left hand:** the second F has no accidental, so the F♯ from earlier in the bar carries over, against an F♮ in the right hand.

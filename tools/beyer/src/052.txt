@@ -1,0 +1,17 @@
+% Nr. 52, Zweihändige Übungsstücke (Peters p. 41)
+id: beyer-052
+number: 52
+label: 第52条
+key: C
+time: 6/8
+bpm: 100
+clefs: G G
+pages: 41
+focus: 6/8 拍子：每小节六个八分音符，分两大拍
+
+[S1]
+{T:Allegretto} {legato} e5:4-3 d5:8 c5:4. | e5:4 d5:8 c5:4. | d5:4. g5:4 f5:8 | e5:4. c5:4. | e5:4 d5:8 c5:4. | e5:4 d5:8 c5:4. | d5:4. g5:8 f5 d5 | c5:4 e5:8 c5:4. ||
+|: d5:4.-2 g5:4 f5:8 | e5:4. c5:4. | d5:4. g5:8 f5 d5 | e5:4. c5:4. | e5:4 d5:8 c5:4. | e5:4 d5:8 c5:4. | d5:4. g5:8 f5 d5 | {ending:1} c5:4 e5:8 c5:4 r:8 :| {ending:2} c5:4 e5:8 c5:4 r:8 |.
+[S2]
+c4:8-5 e4-3 g4-1 c4 e4 g4 | c4:8 e4 g4 c4 e4 g4 | b3:8-5 d4-3 g4-1 b3 d4 g4 | c4:8-5 e4 g4 c4 e4 g4 | c4:8 e4 g4 c4 e4 g4 | c4:8 e4 g4 c4 e4 g4 | b3:8 d4 g4 b3 d4 g4 | c4:8 e4 g4 c4 e4 g4 ||
+|: b3:8 d4 g4 b3 d4 g4 | c4:8 e4 g4 c4 e4 g4 | b3:8 d4 g4 b3 d4 g4 | c4:8 e4 g4 c4 e4 g4 | c4:8 e4 g4 c4 e4 g4 | c4:8 e4 g4 c4 e4 g4 | b3:8 d4 g4 b3 d4 g4 | c4:8 e4 g4 c4 e4 g4 :| c4:8 e4 g4 c4:4 r:8 |.

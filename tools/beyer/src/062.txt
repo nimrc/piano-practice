@@ -1,0 +1,17 @@
+% Nr. 62, Zweihändige Übungsstücke (Peters p. 45)
+id: beyer-062
+number: 62
+label: 第62条
+key: C
+time: 3/4
+bpm: 100
+clefs: G F
+pages: 45
+focus: 跳音（音符上的点）：弹下后立刻离开琴键；右手在三个八度上弹 c–g
+
+[S1]
+{T:Allegro moderato} c5:8-1 d5-2 e5-3 f5-4 g5-5' r:8 | c6:8-1 d6 e6 f6 g6' r:8 | d5:8-1 e5 f5 g5 a5' r:8 | d6:8-1 e6 f6 g6 a6' r:8 | g4:8-1 a4 b4 c5 d5' r:8 | g5:8-1 a5 b5 c6 d6' r:8 | c5:8-1 d5 e5 f5 g5 e5-3 | c5:2. | c5:8 d5 e5 f5 g5' r:8 | {8va} c6:8 d6 e6 f6 g6' r:8 {8va!} | d5:8 e5 f5 g5 a5' r:8 | {8va} d6:8 e6 f6 g6 a6' r:8 {8va!} | g4:8 a4 b4 c5 d5' r:8 | g5:8 a5 b5 c6 d6' r:8 | c5:8 d5 e5 f5 g5 e5 | c5:2. ||
+|: d5:2.-2 | g5:2.-5 | e5:2.-3 | c5:2.-1 | d5:2. | g5:2. | e5:2. | c5:2. | c5:8 d5 e5 f5 g5' r:8 | c6:8 d6 e6 f6 g6' r:8 | d5:8 e5 f5 g5 a5' r:8 | d6:8 e6 f6 g6 a6' r:8 | g4:8 a4 b4 c5 d5' r:8 | g5:8 a5 b5 c6 d6' r:8 | c5:8 d5 e5 f5 g5 e5 | c5:2 r:4 :|
+[S2]
+{f} c4:4-5 e4-3 g4-1 | c4:4-5 r r | f3:4-5 a3-3 d4-1 | f3:4-5 r r | g3:4-5 b3 d4 | g3:4 r r | c4:4-5 e4 g4 | c4:8 d4 e4 f4 g4 e4 | c4:4 e4 g4 | c4:4 r r | f3:4 a3 d4 | f3:4 r r | g3:4 b3 d4 | g3:4 r r | c4:4 e4 g4 | c4:8 d4 e4 f4 g4' r:8 ||
+|: g3:8 a3 b3 c4 d4' r:8 | {clef:G} g4:8-5 a4 b4 c5 d5' r:8 | {clef:F} c3:8-5 d3 e3 f3 g3' r:8 | c4:8-5 d4 e4 f4 g4' r:8 | g3:8 a3 b3 c4 d4' r:8 | {clef:G} g4:8 a4 b4 c5 d5' r:8 | {clef:F} c3:8 d3 e3 f3 g3' r:8 | c4:8 d4 e4 f4 g4 e4 | c4:4 e4 g4 | c4:4 r r | f3:4 a3 d4 | f3:4 r r | g3:4 b3 d4 | g3:4 r r | c4:2.-5 | c4:8 e4 g4 e4 c4' r:8 :|

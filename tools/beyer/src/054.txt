@@ -1,0 +1,15 @@
+% Nr. 54, Zweihändige Übungsstücke (Peters p. 41)
+id: beyer-054
+number: 54
+label: 第54条
+key: C
+time: 2/4
+bpm: 92
+clefs: G G
+pages: 41
+focus: 左手进入低音谱表（低音谱号）
+
+[S1]
+{T:Comodo} {f} c5:2-1 | d5 | e5 | d5 | f5-4 | e5 | d5 | c5:8-1 c6-5 c5:4-1 |.
+[S2]
+r:8 c4-5 e4-3 g4-1 | r:8 b3-5 d4-3 g4-1 | r:8 c4 e4 g4 | r:8 g3-5 b3-3 d4-1 | {clef:F} r:8 g3 b3 d4 | r:8 g3-5 c4-2 e4-1 | r:8 g3-4 a3-3 b3-2 | c4:2 |.

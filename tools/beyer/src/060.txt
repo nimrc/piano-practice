@@ -1,0 +1,19 @@
+% Nr. 60, Zweihändige Übungsstücke (Peters p. 44)
+id: beyer-060
+number: 60
+label: 第60条
+key: a
+time: 3/4
+bpm: 92
+clefs: G G
+pages: 44
+focus: a 小调；cresc.（渐强）和 dim.（渐弱）
+
+[S1]
+{T:Comodo} {mf} a4:8-1 c5-3 e5:4-5 c5 | a4:4 c5 a4 | b4:8 c5 d5:4 b4 | c5:8 b4 a4:4 e5 | R | {cresc.} a4:8 c5 e5:4 c5 | b4:8 c5 d5:4 c5:8 b4 | {dim.} a4:4 r r |
+{f} c5:8-1 e5-3 g5:4-5 e5 | c5:4 e5 c5 | d5:8 e5 f5:4 d5 | e5:8 d5 c5:4 g5 | R | c5:8 e5 g5:4 e5 | d5:8 e5 f5:4 e5:8 d5 | {dim.} c5:4 r r |
+{mf} a4:8-1 c5-3 e5:4-5 c5 | a4:4 c5 a4 | b4:8 c5 d5:4 b4 | c5:8 b4 a4:4 e5 | R | {cresc.} a4:8 c5 e5:4 c5 | b4:8 c5 d5:4 c5:8 b4 | {dim.} a4:2. |.
+[S2]
+R | a3:8-5 c4-3 e4:4-1 c4 | d4:8 c4 b3:4 d4 | e4:8 d4 c4:2 | a3:8 c4 e4:4 c4 | a3:4 c4 e4 | d4:8 c4 b3:4 e4>~ | e4:4 c4:8-3 b3 a3:4 |
+R | c4:8-5 e4-3 g4:4-1 e4 | f4:8 e4 d4:4 f4 | g4:8 f4 e4:2 | c4:8 e4 g4:4 e4 | c4:4 e4 g4 | f4:8 e4 d4:4 g4>~ | g4:4 e4:8-3 d4 c4:4 |
+R | {clef:F} a3:8-5 c4-3 e4:4-1 c4 | d4:8 c4 b3:4 d4 | e4:8 d4 c4:2 | a3:8 c4 e4:4 c4 | a3:4 c4 e4 | d4:8 c4 b3:4 e4>~ | e4:4 c4:8 b3 a3:4 |.

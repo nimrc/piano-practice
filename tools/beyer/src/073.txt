@@ -1,0 +1,18 @@
+% Nr. 73, Volkslied "Ein Vogel wollte Hochzeit machen" (Peters p. 51)
+id: beyer-073
+number: 73
+label: 第73条 民歌
+key: G
+time: 4/4
+bpm: 104
+clefs: G F
+pickup: yes
+pages: 51
+focus: 民歌旋律要唱出来，左手和弦轻弹；后半段左手旋律要突出（marcato）
+
+[S1]
+{T:Allegretto} {mf} d5:4-4 | d5-5 b4 d5 b4 | c5 a4 c5 a4 | b4 g4 d5 b4 | a4 d5 d5 d5:8 b4 | g4:4 g4 g4 d5:8 c5 | a4:4 a4 a4 d5:8 c5 | b4:4 g4 a4-4 f#4-2 | g4:2. r:4 |
+b4:8-2 c5 d5 e5 <b4 d5>:4 r | a4:8-1 b4 c5 d5 <a4 c5>:4 r | d5:8-3 c#5 d5 c#5 d5-1 g5 f#5 e5 | d5:4-3 c5:8 b4 a4:4 r | d5:8 c#5 d5 e5 <b4-2 d5-4>:4 r | d5:8 c#5 d5 e5 <c5-3 d5-4>:4 r | d5:8 c#5 d5 e5 d5 c5 b4 a4-1 | g4:4-2 b4:8 a4 g4:4 |.
+[S2]
+r:4 | <g3-4 b3-2>:4 d4 <g3 b3> d4 | <f#3-5 a3-3> d4 <f#3 a3> d4 | <g3 b3> d4 <g3 b3> d4 | <f#3 a3> d4 <f#3 a3> r | <g3 b3> d4 <g3 b3> r | <f#3 a3> d4 <f#3 a3> r | <g3 b3> d4 c4-2 a3-4 | <g3-5 b3-3> d4 g3 d4> |
+{wb:marcato} d4 b3-3 d4 b3 | c4 a3 c4 a3 | b3 g3 d4 b3 | a3 d4 d4 d4:8 b3 | g3:4 g3 g3 d4:8 c4 | a3:4 a3 a3 d4:8 c4 | b3:4 g3 a3-2 f#3-4 | g3:2. |.

@@ -1,0 +1,17 @@
+% Nr. 65, Zweihändige Übungsstücke (Peters p. 48)
+id: beyer-065
+number: 65
+label: 第65条
+key: C
+time: 4/4
+bpm: 88
+clefs: G F
+pages: 48
+focus: C 大调音阶，两手轮流弹八分音符；大拇指穿过（穿指）
+
+[S1]
+{T:Moderato} {w:sempre legato} c5:8-1 d5 e5 f5-1 g5 a5 b5 c6 | b5 a5 g5 f5 e5-3 f5 d5 g5 | c5:2 e5 | d5 g5 | e5:8 d5 c5 d5 e5 f5-1 g5 a5 | b5 c6 b5 a5 g5 f5 e5-3 d5 | c5:1 |
+g5:1 | e5:8-3 c5 d5 e5 f5 g5 a5 b5 | c6:1~ | c6:8 b5 a5 g5 f5 e5 d5 c5-1 | b4-2 c5-1 d5 e5 f5-1 g5 a5 b5 | c6 b5 a5 g5 f5 e5-3 d5 c5 | b4-2 c5-1 d5 e5 f5 g5 a5 b5 | c6 b5 a5 g5 f5 e5 d5 c5 | c5:1 |.
+[S2]
+c3:2-5 e3-3 | d3-4 g3-1 | c3:8 d3 e3 f3 g3 a3-3 b3 c4 | b3 a3 g3-1 f3 e3 f3 d3 g3 | c3:1 | g3 | e3:8-3 d3 c3 d3 e3 f3 g3 a3-3 |
+b3 c4 b3 a3 g3-1 f3 e3 d3 | c3:1 | e3:8 c3 d3 e3 f3 g3 a3-3 b3 | c4:1 | d4:8-2 c4-1 b3 a3 g3-1 f3 e3 d3 | c3 d3 e3 f3 g3 a3-3 b3-2 c4-1 | d4-2 c4-1 b3 a3 g3 f3 e3 d3 | c3:4 d3:8 e3 f3 g3 a3 b3 | c4:1 |.
