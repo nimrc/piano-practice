@@ -71,7 +71,7 @@ function extract() {
       const part = osmd.Sheet.Instruments.indexOf(instrument);
       const index = instrument.Staves.indexOf(staff);
       const tie = n.NoteTie && n.NoteTie.StartNote !== n;
-      notes.push({ midi: midiOf(n), hand: part >= 1 ? "T" : index >= 1 ? "L" : "R", tie: !!tie, dur: soundingLength(n, len) });
+      notes.push({ midi: midiOf(n), hand: part >= 1 ? "T" : index >= 1 ? "L" : "R", tie: !!tie, dur: soundingLength(n, len), fing: fingerOf(n) });
     }
     steps.push({ measure: it.CurrentMeasureIndex, time, notes });
     gnotes.push(c.GNotesUnderCursor());
@@ -95,6 +95,12 @@ function extract() {
       return t ? [t.Numerator, t.Denominator] : [4, 4];
     }),
   };
+}
+
+// The printed finger (1-5), 0 when there is none; "3-1" (a substitution) gives the first.
+function fingerOf(n) {
+  const m = n.Fingering && /[1-5]/.exec(String(n.Fingering.value));
+  return m ? Number(m[0]) : 0;
 }
 
 // A tie start sounds for the whole tied length.

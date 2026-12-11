@@ -62,6 +62,8 @@ data class Settings(
     val teacherVolume: Int = 70,
     val teacherMuted: Boolean = false,
     val showTeacher: Boolean = true,
+    /** The robot hands in a corner of 跟弹 during the demo. */
+    val showHands: Boolean = true,
     val pass: PassCriteria = PassCriteria(),
 ) {
     val mix: Mix
@@ -250,6 +252,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putInt("teacherVolume", s.teacherVolume)
             .putBoolean("teacherMuted", s.teacherMuted)
             .putBoolean("showTeacher", s.showTeacher)
+            .putBoolean("showHands", s.showHands)
             .putBoolean("passBothHands", s.pass.requireBothHands)
             .putInt("passPercent", s.pass.percent)
             .putInt("passScore", s.pass.score)
@@ -275,6 +278,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             teacherVolume = prefs.getInt("teacherVolume", d.teacherVolume),
             teacherMuted = prefs.getBoolean("teacherMuted", d.teacherMuted),
             showTeacher = prefs.getBoolean("showTeacher", d.showTeacher),
+            showHands = prefs.getBoolean("showHands", d.showHands),
             pass = PassCriteria(
                 requireBothHands = prefs.getBoolean("passBothHands", d.pass.requireBothHands),
                 percent = prefs.getInt("passPercent", d.pass.percent),

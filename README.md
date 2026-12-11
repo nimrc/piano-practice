@@ -66,6 +66,10 @@ Scores are rendered by [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org
 
 ## Content
 
+### Robot hands (local branch only)
+
+This branch (`robot-hands`) adds the demo's corner animation: a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist, vendored in `web/hands/vendor`. That repository has no licence, so this branch is for personal builds only and is never pushed to this public repository (see `web/hands/vendor/README.md`). `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`; 练习选项 → 示范时显示机器手 turns it off.
+
 ### Piano sound
 
 `app/src/main/assets/piano/` holds FreePats' [Upright Piano KW](http://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW), a Kawai upright recorded in a living room (CC0): two velocity layers, a recording every two or three semitones, as mono Ogg Vorbis with a `manifest.json` (1.5 MB). `PianoSamples` decodes them once at startup with `MediaCodec` into 16-bit PCM (about 33 MB) and picks the nearest recording for each note, pitch-shifting by resampling. `AudioEngine` crossfades the two layers by velocity, darkens soft notes with a lowpass, lets the dampers fall more slowly in the bass and leaves F6 and above undamped.
