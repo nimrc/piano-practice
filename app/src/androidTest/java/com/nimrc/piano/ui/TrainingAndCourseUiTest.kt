@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nimrc.piano.AppState
@@ -183,6 +185,10 @@ class TrainingAndCourseUiTest {
         rule.onNodeWithText("已学到…").performClick()
         rule.waitForIdle()
         rule.onAllNodesWithText(lastLabel).onLast().performScrollTo().performClick()
+        rule.waitForIdle()
+
+        // Scroll back to item 0 (Hero), since tapping a jump tile scrolled to index 1.
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         rule.waitForIdle()
 
         // Verify "复习" button is enabled and clicking it navigates to 跟弹.
