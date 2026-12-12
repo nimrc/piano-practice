@@ -103,7 +103,7 @@ class HandsWeb(context: Context) {
         fun pieceJson(score: Score, secPerWhole: Double): String {
             val notes = JSONArray()
             for (s in score.steps) for (n in s.notes) {
-                if (n.hand == Hand.TEACHER || n.tieContinuation) continue
+                if (n.hand == Hand.TEACHER || n.tieContinuation || n.grace) continue
                 val o = JSONObject().put("midi", n.midi).put("start", s.time).put("dur", n.duration)
                     .put("hand", if (n.hand == Hand.LEFT) "L" else "R")
                 if (n.finger in 1..5) o.put("finger", n.finger)

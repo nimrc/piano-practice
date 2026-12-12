@@ -10,8 +10,8 @@ pages: 39
 focus: 左手弹八分音符伴奏；儿歌《冬天再见》
 
 [S1]
-{T:Moderato} e5:4-3 e5 d5 | c5:2. | e5:4 e5 d5 | c5:2. | e5:4 f5 g5 | g5:4 f5:8 e5 f5:4 |
-d5:4 e5 f5 | f5:4 e5:8 d5 e5:4 | e5:4 e5 f5 | g5:2. | e5:4 e5 d5 | c5:2. |.
+{T:Moderato} e5:4-3 e5 d5 | c5:2. | e5:4 e5 d5 | c5:2. | e5:4( f5 g5) | g5:4( f5:8 e5 f5:4) |
+d5:4( e5 f5) | f5:4( e5:8 d5 e5:4) | e5:4 e5 f5 | g5:2. | e5:4 e5 d5 | c5:2. |.
 [S2]
-c4:8-2 b3 c4 g3 b3-3 g3 | c4-2 g3 c4 e4-1 c4:4 | c4:8 b3 c4 g3 b3 g3 | c4 g3 c4 e4 c4:4 | c4:8-2 g3 d4-1 g3 e4-1 g3 | e4 g3 d4-1 c4 d4 g3 |
-b3-3 g3 c4 g3 d4 g3 | d4 g3 c4 b3 c4 g3 | c4 b3 c4 b3 a3 g3 | e4-1 c4-2 b3 c4 g3 c4 | c4 b3 c4 a3 b3 g3 | c4 g3 c4 e4 c4:4 |.
+c4:8-2( b3 c4 g3 b3-3 g3) | c4-2( g3 c4 e4-1 c4:4) | c4:8( b3 c4 g3 b3 g3) | c4( g3 c4 e4 c4:4) | c4:8-2( g3 d4-1 g3 e4-1 g3) | e4( g3 d4-1 c4 d4 g3) |
+b3-3( g3 c4 g3 d4 g3) | d4( g3 c4 b3 c4 g3) | c4( b3 c4 b3 a3 g3) | e4-1( c4-2 b3 c4 g3 c4~) | c4( b3 c4 a3 b3 g3) | c4( g3 c4 e4 c4:4) |.
