@@ -21,12 +21,19 @@ data class LoadedScore(val title: String, val score: Score, val measures: Int, v
  * Owns the WebView that renders the score with OpenSheetMusicDisplay (bundled in assets,
  * loaded offline). Calls before the page is ready are queued.
  */
-class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, private val onError: (String) -> Unit) {
+class ScoreWeb(
+    context: Context,
+    private val onLoaded: (LoadedScore) -> Unit,
+    private val onError: (String) -> Unit,
+    var onMeasureTap: (Int) -> Unit = {},
+    var onMeasureLongPress: (Int) -> Unit = {},
+) {
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
     private val queue = mutableListOf<String>()
     @Volatile private var pendingXml: String = ""
-    var zoom: Double = 1.0
+    @Volatile var zoom: Double = 1.0
+        private set
 
     @SuppressLint("SetJavaScriptEnabled")
     val view: WebView = WebView(context).apply {
@@ -53,6 +60,12 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
     fun clearMarks() = js("clearMarks()")
 
     fun setTeacherVisible(visible: Boolean) = js("setTeacherVisible($visible)")
+
+    fun setZoom(z: Double) {
+        val clamped = z.coerceIn(0.6, 1.8)
+        zoom = clamped
+        js("setZoom($clamped)")
+    }
 
     /** Colours as `#RRGGBB`. */
     fun setTheme(paper: String, ink: String, cursor: String, cursorAlpha: Double, wrong: String, missed: String, tagBg: String) {
@@ -98,6 +111,16 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
         fun onError(message: String) {
             main.post { onError.invoke(message) }
         }
+
+        @JavascriptInterface
+        fun onMeasureTap(measure: Int) {
+            main.post { onMeasureTap.invoke(measure) }
+        }
+
+        @JavascriptInterface
+        fun onMeasureLongPress(measure: Int) {
+            main.post { onMeasureLongPress.invoke(measure) }
+        }
     }
 
     companion object {
@@ -124,6 +147,7 @@ class ScoreWeb(context: Context, private val onLoaded: (LoadedScore) -> Unit, pr
                             tieContinuation = n.optBoolean("tie"),
                             duration = n.optDouble("dur", 0.25),
                             finger = n.optInt("fing"),
+                            slur = n.optBoolean("slur"),
                         )
                     },
                 )

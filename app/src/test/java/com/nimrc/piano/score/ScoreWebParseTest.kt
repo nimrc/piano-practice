@@ -37,4 +37,24 @@ class ScoreWebParseTest {
         assertEquals(listOf(TimeSignature(3, 8)), l.score.signatures)
         assertEquals(8, l.score.beatUnit)
     }
+
+    @Test
+    fun parsesSlurFlagWithFalseDefault() {
+        val json = """
+            {"title": "slurs", "end": 1.0, "measures": 1, "steps": [
+              {"measure": 0, "time": 0, "notes": [
+                {"midi": 60, "hand": "R", "dur": 0.25, "slur": true},
+                {"midi": 64, "hand": "R", "dur": 0.25, "slur": false},
+                {"midi": 67, "hand": "R", "dur": 0.25}
+              ]}
+            ]}
+        """
+        val notes = ScoreWeb.parse(json).score.steps.single().notes
+        assertEquals(listOf(true, false, false), notes.map { it.slur })
+    }
+
+    @Test
+    fun handsPlanStateHasExpectedLifecycleEntries() {
+        assertEquals(listOf(PlanState.IDLE, PlanState.PLANNING, PlanState.READY, PlanState.FAILED), PlanState.entries)
+    }
 }

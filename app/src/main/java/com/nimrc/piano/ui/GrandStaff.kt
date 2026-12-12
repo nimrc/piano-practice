@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -23,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import com.nimrc.piano.music.Clef
+import com.nimrc.piano.music.KeySignature
+import com.nimrc.piano.music.NoteNaming
 import com.nimrc.piano.music.SpelledNote
 import com.nimrc.piano.music.StaffLayout
 import com.nimrc.piano.music.StaffMetrics as M
@@ -51,7 +56,13 @@ private data class StaffColors(
 )
 
 @Composable
-fun GrandStaff(chords: List<StaffChord>, modifier: Modifier = Modifier, showLandmarks: Boolean = true, only: Clef? = null) {
+fun GrandStaff(
+    chords: List<StaffChord>,
+    modifier: Modifier = Modifier,
+    showLandmarks: Boolean = true,
+    only: Clef? = null,
+    keySignature: KeySignature = KeySignature.C,
+) {
     val t = LocalTokens.current
     val colors = StaffColors(
         ink = t.ink,
@@ -71,7 +82,23 @@ fun GrandStaff(chords: List<StaffChord>, modifier: Modifier = Modifier, showLand
     val margin = if (chords.any { it.label != null }) 74f else 52f
     val top = minOf(staffTop - 34, (ys.minOrNull() ?: staffTop) - margin)
     val bottom = maxOf(staffBottom + 30, (ys.maxOrNull() ?: staffBottom) + margin)
-    Canvas(modifier.clipToBounds()) {
+    val keySigCount = kotlin.math.abs(keySignature.fifths)
+    val noteAreaStart = if (keySigCount == 0) M.NOTE_AREA_START else maxOf(M.NOTE_AREA_START, M.LEFT_X + 68f + (keySigCount - 1) * 14f + 32f)
+    val desc = buildString {
+        append("五线谱")
+        if (keySignature != KeySignature.C) append(" ${keySignature.zh}")
+        val visible = chords.filter { it.kind == NoteKind.TARGET || it.kind == NoteKind.LIVE }.flatMap { it.notes }
+        if (visible.isNotEmpty()) {
+            append(": ")
+            append(visible.joinToString(" ") { it.label(NoteNaming.LETTER) })
+        }
+    }
+    Canvas(
+        modifier
+            .testTag("grand_staff")
+            .semantics { contentDescription = desc }
+            .clipToBounds(),
+    ) {
         val scale = minOf(size.width / M.WIDTH, size.height / (bottom - top))
         val dx = (size.width - M.WIDTH * scale) / 2
         val dy = (size.height - (bottom - top) * scale) / 2 - top * scale
@@ -80,9 +107,9 @@ fun GrandStaff(chords: List<StaffChord>, modifier: Modifier = Modifier, showLand
             scale(scale, scale, pivot = Offset.Zero)
         }) {
             val text = TextKit(measurer, this, scale)
-            drawStaff(colors, only)
-            if (showLandmarks) drawLandmarks(colors, text, only)
-            for (c in chords) drawChord(c, colors, text)
+            drawStaff(colors, only, keySignature)
+            if (showLandmarks) drawLandmarks(colors, text, only, noteAreaStart)
+            for (c in chords) drawChord(c, colors, text, noteAreaStart, keySignature)
         }
     }
 }
@@ -102,7 +129,7 @@ private fun DrawScope.centeredText(kit: TextKit, s: String, x: Float, y: Float, 
     drawText(layout, topLeft = Offset(x - layout.size.width / 2f, y - layout.size.height / 2f))
 }
 
-private fun DrawScope.drawStaff(c: StaffColors, only: Clef?) {
+private fun DrawScope.drawStaff(c: StaffColors, only: Clef?, keySignature: KeySignature) {
     val treble = only != Clef.BASS
     val bass = only != Clef.TREBLE
     for (i in 0 until 5) {
@@ -118,6 +145,11 @@ private fun DrawScope.drawStaff(c: StaffColors, only: Clef?) {
     drawLine(c.ink, Offset(M.RIGHT_X, y0), Offset(M.RIGHT_X, y1), 4f)
     if (treble) translate(M.LEFT_X + 34, StaffLayout.stepToY(4, Clef.TREBLE)) { drawTrebleClef(c.ink) }
     if (bass) translate(M.LEFT_X + 32, StaffLayout.stepToY(-4, Clef.BASS)) { drawBassClef(c.ink) }
+    if (keySignature.fifths != 0) {
+        val acc = if (keySignature.fifths > 0) 1 else -1
+        if (treble) drawKeySignature(keySignature.accidentalSteps(Clef.TREBLE), Clef.TREBLE, acc, c.ink)
+        if (bass) drawKeySignature(keySignature.accidentalSteps(Clef.BASS), Clef.BASS, acc, c.ink)
+    }
     if (only != null) return
 
     val top = M.TREBLE_TOP_Y
@@ -167,12 +199,21 @@ private fun DrawScope.drawBassClef(ink: Color) {
     drawCircle(ink, 3.1f, Offset(22f, 8f))
 }
 
-private fun DrawScope.drawLandmarks(c: StaffColors, kit: TextKit, only: Clef?) {
+private fun DrawScope.drawKeySignature(steps: List<Int>, clef: Clef, acc: Int, ink: Color) {
+    steps.forEachIndexed { idx, step ->
+        val x = M.LEFT_X + 68f + idx * 14f
+        val y = StaffLayout.stepToY(step, clef)
+        drawAccidental(acc, x, y, ink)
+    }
+}
+
+private fun DrawScope.drawLandmarks(c: StaffColors, kit: TextKit, only: Clef?, noteAreaStart: Float) {
     val dash = PathEffect.dashPathEffect(floatArrayOf(4f, 5f))
+    val lineStart = maxOf(M.LEFT_X + 76, noteAreaStart - 16f)
     for ((note, clef) in StaffLayout.landmarks) {
         if (only != null && clef != only) continue
         val y = StaffLayout.stepToY(note.diatonicStep, clef)
-        drawLine(c.landmark, Offset(M.LEFT_X + 76, y), Offset(M.RIGHT_X - 54, y), 1.2f, pathEffect = dash)
+        drawLine(c.landmark, Offset(lineStart, y), Offset(M.RIGHT_X - 54, y), 1.2f, pathEffect = dash)
         drawRoundRect(
             c.landmark.copy(alpha = 0.16f),
             topLeft = Offset(M.RIGHT_X - 52, y - 8),
@@ -183,7 +224,7 @@ private fun DrawScope.drawLandmarks(c: StaffColors, kit: TextKit, only: Clef?) {
     }
 }
 
-private fun DrawScope.drawChord(chord: StaffChord, c: StaffColors, kit: TextKit) {
+private fun DrawScope.drawChord(chord: StaffChord, c: StaffColors, kit: TextKit, noteAreaStart: Float, keySignature: KeySignature) {
     val color = when (chord.kind) {
         NoteKind.LIVE -> c.live
         NoteKind.TARGET -> c.ink
@@ -191,11 +232,11 @@ private fun DrawScope.drawChord(chord: StaffChord, c: StaffColors, kit: TextKit)
         NoteKind.HIT -> c.hit
         NoteKind.WRONG -> c.wrong
     }
-    val x = M.NOTE_AREA_START + chord.x * (M.NOTE_AREA_END - M.NOTE_AREA_START)
+    val x = noteAreaStart + chord.x * (M.NOTE_AREA_END - noteAreaStart)
     val groups = chord.notes.groupBy { chord.clef ?: StaffLayout.autoClef(it) }
     var labelY = Float.NaN
     for ((clef, notes) in groups) {
-        val extent = drawStaffChord(notes.sortedBy { it.diatonicStep }, x, clef, color, chord.kind)
+        val extent = drawStaffChord(notes.sortedBy { it.diatonicStep }, x, clef, color, chord.kind, keySignature)
         if (clef == Clef.TREBLE || labelY.isNaN()) labelY = extent
     }
     chord.label?.let { label ->
@@ -208,7 +249,14 @@ private fun DrawScope.drawChord(chord: StaffChord, c: StaffColors, kit: TextKit)
  * Engraves one staff's part of a chord: shared stem, seconds set off to the other side,
  * accidentals staggered. Returns the top y (treble) or bottom y (bass) for the label.
  */
-private fun DrawScope.drawStaffChord(notes: List<SpelledNote>, x: Float, clef: Clef, color: Color, kind: NoteKind): Float {
+private fun DrawScope.drawStaffChord(
+    notes: List<SpelledNote>,
+    x: Float,
+    clef: Clef,
+    color: Color,
+    kind: NoteKind,
+    keySignature: KeySignature,
+): Float {
     val steps = notes.map { it.diatonicStep }
     val stemUp = steps.average() < StaffLayout.middleStep(clef)
     val headW = 19f
@@ -231,12 +279,14 @@ private fun DrawScope.drawStaffChord(notes: List<SpelledNote>, x: Float, clef: C
     }
 
     // Accidentals, top to bottom, stepping left when they would collide.
+    // Skip accidentals already implied by the key signature; draw naturals when cancelling one.
     var column = 0
     var lastAccStep = Int.MAX_VALUE
     val accBase = x - 22 + minShift
     for (i in notes.indices.reversed()) {
         val n = notes[i]
-        if (n.accidental == 0) continue
+        val implied = keySignature.accidentalForLetter(n.letter)
+        if (n.accidental == implied) continue
         if (lastAccStep - n.diatonicStep < 6 && lastAccStep != Int.MAX_VALUE) column++ else column = 0
         lastAccStep = n.diatonicStep
         val y = StaffLayout.stepToY(n.diatonicStep, clef)
@@ -279,6 +329,12 @@ private fun DrawScope.drawAccidental(acc: Int, x: Float, y: Float, color: Color)
             drawLine(color, Offset(x - 6, y - 3), Offset(x + 6, y - 6), 3f)
             drawLine(color, Offset(x - 6, y + 5), Offset(x + 6, y + 2), 3f)
             if (acc > 1) drawCircle(color, 2f, Offset(x + 8, y - 8))
+        }
+        acc == 0 -> { // natural
+            drawLine(color, Offset(x - 3f, y - 13f), Offset(x - 3f, y + 6f), 1.5f)
+            drawLine(color, Offset(x + 3f, y - 6f), Offset(x + 3f, y + 13f), 1.5f)
+            drawLine(color, Offset(x - 3f, y - 4f), Offset(x + 3f, y - 6f), 2.4f)
+            drawLine(color, Offset(x - 3f, y + 6f), Offset(x + 3f, y + 4f), 2.4f)
         }
         acc < 0 -> { // flat
             drawLine(color, Offset(x - 3, y - 16), Offset(x - 3, y + 6), 1.5f)

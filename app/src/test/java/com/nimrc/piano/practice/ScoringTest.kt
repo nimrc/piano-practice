@@ -145,4 +145,39 @@ class ScoringTest {
             assertTrue(seen.all { it <= target })
         }
     }
+
+    @Test
+    fun holdAccuracyDefaultsToNullAndPassesThroughScorer() {
+        val scorer = PassScorer(score, HandSelection.BOTH, null, timed = true)
+        repeat(12) { scorer.hit(0.0) }
+        assertNull(scorer.result().holdAccuracy)
+        val withHold = scorer.result(holdAccuracy = 83)
+        assertEquals(83, withHold.holdAccuracy)
+        assertEquals(100, withHold.overall)
+    }
+
+    @Test
+    fun strictAndRelaxedTimingTolerancesScaleRhythmCredit() {
+        val strict = PassScorer(
+            score,
+            HandSelection.BOTH,
+            null,
+            timed = true,
+            fullCreditMs = TimingTolerance.STRICT.fullCreditMs,
+            toleranceMs = TimingTolerance.STRICT.toleranceMs,
+        )
+        repeat(12) { strict.hit(75.0) } // halfway between 40 and 110 -> 50
+        assertEquals(50, strict.result().rhythm)
+
+        val relaxed = PassScorer(
+            score,
+            HandSelection.BOTH,
+            null,
+            timed = true,
+            fullCreditMs = TimingTolerance.RELAXED.fullCreditMs,
+            toleranceMs = TimingTolerance.RELAXED.toleranceMs,
+        )
+        repeat(12) { relaxed.hit(75.0) } // within 80ms full credit -> 100
+        assertEquals(100, relaxed.result().rhythm)
+    }
 }
