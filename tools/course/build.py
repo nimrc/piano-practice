@@ -34,7 +34,8 @@ Bar lines, time/key changes and drill numbers are taken from S1 only.
 Events: `c4` `f#5` `bb3` `en4` (natural) with `:4` (1 2 4 8 16 32, dots `.`); the
 duration carries over to the next event. `<c4 e4 g4>:2` chord, `r:4` rest, `R` whole-measure
 rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `<c4-1 g4-5>`),
-`~` tie, `'` staccato, `>` accent, `@` fermata, `?` force accidental. `^d5:8` grace note.
+`~` tie, `'` staccato, `>` accent, `@` fermata, `?` force accidental, `(` `)` slur start/stop
+(one slur open per staff; `)(` ends one and starts the next). `^d5:8` grace note.
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
@@ -117,6 +118,7 @@ class Note:
         self.staccato = False
         self.accent = False
         self.fermata = False
+        self.slur = ""  # "(" start, ")" stop, ")(" both
         self.directions = []
 
     def length(self):
@@ -171,6 +173,9 @@ def parse_voice(tokens, state, where):
         n.staccato = "'" in mods
         n.accent = ">" in mods
         n.fermata = "@" in mods
+        n.slur = "".join(c for c in mods if c in "()")
+        if n.slur not in ("", "(", ")", ")("):
+            raise SrcError(f"{where}: bad slur marks in {tok!r}")
         if body == "R":
             n.rest = n.measure_rest = True
         elif body == "r":
@@ -385,6 +390,7 @@ class Builder:
         fifths, mode = self.part_keys.get(prefix, (self.fifths, self.mode))
         key_alt = key_alters(fifths)
         ties = set()
+        self._slurs = set()  # staves with an open slur
         cur_clefs = list(clefs)
         for mi in range(count):
             info = self.measure_info[mi]
@@ -467,6 +473,8 @@ class Builder:
                 bar = f"<bar-style>{style}</bar-style>" if style else ""
                 out.append(f'      <barline location="right">{bar}{end}{rep}</barline>')
             out.append("    </measure>")
+        if self._slurs:
+            raise SrcError(f"{self.name}: {prefix} slur not closed")
         out.append("  </part>")
         return "\n".join(out)
 
@@ -534,6 +542,17 @@ class Builder:
                     out.append(self.direction(d, staff))
             if getattr(n, "zero", False):
                 continue
+            n.slur_xml = ""
+            if n.slur.startswith(")"):
+                if staff not in self._slurs:
+                    raise SrcError(f"{where}: slur stop without start")
+                self._slurs.discard(staff)
+                n.slur_xml += '<slur type="stop" number="1"/>'
+            if n.slur.endswith("("):
+                if staff in self._slurs:
+                    raise SrcError(f"{where}: slur start inside an open slur")
+                self._slurs.add(staff)
+                n.slur_xml += '<slur type="start" number="1"/>'
             length = mlen if n.measure_rest else n.length()
             total += length
             if n.rest:
@@ -598,6 +617,8 @@ class Builder:
             fing, tied, _ = extra
             for t in tied:
                 parts.append(f'<tied type="{t}"/>')
+        if first:
+            parts.append(n.slur_xml)
         if first and n.tuplet in ("start", "stop"):
             parts.append(f'<tuplet type="{n.tuplet}"/>')
         if first and n.fermata:
@@ -614,7 +635,8 @@ class Builder:
             place = ' placement="below"' if below else ""
             fings = "".join(f"<fingering{place}>{f}</fingering>" for f in extra[0].split("-"))
             parts.append(f"<technical>{fings}</technical>")
-        return f"<notations>{''.join(parts)}</notations>" if parts else ""
+        body = "".join(parts)
+        return f"<notations>{body}</notations>" if body else ""
 
     def direction(self, d, staff):
         if d in DYNAMICS:

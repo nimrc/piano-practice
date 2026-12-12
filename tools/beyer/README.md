@@ -69,7 +69,8 @@ python3 tools/course/render.py beyer /tmp/beyer [ID ...]    # PNG per entry for 
   Pieces in G position without any signature (e.g. Nos. 37–40) have `key: C`.
 - **`bpm`** is an editorial target speed derived from the tempo word (Andante 72, Moderato 88, Comodo 92, Allegretto 100–104). The source has no metronome marks.
   The MusicXML carries the same value as a `<sound tempo>` on the tempo word.
-- **Not transcribed:** slurs and phrase marks, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), tenuto lines, and most accents and hairpins (a few are kept). Portato (dot plus line, No. 79) is written as staccato.
+- **Slurs** are transcribed only for No. 2: the theme and Var. 1–2 in full, Var. 3 bars 1–8 (bars 9–16 still to do). They follow the owner's printed copy and are visual only; the follow steps ignore them.
+- **Not transcribed:** slurs and phrase marks elsewhere, counting aids printed under the staff ("1 2 3 4"), song titles and lyrics lines, hand-position diagrams, the portato dots in No. 15 bar 4 (LH) and No. 23 bar 11 (LH), tenuto lines, and most accents and hairpins (a few are kept). Portato (dot plus line, No. 79) is written as staccato.
   Fingering, tempo words, dynamics, *legato*/*leggiero*/*staccato*/*dolce* words, staccato dots, ties, fermatas, repeats and grace notes are kept.
 - **Scale studies** have ids `scale-NN`, `number: null` and Chinese labels (半音阶 I（右手）, 手指练习 1（右手）, 音阶 C 大调); they sort after the numbered pieces in `index.json`, and `validate.py` checks that order.
   The 24 scales are printed as one line each (up and back, `:|`, final tonic); the minor ones are harmonic minor, as printed. One-hand exercises set `"hand"`.
