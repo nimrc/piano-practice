@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="data:," />
+    <title>弹奏显谱</title>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>弹奏显谱</h1>
+      <div class="segments" id="spelling" role="group" aria-label="黑键记法">
+        <button type="button" data-flat="false">升号 ♯</button>
+        <button type="button" data-flat="true">降号 ♭</button>
+      </div>
+      <span class="grow"></span>
+      <button type="button" class="pill" id="clear">清空</button>
+    </header>
+    <main>
+      <p class="latest" id="latest" aria-live="polite"></p>
+      <div class="staff" id="staff"></div>
+      <div class="keyboard" id="keyboard"></div>
+      <p class="midi" id="midi"></p>
+      <p class="meta">在钢琴上弹，弹的音按顺序显示在五线谱上，同时按下的键显示成一个和弦；只记音高和先后，不记节奏。没有钢琴时可以用鼠标点琴键，或用电脑键盘 A W S E D F T G Y H U J K O L P ; ' 弹，Z / X 降低 / 升高八度。</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
