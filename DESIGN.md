@@ -137,18 +137,18 @@ Sage against clay is a blue-green / vermilion pair that stays distinct for prota
 - Floating chrome: rail at the start edge, top bar across the rest, both inset by `gap`. Pages get `Chrome.content` padding; list pages (教程) scroll under the glass instead.
 - Phones (height < 520dp): rail icon-only, bar 56dp, page title hidden when the page has controls, MIDI pill shows its glyph only, on-screen keyboard hidden when a MIDI keyboard is connected.
 - Tablets: the course page becomes a two-column grid above 1000dp.
-- Course navigation: a top-bar pill names the heading in view (目录 while the hero shows) and opens a 跳到 sheet with every heading as a tile: numbered ones in rows of ten, named ones as wide tiles, ✓ / ◐ per tile, steel ring on the one in view.
+- Course navigation: a top-bar pill names the heading in view (目录 while the hero shows) and opens a 跳到 sheet with every heading as a tile: numbered ones in rows of ten, named ones as wide tiles, ✓ / ◐ per tile, steel ring on the one in view. The Hero card also surfaces a compact global practice stats line, keeps 复习 active once all entries are passed, and a 课程包 sheet manages built-in books and imported `.zip` course packs.
 - The system bars are hidden (swipe to reveal) so the score gets the full height.
 
 ### Follow-along (跟弹)
 
-One row in the top bar: piece, −/speed/+, the primary action (从头开始 in wait mode, 开始/停止 in tempo mode, 停止示范/回放 while playing back), 示范, and ⋯. The piece name gets all the room left over, so the bar holds nothing else; the MIDI pill shows only the product name ("P-Series"). Everything else (mode, speed ladder, skip, loop range, 练难点, key hints, teacher part, accompaniment volume, replay, history) lives in the 练习选项 sheet. Below the bar: a fixed-height status row (left/both/right, or 左手曲/右手曲 on a one-hand piece; the feedback line or the count-in; then the last scores and the heat map), the score, the keyboard.
+One row in the top bar: piece, −/speed/+, the primary action (从头开始 in wait/elastic mode, 开始/停止 in tempo mode, 停止示范/回放 while playing back), 示范, and ⋯. The piece name gets all the room left over, so the bar holds nothing else; the MIDI pill shows only the product name ("P-Series"). Everything else (follow mode: 等待 / 弹性 / 按速度, timing tolerance, long-note hold check, speed ladder, skip, loop range, 练难点, key hints, wait-mode robot-hand preview, teacher part, accompaniment volume, replay, history, imported MusicXML library) lives in the 练习选项 / 曲目 sheets. Below the bar: a fixed-height status row (left/both/right, or 左手曲/右手曲 on a one-hand piece; active loop chip or post-pass 下一首 chip; the feedback line or the count-in; then the last scores and the heat map), the interactive score (tap/long-press measures to jump or loop, configurable zoom 80%–140%), the keyboard.
 
 ## 6. Liquid glass rules
 
 - Only floating layers: top bar, side rail, bottom sheets. Never the score (OSMD WebView), the staff canvas or the keyboard.
 - The blur samples one `LayerBackdrop` that records the haze, plus the page itself only on pages that scroll under the bar (教程). The score page records only the haze, so the WebView never feeds the blur and never makes it re-render.
-- minSdk 36: RenderEffect and RuntimeShader are always present, so there is no fallback path.
+- minSdk 33 (Android 13): `RenderEffect` and `RuntimeShader` are available across all supported devices, so liquid glass needs no separate fallback path.
 
 ## 7. Don'ts
 

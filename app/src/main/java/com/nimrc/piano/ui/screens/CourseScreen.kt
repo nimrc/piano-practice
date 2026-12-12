@@ -1,5 +1,10 @@
 package com.nimrc.piano.ui.screens
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,13 +25,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,16 +42,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
+import com.nimrc.piano.Piece
 import com.nimrc.piano.course.Book
+import com.nimrc.piano.course.CourseBook
 import com.nimrc.piano.course.CourseEntry
 import com.nimrc.piano.course.CourseGroup
 import com.nimrc.piano.course.CourseIndex
+import com.nimrc.piano.course.CoursePacks
 import com.nimrc.piano.course.Progress
 import com.nimrc.piano.course.Status
 import com.nimrc.piano.course.currentEntry
@@ -53,7 +64,11 @@ import com.nimrc.piano.course.missingLine
 import com.nimrc.piano.course.practiceLine
 import com.nimrc.piano.course.progressOf
 import com.nimrc.piano.course.resultLine
+import com.nimrc.piano.course.reviewEntry
+import com.nimrc.piano.course.toCourseBook
 import com.nimrc.piano.practice.Hand
+import com.nimrc.piano.practice.PracticeStats
+import com.nimrc.piano.score.MusicXml
 import com.nimrc.piano.ui.FeedbackLine
 import com.nimrc.piano.ui.Figure
 import com.nimrc.piano.ui.GlassSheet
@@ -63,7 +78,9 @@ import com.nimrc.piano.ui.Mark
 import com.nimrc.piano.ui.PaperCard
 import com.nimrc.piano.ui.PrimaryPill
 import com.nimrc.piano.ui.Segments
+import com.nimrc.piano.ui.SheetSection
 import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.Title
 import com.nimrc.piano.ui.TopBarActions
 import com.nimrc.piano.ui.Touch
@@ -72,8 +89,10 @@ import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.More
 import io.github.suqi8.coui.kmp.icon.extended.Play
 import kotlinx.coroutines.launch
+import java.io.File
 
 /** Shape first, colour second: ✓ passed, ◐ practising, ○ not started. */
 private val Status.glyph get() = when (this) {
@@ -82,25 +101,61 @@ private val Status.glyph get() = when (this) {
     Status.NOT_STARTED -> "○"
 }
 
+private fun packDisplayName(context: Context, uri: Uri): String =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) it.getString(0) else null
+    } ?: uri.lastPathSegment ?: "course-pack.zip"
+
 /** 教程: the chosen book's pieces from its index.json with their progress; tapping one opens it in 跟弹. */
 @Composable
 fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     val t = LocalTokens.current
     val chrome = LocalChrome.current
-    val book by state.book.collectAsStateWithLifecycle()
-    val entries = remember(book) { state.course(book) }
+    val context = LocalContext.current
+    val packs = remember { CoursePacks(File(context.filesDir, "courses")) }
+    var packVersion by remember { mutableIntStateOf(0) }
+    val allBooks = remember(packVersion) { packs.list() }
+    val builtinBook by state.book.collectAsStateWithLifecycle()
+    val coursePrefs = remember { context.getSharedPreferences("course_prefs", Context.MODE_PRIVATE) }
+    var selectedPackId by remember { mutableStateOf(coursePrefs.getString("selected_pack_id", null)) }
+    val activeBook = allBooks.firstOrNull { it.id == selectedPackId } ?: builtinBook.toCourseBook()
+
+    fun selectBook(cb: CourseBook) {
+        if (cb.builtin != null) {
+            selectedPackId = null
+            coursePrefs.edit().remove("selected_pack_id").apply()
+            state.selectBook(cb.builtin)
+        } else {
+            selectedPackId = cb.id
+            coursePrefs.edit().putString("selected_pack_id", cb.id).apply()
+        }
+    }
+
+    val entries = remember(activeBook, packVersion) {
+        val builtin = activeBook.builtin
+        if (builtin != null) {
+            state.course(builtin)
+        } else {
+            packs.entries(activeBook) { path ->
+                runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }.getOrNull()
+            }
+        }
+    }
     val settings by state.settings.collectAsStateWithLifecycle()
     val version by state.store.version.collectAsStateWithLifecycle()
-    val course = remember(version, book) { state.store.course(book.id) }
+    val course = remember(version, activeBook.id) { state.store.course(activeBook.id) }
+    val stats = remember(version) { state.store.stats() }
     val progress = remember(version, settings.pass, entries) {
         entries.mapIndexed { i, e -> progressOf(i, state.store.piece(e.storeKey), course, settings.pass, e.targetBpm) }
     }
     val current = currentEntry(entries, course) { progress[it] }
+    val targetIndex = current ?: reviewEntry(entries, { state.store.piece(it.storeKey) }, settings.pass)
     val passed = progress.count { it.status == Status.PASSED }
-    var error by remember(book) { mutableStateOf<String?>(null) }
+    var error by remember(activeBook.id) { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var showPacks by remember { mutableStateOf(false) }
     val groups = remember(entries) { CourseIndex.groups(entries) }
-    val list = remember(book) { LazyGridState() }
+    val list = remember(activeBook.id) { LazyGridState() }
     // Grid position of each group's first item (its heading, or its lone card); item 0 is the hero.
     val starts = remember(groups) { groups.runningFold(1) { at, g -> at + g.members.size + if (g.headed) 1 else 0 }.dropLast(1) }
     // The group under the top bar: the first item not scrolled behind the content padding. Null while the hero shows.
@@ -113,58 +168,118 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     var jumping by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    val importPack = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = packDisplayName(context, uri)
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: error("无法读取文件")
+            packs.importZip(name, bytes)
+        }.onSuccess { imported ->
+            error = null
+            packVersion++
+            selectedPackId = imported.id
+            coursePrefs.edit().putString("selected_pack_id", imported.id).apply()
+            showPacks = false
+        }.onFailure { ex ->
+            error = "导入失败：${ex.message ?: "无效课程包"}"
+        }
+    }
+
     fun open(i: Int) {
-        if (state.openCourse(book, i)) onOpen() else error = "打不开 ${entries[i].file}"
+        val builtin = activeBook.builtin
+        if (builtin != null) {
+            if (state.openCourse(builtin, i)) onOpen() else error = "打不开 ${entries[i].file}"
+        } else {
+            val e = entries.getOrNull(i) ?: return
+            val bytes = packs.readScoreBytes(activeBook, e.file) { path ->
+                runCatching { context.assets.open(path).use { it.readBytes() } }.getOrNull()
+            }
+            val xml = bytes?.let { runCatching { MusicXml.decode(it) }.getOrNull() }
+            if (xml != null) {
+                state.piece.value = Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand)
+                state.store.saveCourse(activeBook.id, state.store.course(activeBook.id).copy(lastOpened = e.id))
+                onOpen()
+            } else {
+                error = "打不开 ${e.file}"
+            }
+        }
     }
 
     TopBarActions(keepTitle = true) {
         val compact = LocalCompact.current
-        Segments(Book.entries.map { it.zh }, book.ordinal, { state.selectBook(Book.entries[it]) }, Modifier.width(if (compact) 150.dp else 176.dp))
+        if (activeBook.builtin != null) {
+            Segments(
+                Book.entries.map { it.zh },
+                activeBook.builtin.ordinal,
+                { selectBook(Book.entries[it].toCourseBook()) },
+                Modifier.width(if (compact) 150.dp else 176.dp),
+            )
+        } else {
+            SoftPill("${activeBook.zh} ▾", { showPacks = true })
+        }
         // A phone bar has no room for the words; the hero card says what the numbers are.
         Text(if (compact) "$passed/${entries.size}" else "已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
         Spacer(Modifier.weight(1f))
-        SoftPill((inView?.let { groups[it].title } ?: "目录") + " ▾", { jumping = true }, enabled = groups.isNotEmpty())
+        SoftPill(
+            (inView?.let { groups[it].title } ?: "目录") + " ▾",
+            { jumping = true },
+            Modifier.testTag(TestTags.COURSE_JUMP),
+            enabled = groups.isNotEmpty(),
+        )
         SoftPill("已学到…", { picking = true }, enabled = entries.isNotEmpty())
+        SoftPill(if (compact) null else "课程包", { showPacks = true }, icon = COUIIcons.More, desc = "课程包")
     }
 
     if (entries.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(chrome.content), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Title("谱子还没导入", size = 30.sp)
-                Text("没有找到 ${book.indexPath}，或者里面没有曲子。", color = t.secondary, fontSize = 16.sp)
+                Text("没有找到 ${activeBook.builtin?.indexPath ?: "${activeBook.id}/index.json"}，或者里面没有曲子。", color = t.secondary, fontSize = 16.sp)
+                SoftPill("管理课程包", { showPacks = true })
             }
         }
-        return
-    }
-
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val columns = if (maxWidth > 1000.dp) 2 else 1
-        val pad = chrome.content
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
-            state = list,
-            contentPadding = PaddingValues(
-                start = pad.calculateLeftPadding(chrome.ltr) + 4.dp,
-                top = pad.calculateTopPadding() + 4.dp,
-                end = pad.calculateRightPadding(chrome.ltr) + 4.dp,
-                bottom = 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-                Hero(book, entries, progress, current, passed, settings.pass.let { p ->
-                    "过关标准：按速度模式${if (p.requireBothHands) "、双手" else ""}、${if (p.percent == 100) "原速" else "${p.percent}% 速度"}、总分 ≥ ${p.score}"
-                }, error) { current?.let(::open) }
-            }
-            for (g in groups) {
-                if (g.headed) {
-                    item(key = "h-" + g.members.first().value.id, span = { GridItemSpan(maxLineSpan) }) {
-                        Title(g.title, Modifier.padding(start = 8.dp, top = 10.dp), size = 22.sp)
-                    }
+    } else {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val columns = if (maxWidth > 1000.dp) 2 else 1
+            val pad = chrome.content
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                modifier = Modifier.fillMaxSize(),
+                state = list,
+                contentPadding = PaddingValues(
+                    start = pad.calculateLeftPadding(chrome.ltr) + 4.dp,
+                    top = pad.calculateTopPadding() + 4.dp,
+                    end = pad.calculateRightPadding(chrome.ltr) + 4.dp,
+                    bottom = 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+                    Hero(
+                        book = activeBook,
+                        entries = entries,
+                        progress = progress,
+                        current = current,
+                        targetIndex = targetIndex,
+                        passed = passed,
+                        stats = stats,
+                        criteria = settings.pass.let { p ->
+                            "过关标准：按速度模式${if (p.requireBothHands) "、双手" else ""}、${if (p.percent == 100) "原速" else "${p.percent}% 速度"}、总分 ≥ ${p.score}"
+                        },
+                        error = error,
+                        onContinue = { targetIndex?.let(::open) },
+                    )
                 }
-                items(g.members, key = { it.value.id }) { (i, e) -> EntryCard(e, progress[i], i == current, Modifier) { open(i) } }
+                for (g in groups) {
+                    if (g.headed) {
+                        item(key = "h-" + g.members.first().value.id, span = { GridItemSpan(maxLineSpan) }) {
+                            Title(g.title, Modifier.padding(start = 8.dp, top = 10.dp), size = 22.sp)
+                        }
+                    }
+                    items(g.members, key = { it.value.id }) { (i, e) -> EntryCard(e, progress[i], i == current, Modifier) { open(i) } }
+                }
             }
         }
     }
@@ -182,7 +297,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
             CardListGroup {
                 item {
                     BasicComponent(title = "清除标记", onClick = {
-                        state.store.saveCourse(book.id, course.copy(learnedThrough = -1))
+                        state.store.saveCourse(activeBook.id, course.copy(learnedThrough = -1))
                         picking = false
                     })
                 }
@@ -192,11 +307,60 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
                             title = e.label,
                             endActions = { if (i <= course.learnedThrough) Text("✓", color = t.correct, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
                             onClick = {
-                                state.store.saveCourse(book.id, course.copy(learnedThrough = i))
+                                state.store.saveCourse(activeBook.id, course.copy(learnedThrough = i))
                                 picking = false
                             },
                         )
                     }
+                }
+            }
+        }
+    }
+
+    GlassSheet(showPacks, "课程包", { showPacks = false }) {
+        error?.let { FeedbackLine(it, Mark.WRONG, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), size = 15.sp, maxLines = 2) }
+        SheetSection("全部教程")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                allBooks.forEach { b ->
+                    val selected = b.id == activeBook.id
+                    item {
+                        BasicComponent(
+                            title = b.zh,
+                            summary = b.title,
+                            endActions = {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (selected) Text("● 当前", color = t.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    if (b.builtin == null) {
+                                        SoftPill("删除", {
+                                            packs.delete(b.id)
+                                            if (selectedPackId == b.id) {
+                                                selectedPackId = null
+                                                coursePrefs.edit().remove("selected_pack_id").apply()
+                                            }
+                                            packVersion++
+                                        })
+                                    }
+                                }
+                            },
+                            onClick = {
+                                selectBook(b)
+                                showPacks = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        SheetSection("外部课程包")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(
+                        title = "导入课程包",
+                        summary = "选择含 index.json 与 MusicXML 曲谱的 .zip 压缩包",
+                        onClick = { importPack.launch(arrayOf("application/zip", "*/*")) },
+                    )
                 }
             }
         }
@@ -278,7 +442,18 @@ private fun SectionTile(label: String, status: Status, here: Boolean, modifier: 
 
 /** The one glowing object on the page: where you are in the course, and the way back in. */
 @Composable
-private fun Hero(book: Book, entries: List<CourseEntry>, progress: List<Progress>, current: Int?, passed: Int, criteria: String, error: String?, onContinue: () -> Unit) {
+private fun Hero(
+    book: CourseBook,
+    entries: List<CourseEntry>,
+    progress: List<Progress>,
+    current: Int?,
+    targetIndex: Int?,
+    passed: Int,
+    stats: PracticeStats,
+    criteria: String,
+    error: String?,
+    onContinue: () -> Unit,
+) {
     val t = LocalTokens.current
     val compact = LocalCompact.current
     PaperCard(Modifier.fillMaxWidth(), padding = if (compact) 16.dp else 24.dp) {
@@ -292,15 +467,33 @@ private fun Hero(book: Book, entries: List<CourseEntry>, progress: List<Progress
                         listOfNotNull("${e.key} · ${e.time} · ♩=${e.bpm}", e.focus).joinToString(" · "),
                         color = t.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    current?.let { progress[it].missingLine() }?.let { Text(it, color = t.missed, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+                    progress[current].missingLine()?.let { Text(it, color = t.missed, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+                } else if (targetIndex != null) {
+                    Text(
+                        "推荐复习：${entries[targetIndex].label}",
+                        color = t.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                Text(
+                    "今日 ${stats.todayAttempts} 遍 · 约 ${stats.todayMinutes} 分钟 · 连续 ${stats.streakDays} 天 · 累计命中 ${stats.totalHits} 音",
+                    color = t.secondary,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 error?.let { FeedbackLine(it, Mark.WRONG, size = 16.sp) }
             }
             if (!compact) {
                 Figure("$passed", "已过关", size = 40.sp)
                 Figure("${entries.size}", book.unit, size = 40.sp, color = t.secondary)
             }
-            PrimaryPill(if (current != null) "继续练习" else "复习", onContinue, icon = COUIIcons.Play, enabled = current != null)
+            PrimaryPill(
+                text = if (current != null) "继续练习" else "复习",
+                onClick = onContinue,
+                modifier = Modifier.testTag(TestTags.COURSE_CONTINUE),
+                icon = COUIIcons.Play,
+                enabled = targetIndex != null,
+            )
         }
         Spacer(Modifier.height(18.dp))
         Ruler(progress, current)
@@ -317,7 +510,7 @@ private fun Hero(book: Book, entries: List<CourseEntry>, progress: List<Progress
 @Composable
 private fun Ruler(progress: List<Progress>, current: Int?) {
     val t = LocalTokens.current
-    Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(40.dp).testTag(TestTags.RULER)) {
         val n = progress.size.coerceAtLeast(1)
         val pitch = size.width / n
         val w = (pitch * 0.45f).coerceIn(1.5f, 6f)
