@@ -18,8 +18,9 @@ enum class HandSelection(val zh: String) {
 /**
  * One note of a cursor position. A tie continuation is held over, not played again.
  * [duration] is how long it sounds, in whole notes (the full tied length for a tie start).
+ * [finger] is the printed fingering (1 = thumb), 0 when the score has none.
+ * A [grace] note shares the step of its main note; the demo plays it, following neither requires nor penalises it.
  */
-/** [finger] is the printed fingering (1 = thumb), 0 when the score has none. */
 data class ScoreNote(
     val midi: Int,
     val hand: Hand,
@@ -27,6 +28,7 @@ data class ScoreNote(
     val duration: Double = 0.25,
     val finger: Int = 0,
     val slur: Boolean = false,
+    val grace: Boolean = false,
 )
 
 enum class FollowMode(val zh: String) {
@@ -65,7 +67,11 @@ class Score(val steps: List<ScoreStep>, val endTime: Double, signatures: List<Ti
     fun beatsIn(measure: Int): Int = signature(measure).let { maxOf(1, it.beats * beatUnit / it.beatType) }
 
     fun expected(step: ScoreStep, hands: HandSelection): Set<Int> =
-        step.notes.filter { hands.includes(it.hand) && !it.tieContinuation }.mapTo(mutableSetOf()) { it.midi }
+        step.notes.filter { hands.includes(it.hand) && !it.tieContinuation && !it.grace }.mapTo(mutableSetOf()) { it.midi }
+
+    /** Grace-note keys of [step] for [hands]; playing one is neither a hit nor a mistake. */
+    fun graces(step: ScoreStep, hands: HandSelection): Set<Int> =
+        step.notes.filter { hands.includes(it.hand) && it.grace }.mapTo(mutableSetOf()) { it.midi }
 
     val hasTeacher: Boolean get() = steps.any { s -> s.notes.any { it.hand == Hand.TEACHER } }
 
@@ -138,7 +144,7 @@ sealed interface FollowEvent {
     data class Advanced(val from: Int, val to: Int, val wrapped: Boolean) : FollowEvent
     data class Wrong(val step: Int, val midi: Int) : FollowEvent
     data class Finished(val from: Int) : FollowEvent
-    /** A key that was already counted for this step. */
+    /** A key that was already counted for this step, or a grace note. */
     data object Ignored : FollowEvent
 }
 
@@ -175,6 +181,7 @@ class WaitFollower(
     fun onNoteOn(midi: Int): FollowEvent {
         if (finished) return FollowEvent.Ignored
         val want = expected(position)
+        if (midi !in want && midi in score.graces(score.steps[position], hands)) return FollowEvent.Ignored
         if (midi !in want) {
             val e = FollowEvent.Wrong(position, midi)
             mistakes += e
@@ -264,6 +271,7 @@ class TempoFollower(
         return out
     }
 
+    /** Null when finished, or for a grace note's key near its step. */
     fun onNoteOn(midi: Int, elapsed: Double): TempoEvent? {
         if (steps.isEmpty() || finished) return null
         var best = -1
@@ -281,6 +289,8 @@ class TempoFollower(
             val dev = (elapsed - (steps[best].time - regionStart)) * msPerWhole
             return TempoEvent.Hit(steps[best].index, midi, dev)
         }
+        val graceNear = steps.any { s -> kotlin.math.abs(s.time - regionStart - elapsed) <= tolerance && midi in score.graces(s, hands) }
+        if (graceNear) return null
         val near = steps.indexOfLast { it.time - regionStart <= elapsed + tolerance }.coerceAtLeast(0)
         wrongs++
         return TempoEvent.Wrong(steps[near].index, midi)
@@ -388,6 +398,8 @@ class ElasticFollower(
             val dev = (virtualElapsed - (steps[best].time - regionStart)) * msPerWhole
             return TempoEvent.Hit(steps[best].index, midi, dev)
         }
+        val graceNear = steps.any { s -> kotlin.math.abs(s.time - regionStart - virtualElapsed) <= tolerance + 1e-9 && midi in score.graces(s, hands) }
+        if (graceNear) return null
         val near = if (activeStall >= 0) activeStall else steps.indexOfLast { it.time - regionStart <= virtualElapsed + tolerance }.coerceAtLeast(0)
         wrongs++
         return TempoEvent.Wrong(steps[near].index, midi)
@@ -423,7 +435,7 @@ class HoldChecker(
     fun onNoteOn(step: Int, midi: Int, nowMs: Double) {
         if (step !in regionRange) return
         val scoreStep = score.steps.getOrNull(step) ?: return
-        val note = scoreStep.notes.firstOrNull { it.midi == midi && hands.includes(it.hand) && !it.tieContinuation } ?: return
+        val note = scoreStep.notes.firstOrNull { it.midi == midi && hands.includes(it.hand) && !it.tieContinuation && !it.grace } ?: return
         val effectiveWhole = if (hasRegion) minOf(note.duration, (regionEnd - scoreStep.time).coerceAtLeast(0.0)) else note.duration
         if (effectiveWhole < minWhole) return
         active.remove(midi)?.let { prev ->

@@ -1,7 +1,7 @@
 % p. 30 "Carry Me Back to Old Virginny" (James A. Bland). The accompaniment is printed as 6 bars in repeat
 % signs with 2-bar first and second endings (6+2+6+2 = the student's 16 bars); it is written out here.
 id: th1-19
-label: 带我回到老弗吉尼亚
+label: 把我带回弗吉尼故乡
 title: Carry Me Back to Old Virginny
 group: 新音 F（右手）
 composer: James A. Bland
@@ -13,13 +13,13 @@ tclefs: F
 pages: 30
 focus: 附点二分音符和四分音符交替，旋律在右手 C–F 与左手 G–C 之间来回
 [S1]
-e4:4-3 e4:2 f4:4 | e4:2. d4:4 | c4:2 r | R |
-r:2 c4:4 d4 | e4:4 e4 f4 e4 | e4:4 c4 s:2 | d4:1 | e4:2 f4:4 e4 | e4:2 d4:4 c4 |
-d4:2 r | R | r:2 c4:4 d4 | e4:2 f4:4 e4 | e4:4 d4 r:2 | c4:1 |.
+e4:4-3(* e4:2 f4:4 | e4:2. d4:4 | c4:2 r | R |
+r:2 c4:4 d4 | e4:4 e4 f4 e4 | e4:4 c4 r:2 | d4:1)* | e4:2(* f4:4 e4 | e4:2 d4:4 c4 |
+d4:2 r | R | r:2 c4:4 d4 | e4:2 f4:4 e4 | e4:4 d4 r:2 | c4:1)* |.
 [S2]
-R | R | r:2 a3-3 | g3:4 c4:2. |
-g3:2 r | R | r:2 b3:4 c4 | R | R | R |
-r:2 c4:4 b3 | g3:4 c4:2. | g3:2 r | R | r:2 c4:4 b3 | R |.
+R | R | r:2 a3-3 | g3:4 c4:2.)* |
+g3:2(* r | R | r:2 b3:4 c4 | R | R | R |
+r:2 c4:4 a3 | g3:4 c4:2.)* | g3:2(* r | R | r:2 c4:4 b3 | R |.
 [T1]
 <c3~ g3>:1 | <c3 g#3>:1 | a3:2 f3 && c3:1~ | <c3 e3>:1 |
 <c2 e3>:1 | g3:2 a3:4 g3 && c3:1 | <a2 f#3>:1 | <g2 fn3>:1 | <c3~ g3>:1 | <c3 g#3>:1 |

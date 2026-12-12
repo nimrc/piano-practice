@@ -69,7 +69,8 @@ function extract() {
       const len = n.Length ? n.Length.RealValue : 0;
       end = Math.max(end, time + len);
       if (n.isRest() || !n.Pitch) continue;
-      if (n.ParentVoiceEntry && n.ParentVoiceEntry.IsGrace) continue;
+      // Grace notes are shown and played in the demo but never required.
+      const grace = !!(n.ParentVoiceEntry && n.ParentVoiceEntry.IsGrace);
       const staff = n.ParentStaffEntry.ParentStaff;
       const instrument = staff.ParentInstrument;
       // The student is the first part; any later part (Beyer's "Teacher" secondo) is accompaniment.
@@ -77,7 +78,7 @@ function extract() {
       const index = instrument.Staves.indexOf(staff);
       const tie = n.NoteTie && n.NoteTie.StartNote !== n;
       const slur = !!(n.NoteSlurs && n.NoteSlurs.length > 0);
-      notes.push({ midi: midiOf(n), hand: part >= 1 ? "T" : index >= 1 ? "L" : "R", tie: !!tie, dur: soundingLength(n, len), fing: fingerOf(n), slur });
+      notes.push({ midi: midiOf(n), hand: part >= 1 ? "T" : index >= 1 ? "L" : "R", tie: !!tie, grace, dur: soundingLength(n, len), fing: fingerOf(n), slur });
     }
     steps.push({ measure: it.CurrentMeasureIndex, time, notes });
     stepMeasures.push(it.CurrentMeasureIndex);

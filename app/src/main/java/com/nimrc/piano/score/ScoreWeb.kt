@@ -148,6 +148,7 @@ class ScoreWeb(
                             duration = n.optDouble("dur", 0.25),
                             finger = n.optInt("fing"),
                             slur = n.optBoolean("slur"),
+                            grace = n.optBoolean("grace"),
                         )
                     },
                 )

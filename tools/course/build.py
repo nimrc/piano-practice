@@ -35,7 +35,8 @@ Events: `c4` `f#5` `bb3` `en4` (natural) with `:4` (1 2 4 8 16 32, dots `.`); th
 duration carries over to the next event. `<c4 e4 g4>:2` chord, `r:4` rest, `R` whole-measure
 rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `<c4-1 g4-5>`),
 `~` tie, `'` staccato, `>` accent, `@` fermata, `?` force accidental, `(` `)` slur start/stop
-(one slur open per voice; `)(` ends one and starts the next). `^d5:8` grace note.
+(one slur open per voice; `)(` ends one and starts the next; `(*` … `)*` is a slur that
+runs into the other staff or voice, one open at a time). `^d5:8` grace note.
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
@@ -119,6 +120,7 @@ class Note:
         self.accent = False
         self.fermata = False
         self.slur = ""  # "(" start, ")" stop, ")(" both
+        self.cross = set()  # marks of self.slur that belong to the cross-staff slur
         self.directions = []
 
     def length(self):
@@ -131,7 +133,7 @@ class Note:
 
 
 EVENT_RE = re.compile(
-    r"^(\^)?(<[^>]*>|[a-g](?:##|#|bb|b|n)?\d|r|s|R)(?::(\d+)(\.*))?([-\d~'>@?()]*)$"
+    r"^(\^)?(<[^>]*>|[a-g](?:##|#|bb|b|n)?\d|r|s|R)(?::(\d+)(\.*))?([-\d~'>@?()*]*)$"
 )
 
 
@@ -173,8 +175,10 @@ def parse_voice(tokens, state, where):
         n.staccato = "'" in mods
         n.accent = ">" in mods
         n.fermata = "@" in mods
-        n.slur = "".join(c for c in mods if c in "()")
-        if n.slur not in ("", "(", ")", ")("):
+        marks = re.findall(r"[()]\*?", mods)
+        n.slur = "".join(k[0] for k in marks)
+        n.cross = {k[0] for k in marks if k.endswith("*")}
+        if n.slur not in ("", "(", ")", ")(") or mods.count("*") != len(n.cross):
             raise SrcError(f"{where}: bad slur marks in {tok!r}")
         if body == "R":
             n.rest = n.measure_rest = True
@@ -544,17 +548,19 @@ class Builder:
                 continue
             n.slur_xml = ""
             if n.slur.startswith(")"):
-                if voice not in self._slurs:
+                key = "cross" if ")" in n.cross else voice
+                if key not in self._slurs:
                     raise SrcError(f"{where}: slur stop without start")
-                num = self._slurs.pop(voice)[1]
+                num = self._slurs.pop(key)[1]
                 n.slur_xml += f'<slur type="stop" number="{num}"/>'
             if n.slur.endswith("("):
-                if voice in self._slurs:
+                key = "cross" if "(" in n.cross else voice
+                if key in self._slurs:
                     raise SrcError(f"{where}: slur start inside an open slur")
-                # slurs open in other voices of the same staff need their own number
-                used = {num for st, num in self._slurs.values() if st == staff}
+                # other open slurs on this staff, or one across staves (staff 0), need their own number
+                used = {num for st, num in self._slurs.values() if key == "cross" or st in (staff, 0)}
                 num = min(set(range(1, 7)) - used)
-                self._slurs[voice] = (staff, num)
+                self._slurs[key] = (0 if key == "cross" else staff, num)
                 n.slur_xml += f'<slur type="start" number="{num}"/>'
             length = mlen if n.measure_rest else n.length()
             total += length
