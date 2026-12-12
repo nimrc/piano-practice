@@ -120,7 +120,10 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     var selectedPackId by remember { mutableStateOf(coursePrefs.getString("selected_pack_id", null)) }
     val activeBook = allBooks.firstOrNull { it.id == selectedPackId } ?: builtinBook.toCourseBook()
 
+    var error by remember { mutableStateOf<String?>(null) }
+
     fun selectBook(cb: CourseBook) {
+        error = null
         if (cb.builtin != null) {
             selectedPackId = null
             coursePrefs.edit().remove("selected_pack_id").apply()
@@ -151,7 +154,6 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     val current = currentEntry(entries, course) { progress[it] }
     val targetIndex = current ?: reviewEntry(entries, { state.store.piece(it.storeKey) }, settings.pass)
     val passed = progress.count { it.status == Status.PASSED }
-    var error by remember(activeBook.id) { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
     var showPacks by remember { mutableStateOf(false) }
     val groups = remember(entries) { CourseIndex.groups(entries) }
@@ -186,19 +188,19 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
         }
     }
 
-    fun open(i: Int) {
-        val builtin = activeBook.builtin
+    fun open(book: CourseBook, listEntries: List<CourseEntry>, i: Int) {
+        val builtin = book.builtin
         if (builtin != null) {
-            if (state.openCourse(builtin, i)) onOpen() else error = "打不开 ${entries[i].file}"
+            if (state.openCourse(builtin, i)) onOpen() else error = "打不开 ${listEntries[i].file}"
         } else {
-            val e = entries.getOrNull(i) ?: return
-            val bytes = packs.readScoreBytes(activeBook, e.file) { path ->
+            val e = listEntries.getOrNull(i) ?: return
+            val bytes = packs.readScoreBytes(book, e.file) { path ->
                 runCatching { context.assets.open(path).use { it.readBytes() } }.getOrNull()
             }
             val xml = bytes?.let { runCatching { MusicXml.decode(it) }.getOrNull() }
             if (xml != null) {
                 state.piece.value = Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand)
-                state.store.saveCourse(activeBook.id, state.store.course(activeBook.id).copy(lastOpened = e.id))
+                state.store.saveCourse(book.id, state.store.course(book.id).copy(lastOpened = e.id))
                 onOpen()
             } else {
                 error = "打不开 ${e.file}"
@@ -256,7 +258,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "hero-${activeBook.id}", span = { GridItemSpan(maxLineSpan) }) {
                     Hero(
                         book = activeBook,
                         entries = entries,
@@ -269,7 +271,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
                             "过关标准：按速度模式${if (p.requireBothHands) "、双手" else ""}、${if (p.percent == 100) "原速" else "${p.percent}% 速度"}、总分 ≥ ${p.score}"
                         },
                         error = error,
-                        onContinue = { targetIndex?.let(::open) },
+                        onContinue = { targetIndex?.let { i -> open(activeBook, entries, i) } },
                     )
                 }
                 for (g in groups) {
@@ -278,7 +280,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
                             Title(g.title, Modifier.padding(start = 8.dp, top = 10.dp), size = 22.sp)
                         }
                     }
-                    items(g.members, key = { it.value.id }) { (i, e) -> EntryCard(e, progress[i], i == current, Modifier) { open(i) } }
+                    items(g.members, key = { it.value.id }) { (i, e) -> EntryCard(e, progress[i], i == current, Modifier) { open(activeBook, entries, i) } }
                 }
             }
         }
