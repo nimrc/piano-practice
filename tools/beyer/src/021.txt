@@ -10,8 +10,8 @@ pages: 26
 focus: 右手二分音符旋律，左手四分音符连奏
 
 [S1]
-{T:Moderato} e5:2-3 c5-1 | e5 c5 | d5 d5-2 | g5-5 f5 | e5 c5 | e5 c5 | d5:4-2 f5-4 e5 d5 | c5 e5 c5:2 ||
-|: d5:2-2 d5 | g5 c5 | d5 d5 | g5 f5 | e5 c5 | e5 c5 | d5:4 f5 e5 d5 | c5 e5 c5:2 :|
+{T:Moderato} e5:2-3( c5-1 | e5 c5 | d5 d5-2 | g5-5 f5 | e5)( c5 | e5 c5 | d5:4-2 f5-4 e5 d5 | c5 e5 c5:2) ||
+|: d5:2-2( d5 | g5 c5 | d5)( d5 | g5 f5 | e5)( c5 | e5 c5 | d5:4 f5 e5 d5 | c5 e5 c5:2) :|
 [S2]
 {legato} c4:4-5 g4-1 e4-3 g4-1 | c4 g4 e4 g4 | f4 g4 f4 g4 | e4 g4 d4 g4 | c4 g4 e4 g4 | c4 g4 e4 g4 | f4:2 g4 | c4:2. e4:4-3 ||
 |: f4:4 g4 f4 g4 | e4 g4 e4 g4 | f4 g4 f4 g4 | e4 g4 d4 g4 | c4 g4 e4 g4 | c4 g4 e4 g4 | f4:2 g4 | c4:1 :|
