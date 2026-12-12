@@ -10,10 +10,10 @@ pages: 40-41
 focus: 左手跨到 g 位（第 5 指在 g、b）；第一、第二结尾
 
 [S1]
-{T:Moderato} e5:8-3 f5 g5 e5 c5-1 d5 e5 c5 | d5-2 e5 f5 d5-2 b4:2-1 | c5:8-2 d5 e5 c5 d5 e5 f5-3 d5 | b4-1 c5 d5 b4 c5:2 ||
-|: f5:4-5 d5-2 e5:2-3 | f5:4-4 d5-2 e5:2 | d5:4 c5 f5 e5 | d5:8 e5 d5 e5 d5 g5-5 f5-4 d5-2 |
-e5:8-3 f5 g5 e5 c5 d5 e5 c5 | d5 e5 f5 d5-2 b4:2-1 | c5:8 d5 e5 c5 d5 e5 f5 d5 | {ending:1} b4 c5 d5 b4 c5:2 :| {ending:2} b4:8 c5 d5 b4 c5:2 |.
+{T:Moderato} e5:8-3( f5 g5 e5 c5-1 d5 e5 c5 | d5-2 e5 f5 d5-2 b4:2-1) | c5:8-2( d5 e5 c5 d5 e5 f5-3 d5 | b4-1 c5 d5 b4 c5:2) ||
+|: f5:4-5( d5-2 e5:2-3 | f5:4-4 d5-2 e5:2 | d5:4 c5 f5 e5 | d5:8 e5 d5 e5 d5 g5-5 f5-4 d5-2 |
+e5:8-3)( f5 g5 e5 c5 d5 e5 c5 | d5 e5 f5 d5-2 b4:2-1) | c5:8( d5 e5 c5 d5 e5 f5 d5 | {ending:1} b4 c5 d5 b4 c5:2) :| {ending:2} b4:8( c5 d5 b4 c5:2) |.
 [S2]
-c4:2-5 e4-3 | f4 g4:8 f4 e4 d4 | c4:2 f4-2 | g4 e4:8 d4 c4 g4 ||
-|: b3:8-5 g4-1 b3 g4 c4-5 g4-1 c4 g4 | b3 g4 b3 g4 c4 g4 c4 g4 | f4-2 g4-1 e4-3 g4 d4-4 g4 c4-5 g4 | g3:2-5 g4-1 |
-c4:2-5 e4-3 | f4 g4:8 f4 e4 d4 | c4:2 f4 | g4 e4:8 d4 c4 g4 :| g4:2 e4:8 g4 c4:4 |.
+c4:2-5 e4-3 | f4 g4:8( f4 e4 d4 | c4:2) f4-2 | g4 e4:8( d4 c4 g4) ||
+|: b3:8-5( g4-1 b3 g4 c4-5 g4-1 c4 g4 | b3 g4 b3 g4 c4 g4 c4 g4 | f4-2 g4-1 e4-3 g4 d4-4 g4 c4-5 g4 | g3:2-5) g4-1 |
+c4:2-5 e4-3 | f4 g4:8( f4 e4 d4 | c4:2) f4 | g4 e4:8( d4 c4 g4) :| g4:2 e4:8( g4 c4:4) |.
