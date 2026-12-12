@@ -9,19 +9,19 @@
 | 页面 | 功能 |
 | --- | --- |
 | 实时 | 在大谱表和键盘上显示正在按下的键（支持和弦，识别延音踏板），并给出音名（C D E 或 do re mi）、和弦名称和谱表位置的文字描述。 |
-| 识谱 | 在高音、低音或大谱表上按所选音域随机出题，可加升降号。按错的键标 ✗（颜色加形状），统计正确率、连对次数和反应时间。 |
-| 跟弹 | 用 OpenSheetMusicDisplay 渲染 MusicXML 曲谱（.musicxml / .xml / .mxl 或内置曲目）。等待模式或按速度模式（节拍器预备拍）；可选左手、右手或双手，另一只手和老师声部由应用演奏（可单独调音量或静音）。可循环指定小节范围；「示范」带光标演奏全曲。速度按目标速度的百分比设置，每首曲子默认从 ♩ = 60 开始（与标注速度无关），「渐进提速」每次得分 ≥ 90 后 +5%。每遍都按音准和节奏评分，给出逐小节热力图，「练难点」循环最差的小节。每遍都会录下来，可回放或导出 .mid。 |
-| 教程 | 顶部切换教程：完整的拜厄 Op. 101 和约翰·汤普森简易钢琴教程第一册（小汤1）。每首显示调性、拍号、练习重点和进度（未开始 / 练习中 / 已过关、最高分、达到的速度），每本书分开记录。「继续」跳到当前一首，顶栏的「目录」显示当前所在的标题、点开可跳到任意标题，「已学到」把之前的标为已过关，过关标准可在设置中调整。 |
-| 音程 | 按给定音程弹出第二个音、说出谱上显示的音程（点按钮或弹两个键），或听辨音程。可配置音程范围（默认小二度到纯八度）、上行 / 下行、旋律 / 和声。 |
-| 节拍器 | 30–240 BPM，预设速度，拍号，强拍重音，点击测速，拍点指示灯，以及节奏检测：每次按键比拍点早或晚多少毫秒（以半拍或四分之一拍为准）。 |
+| 识谱 | 在高音、低音或大谱表上按所选音域随机出题，支持单音、双音与三和弦、常见调号（C / G / D / A / F / B♭ / E♭）以及可选升降号。按错的键标 ✗（颜色加形状），统计正确率、连对次数和反应时间，选项自动持久化。 |
+| 跟弹 | 用 OpenSheetMusicDisplay 渲染 MusicXML 曲谱（.musicxml / .xml / .mxl、内置曲目或持久化保存的已导入曲谱库，启动自动恢复上次打开的曲目），支持谱面缩放（80%–140%）。支持等待模式、弹性跟弹模式（跟随演奏速度自适应）和按速度模式（节拍器预备拍），可配置判定松紧度及可选长音时值检测；可选左手、右手或双手，另一只手和老师声部由应用演奏（可单独调音量或静音）。可在谱面上直接点按或长按小节定位及设置循环范围；「示范」带光标与可选 3D 机器手（显示指法规划状态，并支持等待模式手型预览）演奏全曲。速度按目标速度的百分比设置，每首曲子默认从 ♩ = 60 开始（与标注速度无关），「渐进提速」每次得分 ≥ 90 后 +5%。每遍都按音准和节奏评分，给出逐小节热力图，「练难点」循环最差的小节。每遍都会录下来，可回放或导出 .mid。 |
+| 教程 | 顶部切换内置教程（完整的拜厄 Op. 101 与约翰·汤普森简易钢琴教程第一册 / 小汤1），并支持导入和管理外部 `.zip` 自定义课程包。每首显示调性、拍号、练习重点和进度（未开始 / 练习中 / 已过关、最高分、达到的速度），每本书分开记录，顶部卡片展示全局练琴统计（今日遍数与时长、连续打卡天数、累计命中音数）。「继续练习」跳到当前一首，全部过关后可一键「复习」推荐曲目；顶栏的「目录」显示当前所在的标题、点开可跳到任意标题，「已学到」把之前的标为已过关，过关标准可在设置中调整。 |
+| 音程 | 按给定音程弹出第二个音、说出谱上显示的音程（点按钮或弹两个键），或听辨音程。可配置音程范围（默认小二度到纯八度）、上行 / 下行、旋律 / 和声，选项跨会话持久化。 |
+| 节拍器 | 30–240 BPM，预设速度，拍号，强拍重音，点击测速，拍点指示灯，以及节奏检测：每次按键比拍点早或晚多少毫秒（以半拍或四分之一拍为准），设置跨会话持久化。 |
 
-键盘带 MIDI 输入口时，应用会在键盘本身上播放参考音和伴奏；否则使用内置的立式钢琴采样音色。
+键盘带 MIDI 输入口时，应用会在键盘本身上播放参考音和伴奏（通过 MIDI 第 2 通道发送并带 Soft-Thru 回环过滤，避免键盘回传被误判为用户按键）；否则使用内置的立式钢琴采样音色，空闲时自动挂起音频流以省电。
 
 应用在前台时屏幕保持常亮，练习中途不会熄屏；切到其他应用或按电源键仍会正常熄屏。
 
 ## 运行要求
 
-- Android 16（API 36）或更新版本的手机或平板。
+- Android 13（API 33）或更新版本的手机或平板。
 - 可选：USB（USB-C OTG）或蓝牙 LE MIDI 键盘。
 
 ## 安装
@@ -30,11 +30,21 @@
 
 ## 构建
 
-需要 JDK 17 和 Android SDK（compileSdk 37，minSdk 36），其余依赖由 Gradle wrapper 自动下载。
+需要 JDK 17 和 Android SDK（compileSdk 37，minSdk 33），release 构建启用 R8 代码压缩与资源裁剪，其余依赖由 Gradle wrapper 自动下载。
 
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease      # 启用 R8 压缩与资源裁剪的正式包
 ./gradlew testDebugUnitTest    # 练习逻辑的单元测试
+```
+
+### UI 测试
+
+Jetpack Compose 仪器化 UI 测试位于 `app/src/androidTest/java/com/nimrc/piano/ui/`。可直接对已连接的设备或模拟器运行 Gradle 任务，或使用辅助脚本（无设备连接时会自动启动无头模拟器）：
+
+```sh
+./gradlew connectedDebugAndroidTest
+./scripts/ui-test.sh
 ```
 
 ### 没有键盘时测试
@@ -72,10 +82,10 @@ Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/
 | 包 | 职责 |
 | --- | --- |
 | `midi/` | `MidiController` 基于 `android.media.midi.MidiManager`：列出设备，打开第一个带输出口的 USB（其次蓝牙）设备，热插拔时自动重连，设备有输入口时一并打开。`MidiParser` 处理 running status、实时字节和 SysEx；velocity 为 0 的 note-on 视为 note-off；CC64 驱动 `HeldNotes`。`BleMidiScanner` 扫描 BLE MIDI 服务并交给 `MidiManager.openBluetoothDevice`。 |
-| `audio/` | `AudioEngine` 持有一个流式 `AudioTrack`，由写入线程渲染每个采样，因此节拍器和钢琴音都精确落在对应帧上。`AudioTrack.getTimestamp` 把帧映射到 `System.nanoTime`（MIDI 事件使用的时钟），据此比较按键与拍点，并实现按速度模式的跟谱。`Player` 在绝对时间点播放应用自己的音符：键盘有 MIDI 输入时通过 MIDI，否则用钢琴采样（`PianoSamples`）；采样加载期间由一个小型加法合成器顶替。 |
-| `practice/` | 纯 Kotlin，有单元测试：`SightReadingSession`、`IntervalQuiz`、`WaitFollower` / `TempoFollower`（支持反复记号和拍号变化的跟谱）、`Accompaniment`、`Scoring`（评分、热力图、最难小节、渐进提速）、`Recording`（录制、回放、SMF 写出）、`PracticeStore`（每首曲目一个 JSON，位于 `filesDir/practice`）、`Rhythm`、`TapTempo`。 |
-| `score/` | `MusicXml` 读取 .musicxml / .xml / .mxl；`ScoreWeb` 负责与曲谱 `WebView` 通信（见下文）。 |
-| `course/` | `Course` 列出各本教程（`Book`），读取 `scores/<book>/index.json`，把条目分组成标题并计算教程进度。 |
+| `audio/` | `AudioEngine` 持有一个流式 `AudioTrack`，由写入线程渲染每个采样并在空闲时自动挂起，因此节拍器和钢琴音都精确落在对应帧上同时降低待机耗电。`AudioTrack.getTimestamp` 把帧映射到 `System.nanoTime`（MIDI 事件使用的时钟），据此比较按键与拍点，并实现按速度模式的跟谱。`Player` 在绝对时间点播放应用自己的音符：键盘有 MIDI 输入时通过 MIDI 第 2 通道发送并做 Soft-Thru 回环过滤，否则用钢琴采样（`PianoSamples`）；采样加载期间由一个小型加法合成器顶替。 |
+| `practice/` | 纯 Kotlin，有单元测试：`SightReadingSession`（单音 / 双音 / 三和弦与调号）、`IntervalQuiz`、`WaitFollower` / `ElasticFollower` / `TempoFollower`（支持反复记号、拍号变化、判定松紧度及可选 `HoldChecker` 长音时值检测）、`Accompaniment`、`Scoring`（评分、热力图、最难小节、渐进提速）、`Recording`（录制、回放、SMF 写出）、`PracticeStore`（位于 `filesDir/practice` 的异步原子持久化、已导入曲谱库与全局练琴统计）、`Rhythm`、`TapTempo`。 |
+| `score/` | `MusicXml` 读取 .musicxml / .xml / .mxl；`ScoreWeb` 负责与曲谱 `WebView` 通信（支持小节点按/长按循环与谱面缩放）；`HandsWeb` 托管 3D 机器手并暴露指法规划状态。 |
+| `course/` | `Course` 列出内置教程（`Book`）与外部导入的 `.zip` 课程包（`CoursePacks`），读取 `index.json`，把条目分组成标题并计算教程进度与复习推荐（`reviewEntry`）。 |
 | `music/` | 带拼写的音符、谱表几何、按度数拼写的音程（C + 小三度 = E♭）、和弦名称。 |
 | `update/` | `UpdateManifest` 解析并校验 `latest.json`；`UpdateChecker` 每天最多读取一次，并记住跳过的版本（见[更新检查](#更新检查)）。 |
 | `ui/` | 视觉规范见 [`DESIGN.md`](DESIGN.md)（Slate，默认深色）。组件来自 [COUI](https://github.com/suqi8/coui)，主题取自 `ui/theme/Tokens.kt`；液态玻璃只用于悬浮顶栏、侧边栏和弹出面板（`ui/Glass.kt`），从不覆盖曲谱或琴键。`PianoApp` 是外壳，`GrandStaff` 在 Compose `Canvas` 上绘制单音、和弦和音程。 |
@@ -83,6 +93,10 @@ Kotlin + Jetpack Compose，单模块（`app/`），源码在 `app/src/main/java/
 曲谱由 [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/) 2.3.1 渲染，打包在 `app/src/main/assets/osmd/`，在 `WebView` 中离线加载（`score.html`、`score.js`）。网页只负责渲染、移动光标和给音符上色，跟谱逻辑全部在 Kotlin 中。
 
 ## 内容
+
+### 3D 机器手
+
+示范时的角落动画是一个小型网页（`web/hands`，构建到 `app/src/main/assets/hands`），基于 Chris Simpkins 的 mechanical-pianist 指法、动作规划与手部模型。`score/HandsWeb.kt` 通过 `WebViewAssetLoader` 托管该页面，在规划指法时显示「指法规划中…」状态提示，并支持在等待模式下预览当前手型（「看当前手型」）。可在设置 → 示范时显示机器手（默认开启）中关闭。
 
 ### 钢琴音色
 

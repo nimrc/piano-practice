@@ -1,5 +1,6 @@
 package com.nimrc.piano.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +26,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +44,7 @@ import com.nimrc.piano.practice.Rhythm
 import com.nimrc.piano.practice.RhythmHit
 import com.nimrc.piano.practice.TapTempo
 import com.nimrc.piano.ui.LocalCompact
+import com.nimrc.piano.ui.TestTags
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.text.TextStyle
@@ -70,13 +75,55 @@ import kotlin.math.roundToInt
 
 @Composable
 fun MetronomeScreen(state: AppState) {
-    var bpm by rememberSaveable { mutableIntStateOf(80) }
-    var beats by rememberSaveable { mutableIntStateOf(4) }
-    var unit by rememberSaveable { mutableIntStateOf(4) }
-    var accent by rememberSaveable { mutableStateOf(true) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("metronome_prefs", Context.MODE_PRIVATE) }
+    var bpm by remember { mutableIntStateOf(prefs.getInt("bpm", 80).coerceIn(TapTempo.MIN_BPM, TapTempo.MAX_BPM)) }
+    var beats by remember { mutableIntStateOf(prefs.getInt("beats", 4).coerceIn(1, 12)) }
+    var unit by remember { mutableIntStateOf(prefs.getInt("unit", 4).let { if (it in listOf(2, 4, 8)) it else 4 }) }
+    var accent by remember { mutableStateOf(prefs.getBoolean("accent", true)) }
     var running by remember { mutableStateOf(false) }
-    var detect by rememberSaveable { mutableStateOf(true) }
-    var subdivision by rememberSaveable { mutableIntStateOf(1) }
+    var detect by remember { mutableStateOf(prefs.getBoolean("detect", true)) }
+    var subdivision by remember { mutableIntStateOf(prefs.getInt("subdivision", 1).let { if (it in listOf(1, 2, 4)) it else 1 }) }
+
+    fun setBpm(next: Int) {
+        val clamped = next.coerceIn(TapTempo.MIN_BPM, TapTempo.MAX_BPM)
+        bpm = clamped
+        prefs.edit().putInt("bpm", clamped).apply()
+    }
+
+    fun setBeats(next: Int) {
+        val clamped = next.coerceIn(1, 12)
+        beats = clamped
+        prefs.edit().putInt("beats", clamped).apply()
+    }
+
+    fun setUnit(next: Int) {
+        unit = next
+        prefs.edit().putInt("unit", next).apply()
+    }
+
+    fun setTimeSig(nextBeats: Int, nextUnit: Int) {
+        val clamped = nextBeats.coerceIn(1, 12)
+        beats = clamped
+        unit = nextUnit
+        prefs.edit().putInt("beats", clamped).putInt("unit", nextUnit).apply()
+    }
+
+    fun setAccent(next: Boolean) {
+        accent = next
+        prefs.edit().putBoolean("accent", next).apply()
+    }
+
+    fun setDetect(next: Boolean) {
+        detect = next
+        prefs.edit().putBoolean("detect", next).apply()
+    }
+
+    fun setSubdivision(next: Int) {
+        subdivision = next
+        prefs.edit().putInt("subdivision", next).apply()
+    }
+
     val tap = remember { TapTempo() }
     val compact = LocalCompact.current
     var position by remember { mutableDoubleStateOf(-1.0) }
@@ -117,7 +164,7 @@ fun MetronomeScreen(state: AppState) {
 
     TopBarActions {
         for ((b, u) in listOf(2 to 4, 3 to 4, 4 to 4, 6 to 8)) {
-            Toggle("$b/$u", beats == b && unit == u, { beats = b; unit = u })
+            Toggle("$b/$u", beats == b && unit == u, { setTimeSig(b, u) })
         }
         Grow()
         PrimaryPill(if (running) "停止" else "开始", { running = !running }, icon = if (running) COUIIcons.Pause else COUIIcons.Play)
@@ -127,26 +174,31 @@ fun MetronomeScreen(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             PaperCard(Modifier.weight(1f).fillMaxHeight(), padding = if (compact) 12.dp else 24.dp) {
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(
+                    Modifier
+                        .testTag(TestTags.METRONOME_BPM)
+                        .semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.Bottom,
+                ) {
                     Text("$bpm", color = t.ink, style = TextStyle(fontFamily = t.serif, fontWeight = t.figureWeight, fontSize = if (compact) 64.sp else 112.sp, lineHeight = if (compact) 64.sp else 112.sp))
                     Text(" BPM · $beats/$unit", Modifier.padding(bottom = if (compact) 8.dp else 18.dp), color = t.secondary, fontSize = if (compact) 18.sp else 24.sp)
                 }
                 Slider(
                     value = bpm.toFloat(),
-                    onValueChange = { bpm = it.roundToInt() },
+                    onValueChange = { setBpm(it.roundToInt()) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     valueRange = TapTempo.MIN_BPM.toFloat()..TapTempo.MAX_BPM.toFloat(),
                     showKeyPoints = false,
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (p in BPM_PRESETS) SoftPill("$p", { bpm = p }, selected = bpm == p)
+                    for (p in BPM_PRESETS) SoftPill("$p", { setBpm(p) }, selected = bpm == p)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (d in listOf(-5, -1, 1, 5)) {
-                        SoftPill(if (d > 0) "+$d" else "−${-d}", { bpm = (bpm + d).coerceIn(TapTempo.MIN_BPM, TapTempo.MAX_BPM) })
+                        SoftPill(if (d > 0) "+$d" else "−${-d}", { setBpm(bpm + d) })
                     }
                     Grow()
-                    PrimaryPill("Tap", { tap.tap(System.currentTimeMillis())?.let { bpm = it } }, accent = true)
+                    PrimaryPill("Tap", { tap.tap(System.currentTimeMillis())?.let(::setBpm) }, accent = true)
                 }
             }
             PaperCard(Modifier.weight(1f).fillMaxHeight(), padding = if (compact) 12.dp else 24.dp) {
@@ -200,19 +252,19 @@ fun MetronomeScreen(state: AppState) {
     GlassSheet(showOptions, "节拍器选项", { showOptions = false }) {
         PaperCard(padding = 0.dp) {
             CardListGroup {
-                item { StepperPreference(beats, { beats = it }, "每小节拍数", minValue = 1, maxValue = 12) }
+                item { StepperPreference(beats, ::setBeats, "每小节拍数", minValue = 1, maxValue = 12) }
                 item {
                     BasicComponent(title = "以几分音符为一拍", endActions = {
-                        Segments(listOf("2 分", "4 分", "8 分"), listOf(2, 4, 8).indexOf(unit).coerceAtLeast(0), { unit = listOf(2, 4, 8)[it] }, Modifier.width(220.dp))
+                        Segments(listOf("2 分", "4 分", "8 分"), listOf(2, 4, 8).indexOf(unit).coerceAtLeast(0), { setUnit(listOf(2, 4, 8)[it]) }, Modifier.width(220.dp))
                     })
                 }
-                item { SwitchPreference(accent, { accent = it }, "首拍重音") }
-                item { SwitchPreference(detect, { detect = it }, "节奏检测", summary = "比较按键和拍点，显示快慢多少毫秒") }
+                item { SwitchPreference(accent, ::setAccent, "首拍重音") }
+                item { SwitchPreference(detect, ::setDetect, "节奏检测", summary = "比较按键和拍点，显示快慢多少毫秒") }
                 if (detect) {
                     item {
                         BasicComponent(title = "对齐到", endActions = {
                             val subs = listOf(1 to "每拍", 2 to "半拍", 4 to "1/4 拍")
-                            Segments(subs.map { it.second }, subs.indexOfFirst { it.first == subdivision }.coerceAtLeast(0), { subdivision = subs[it].first }, Modifier.width(240.dp))
+                            Segments(subs.map { it.second }, subs.indexOfFirst { it.first == subdivision }.coerceAtLeast(0), { setSubdivision(subs[it].first) }, Modifier.width(240.dp))
                         })
                     }
                 }
@@ -231,7 +283,13 @@ private fun DeviationStrip(hits: List<RhythmHit>) {
     val off = t.wrong
     val early = t.missed
     val axis = t.tertiary
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(60.dp)) {
+    androidx.compose.foundation.Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .testTag(TestTags.DEVIATION_STRIP)
+            .semantics { contentDescription = "节奏偏移 ${hits.size} 次" },
+    ) {
         val mid = size.width / 2
         drawLine(axis, androidx.compose.ui.geometry.Offset(mid, 0f), androidx.compose.ui.geometry.Offset(mid, size.height), 2f)
         hits.forEachIndexed { i, h ->

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +27,7 @@ import com.nimrc.piano.music.nameChord
 import com.nimrc.piano.ui.GrandStaff
 import com.nimrc.piano.ui.Grow
 import com.nimrc.piano.ui.LocalCompact
+import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.Title
 import com.nimrc.piano.ui.TopBarActions
 import com.nimrc.piano.ui.theme.LocalTokens
@@ -64,7 +66,13 @@ fun LiveScreen(state: AppState) {
     TopBarActions(keepTitle = true) {
         Grow()
         // Lit while the sustain pedal is down; a filled dot, not just a colour change.
-        Text(if (pedal) "● 延音踏板" else "○ 延音踏板", color = if (pedal) t.accent else t.tertiary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            if (pedal) "● 延音踏板" else "○ 延音踏板",
+            Modifier.testTag(TestTags.LIVE_PEDAL),
+            color = if (pedal) t.accent else t.tertiary,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -73,7 +81,12 @@ fun LiveScreen(state: AppState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Title(names.ifEmpty { "--" }, size = if (compact) 36.sp else 56.sp, color = if (live) t.ink else t.secondary)
+            Title(
+                names.ifEmpty { "--" },
+                Modifier.testTag(TestTags.LIVE_NOTE_TITLE),
+                size = if (compact) 36.sp else 56.sp,
+                color = if (live) t.ink else t.secondary,
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     chord ?: position ?: if (shown.isEmpty()) "弹奏键盘，或点下方琴键" else "",

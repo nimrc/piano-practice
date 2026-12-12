@@ -1,5 +1,6 @@
 package com.nimrc.piano.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,11 +34,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
@@ -60,11 +61,51 @@ import com.nimrc.piano.ui.Stats
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IntervalScreen(state: AppState) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("interval_prefs", Context.MODE_PRIVATE) }
     val settings by state.settings.collectAsStateWithLifecycle()
-    var mode by rememberSaveable { mutableStateOf(IntervalMode.PLAY_SECOND) }
-    var enabled by remember { mutableStateOf(Interval.BEGINNER) }
-    var directions by remember { mutableStateOf(setOf(IntervalDirection.UP)) }
-    var harmonic by rememberSaveable { mutableStateOf(false) }
+    var mode by remember {
+        val saved = prefs.getString("mode", null)
+        mutableStateOf(runCatching { IntervalMode.valueOf(saved!!) }.getOrDefault(IntervalMode.PLAY_SECOND))
+    }
+    var enabled by remember {
+        val saved = prefs.getStringSet("enabled", null)
+            ?.mapNotNull { runCatching { Interval.valueOf(it) }.getOrNull() }
+            ?.toSet()
+            ?.takeIf { it.isNotEmpty() }
+            ?: Interval.BEGINNER
+        mutableStateOf(saved)
+    }
+    var directions by remember {
+        val saved = prefs.getStringSet("directions", null)
+            ?.mapNotNull { runCatching { IntervalDirection.valueOf(it) }.getOrNull() }
+            ?.toSet()
+            ?.takeIf { it.isNotEmpty() }
+            ?: setOf(IntervalDirection.UP)
+        mutableStateOf(saved)
+    }
+    var harmonic by remember { mutableStateOf(prefs.getBoolean("harmonic", false)) }
+
+    fun setMode(next: IntervalMode) {
+        mode = next
+        prefs.edit().putString("mode", next.name).apply()
+    }
+
+    fun setEnabled(next: Set<Interval>) {
+        enabled = next
+        prefs.edit().putStringSet("enabled", next.mapTo(HashSet()) { it.name }).apply()
+    }
+
+    fun setDirections(next: Set<IntervalDirection>) {
+        directions = next
+        prefs.edit().putStringSet("directions", next.mapTo(HashSet()) { it.name }).apply()
+    }
+
+    fun setHarmonic(next: Boolean) {
+        harmonic = next
+        prefs.edit().putBoolean("harmonic", next).apply()
+    }
+
     val compact = LocalCompact.current
     val config = IntervalConfig(mode, enabled, directions, harmonic)
     val quiz = remember(config) { IntervalQuiz(config) }
@@ -140,7 +181,7 @@ fun IntervalScreen(state: AppState) {
     }
 
     TopBarActions {
-        Segments(IntervalMode.entries.map { it.zh }, IntervalMode.entries.indexOf(mode), { mode = IntervalMode.entries[it] }, Modifier.width(if (compact) 340.dp else 400.dp))
+        Segments(IntervalMode.entries.map { it.zh }, IntervalMode.entries.indexOf(mode), { setMode(IntervalMode.entries[it]) }, Modifier.width(if (compact) 340.dp else 400.dp))
         Grow()
         SoftPill(if (compact) null else if (mode == IntervalMode.EAR) "重播" else "听一听", { playQuestion(q) }, icon = COUIIcons.VolumeUp, desc = "听一听")
         PrimaryPill("下一题", ::next, icon = if (compact) null else COUIIcons.ChevronForward)
@@ -191,16 +232,16 @@ fun IntervalScreen(state: AppState) {
         SheetSection("方向")
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (d in IntervalDirection.entries) {
-                Toggle(d.zh, d in directions, { directions = if (d in directions && directions.size > 1) directions - d else directions + d })
+                Toggle(d.zh, d in directions, { setDirections(if (d in directions && directions.size > 1) directions - d else directions + d) })
             }
             if (mode != IntervalMode.PLAY_SECOND) {
-                Toggle("和声音程（同时响）", harmonic, { harmonic = !harmonic })
+                Toggle("和声音程（同时响）", harmonic, { setHarmonic(!harmonic) })
             }
         }
         SheetSection("音程范围（${enabled.size}）")
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (iv in Interval.entries) {
-                Toggle(iv.zh, iv in enabled, { enabled = if (iv in enabled && enabled.size > 1) enabled - iv else enabled + iv })
+                Toggle(iv.zh, iv in enabled, { setEnabled(if (iv in enabled && enabled.size > 1) enabled - iv else enabled + iv) })
             }
         }
     }
