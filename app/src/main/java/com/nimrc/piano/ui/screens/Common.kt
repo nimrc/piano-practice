@@ -18,6 +18,8 @@ import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.PianoKeyboard
 
 
+fun isKeyboardHidden(compact: Boolean, midiConnected: Boolean): Boolean = compact && midiConnected
+
 @Composable
 fun Keyboard(
     state: AppState,
@@ -33,7 +35,7 @@ fun Keyboard(
     val midi by state.midi.state.collectAsStateWithLifecycle()
     val compact = LocalCompact.current
     // On a phone with a keyboard plugged in, the score needs the room more than the on-screen keys.
-    if (compact && midi.connected != null) return
+    if (isKeyboardHidden(compact, midi.connected != null)) return
     PianoKeyboard(
         low = low,
         high = high,

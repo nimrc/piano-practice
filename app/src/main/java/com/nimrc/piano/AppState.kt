@@ -2,23 +2,25 @@ package com.nimrc.piano
 
 import android.app.Application
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nimrc.piano.audio.AudioEngine
 import com.nimrc.piano.audio.PianoSamples
 import com.nimrc.piano.audio.Player
-import com.nimrc.piano.course.PassCriteria
 import com.nimrc.piano.course.Book
 import com.nimrc.piano.course.CourseEntry
 import com.nimrc.piano.course.CourseIndex
+import com.nimrc.piano.course.CoursePacks
+import com.nimrc.piano.course.PassCriteria
 import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.Ladder
 import com.nimrc.piano.practice.Mix
 import com.nimrc.piano.practice.PracticeStore
+import com.nimrc.piano.practice.TimingTolerance
+import com.nimrc.piano.score.LoadedScore
 import com.nimrc.piano.score.MusicXml
+import com.nimrc.piano.score.ScoreWeb
 import com.nimrc.piano.update.UpdateChecker
 import java.io.File
 import kotlin.concurrent.thread
@@ -76,6 +78,9 @@ data class Settings(
     val showHands: Boolean = true,
     val handsPlace: HandsPlace = HandsPlace(),
     val pass: PassCriteria = PassCriteria(),
+    val scoreZoom: Int = 100,
+    val timingTolerance: TimingTolerance = TimingTolerance.STANDARD,
+    val checkDuration: Boolean = false,
 ) {
     val mix: Mix
         get() = Mix(
@@ -143,10 +148,107 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val ble = BleMidiScanner(app)
     val player = Player(audio, midi)
     val store = PracticeStore(File(app.filesDir, "practice"))
+    val coursePacks = CoursePacks(File(app.filesDir, "courses"))
     val updates = UpdateChecker(app)
 
     /** The score open in 跟弹; the 教程 page sets it before switching tabs. */
     val piece = MutableStateFlow<Piece?>(null)
+
+    fun setPiece(p: Piece) {
+        piece.value = p
+        store.lastOpenedPieceKey = p.key
+    }
+
+    /** Restores the last opened piece from [PracticeStore.lastOpenedPieceKey], or null if missing. */
+    fun loadSavedPiece(builtInLoader: (String) -> Piece?): Piece? {
+        val key = store.lastOpenedPieceKey ?: return null
+        if (key.startsWith("import:")) {
+            val xml = store.loadImportedXml(key) ?: return null
+            val meta = store.listImports().firstOrNull { it.key == key }
+            return Piece(key, meta?.name ?: "已导入曲谱", xml, meta?.quarterBpm)
+        }
+        if (key.startsWith("builtin:")) {
+            return builtInLoader(key)
+        }
+        val sep = key.indexOf(':')
+        if (sep <= 0) return null
+        val bookId = key.substring(0, sep)
+        val entryId = key.substring(sep + 1)
+        Book.of(bookId)?.let { b ->
+            val entries = course(b)
+            val idx = entries.indexOfFirst { it.id == entryId }
+            if (idx >= 0) {
+                val e = entries[idx]
+                val xml = runCatching {
+                    MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
+                }.getOrNull() ?: return null
+                return Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(b, idx))
+            }
+        }
+        val customBook = coursePacks.list().firstOrNull { it.id == bookId && it.builtin == null } ?: return null
+        val entry = coursePacks.entries(customBook) { null }.firstOrNull { it.id == entryId } ?: return null
+        val bytes = coursePacks.readScoreBytes(customBook, entry.file) { null } ?: return null
+        val xml = runCatching { MusicXml.decode(bytes) }.getOrNull() ?: return null
+        return Piece(entry.storeKey, entry.label, xml, entry.bpm, entry.studentHand, null)
+    }
+
+    // Retained ScoreWeb across tab switches so OSMD does not reload on tab re-entry.
+    private var retainedScoreWeb: ScoreWeb? = null
+    private var scoreOnLoaded: (LoadedScore) -> Unit = {}
+    private var scoreOnError: (String) -> Unit = {}
+    var lastLoadedXml: String? = null
+        private set
+    var lastLoadedScore: LoadedScore? = null
+        private set
+
+    fun acquireScoreWeb(
+        onLoaded: (LoadedScore) -> Unit,
+        onError: (String) -> Unit,
+        onMeasureTap: (Int) -> Unit = {},
+        onMeasureLongPress: (Int) -> Unit = {},
+    ): ScoreWeb {
+        scoreOnLoaded = onLoaded
+        scoreOnError = onError
+        val web = retainedScoreWeb ?: ScoreWeb(
+            getApplication(),
+            onLoaded = { loaded ->
+                lastLoadedScore = loaded
+                scoreOnLoaded(loaded)
+            },
+            onError = { err ->
+                lastLoadedXml = null
+                lastLoadedScore = null
+                scoreOnError(err)
+            },
+            onMeasureTap = onMeasureTap,
+            onMeasureLongPress = onMeasureLongPress,
+        ).also {
+            it.setTeacherVisible(_settings.value.showTeacher)
+            it.setZoom(_settings.value.scoreZoom / 100.0)
+            retainedScoreWeb = it
+        }
+        web.onMeasureTap = onMeasureTap
+        web.onMeasureLongPress = onMeasureLongPress
+        return web
+    }
+
+    fun releaseScoreWebCallbacks() {
+        scoreOnLoaded = {}
+        scoreOnError = {}
+        retainedScoreWeb?.let {
+            it.onMeasureTap = {}
+            it.onMeasureLongPress = {}
+        }
+    }
+
+    /** Returns the cached [LoadedScore] when [xml] is already rendered, otherwise loads it. */
+    fun loadScoreIfNeeded(web: ScoreWeb, xml: String): LoadedScore? {
+        if (xml == lastLoadedXml && lastLoadedScore != null) return lastLoadedScore
+        lastLoadedXml = xml
+        lastLoadedScore = null
+        web.load(xml)
+        return null
+    }
 
     /** The book shown on the 教程 page. */
     private val _book = MutableStateFlow(Book.of(prefs.getString("book", null)) ?: Book.BEYER)
@@ -172,13 +274,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
         val xml = runCatching {
             MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
         }.getOrNull() ?: return false
-        piece.value = Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(book, index))
+        setPiece(Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(book, index)))
         store.saveCourse(book.id, store.course(book.id).copy(lastOpened = e.id))
         return true
     }
 
     private val injectParser = MidiParser()
-    private val main = Handler(Looper.getMainLooper())
 
     init {
         current = this
@@ -217,16 +318,19 @@ class AppState(app: Application) : AndroidViewModel(app) {
         audio.stop()
         ble.stop()
         input.reset()
+        store.flush()
     }
 
     private fun onMidi(m: MidiMessage, timestamp: Long) {
         val t = if (timestamp > 0) timestamp else System.nanoTime()
         when (m) {
             is MidiMessage.NoteOn -> {
+                if (player.isLoopbackEcho(m.channel, m.note, t)) return
                 input.emit(InputEvent.NoteOn(m.note, m.velocity, t, Source.MIDI))
                 if (_settings.value.monitorInput) audio.noteOn(m.note, m.velocity)
             }
             is MidiMessage.NoteOff -> {
+                if (player.isLoopbackEcho(m.channel, m.note, t)) return
                 input.emit(InputEvent.NoteOff(m.note, t, Source.MIDI))
                 if (_settings.value.monitorInput) audio.noteOff(m.note)
             }
@@ -255,16 +359,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
      * With [stepMs] > 0 the notes play one after another.
      */
     fun playReference(midis: List<Int>, durationMs: Double = 900.0, stepMs: Double = 0.0) {
-        if (midi.state.value.canSend) {
-            // Not every MIDI transport honours future timestamps, so the delays are ours; a few ms of jitter is fine here.
-            midis.forEachIndexed { i, m ->
-                val on = (i * stepMs).toLong()
-                main.postDelayed({ midi.send(byteArrayOf(0x90.toByte(), m.toByte(), 80)) }, on)
-                main.postDelayed({ midi.send(byteArrayOf(0x80.toByte(), m.toByte(), 0)) }, on + durationMs.toLong())
-            }
-        } else {
-            audio.play(midis, durationMs, stepMs)
-        }
+        player.sendReference(midis, durationMs, stepMs)
     }
 
     // ---- Settings ----
@@ -293,6 +388,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putBoolean("passBothHands", s.pass.requireBothHands)
             .putInt("passPercent", s.pass.percent)
             .putInt("passScore", s.pass.score)
+            .putInt("scoreZoom", s.scoreZoom)
+            .putString("timingTolerance", s.timingTolerance.name)
+            .putBoolean("checkDuration", s.checkDuration)
             .apply()
     }
 
@@ -325,11 +423,18 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 percent = prefs.getInt("passPercent", d.pass.percent),
                 score = prefs.getInt("passScore", d.pass.score),
             ),
+            scoreZoom = prefs.getInt("scoreZoom", d.scoreZoom).coerceIn(80, 140),
+            timingTolerance = runCatching { TimingTolerance.valueOf(prefs.getString("timingTolerance", null)!!) }.getOrDefault(d.timingTolerance),
+            checkDuration = prefs.getBoolean("checkDuration", d.checkDuration),
         )
     }
 
     override fun onCleared() {
         onBackground()
+        retainedScoreWeb?.destroy()
+        retainedScoreWeb = null
+        lastLoadedXml = null
+        lastLoadedScore = null
         player.release()
         if (current === this) current = null
     }

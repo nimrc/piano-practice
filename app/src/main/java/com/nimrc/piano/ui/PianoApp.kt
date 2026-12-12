@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -53,6 +55,7 @@ import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.ConnectionStatus
 import com.nimrc.piano.midi.MidiState
 import com.nimrc.piano.music.NoteNaming
+import com.nimrc.piano.practice.TimingTolerance
 import com.nimrc.piano.ui.screens.CourseScreen
 import com.nimrc.piano.ui.screens.IntervalScreen
 import com.nimrc.piano.ui.screens.LiveScreen
@@ -155,6 +158,7 @@ fun PianoApp(state: AppState, initialTab: Tab = Tab.LIVE) {
         if (compact) Chrome(true, rail = 64.dp, bar = 56.dp, gap = 6.dp, insets, ltr) else Chrome(false, rail = 84.dp, bar = 64.dp, gap = 12.dp, insets, ltr)
     }
     val backdrop = rememberLayerBackdrop()
+    val stateHolder = rememberSaveableStateHolder()
 
     CompositionLocalProvider(LocalCompact provides compact, LocalChrome provides chrome, LocalGlassBackdrop provides backdrop) {
         Scaffold(
@@ -165,10 +169,14 @@ fun PianoApp(state: AppState, initialTab: Tab = Tab.LIVE) {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
                     Haze()
-                    if (tab.scrollsUnder) Page(state, tab) { tab = it }
+                    if (tab.scrollsUnder) {
+                        stateHolder.SaveableStateProvider(tab.name) { Page(state, tab) { tab = it } }
+                    }
                 }
                 if (!tab.scrollsUnder) {
-                    Box(Modifier.fillMaxSize().padding(chrome.content)) { Page(state, tab) { tab = it } }
+                    Box(Modifier.fillMaxSize().padding(chrome.content)) {
+                        stateHolder.SaveableStateProvider(tab.name) { Page(state, tab) { tab = it } }
+                    }
                 }
                 Rail(tab, chrome) { tab = it }
                 TopBar(tab, chrome, midi, onStatus = { showDevices = true }, onSettings = { showSettings = true })
@@ -198,6 +206,7 @@ private fun Rail(tab: Tab, chrome: Chrome, onTab: (Tab) -> Unit) {
     val shape = RoundedCornerShape(if (chrome.compact) 24.dp else 30.dp)
     Box(
         Modifier
+            .testTag(TestTags.RAIL)
             .padding(chrome.insets.let { PaddingValues(start = it.calculateStartPadding(chrome.ltr), top = it.calculateTopPadding(), bottom = it.calculateBottomPadding()) })
             .padding(chrome.gap)
             .width(chrome.rail)
@@ -217,6 +226,7 @@ private fun Rail(tab: Tab, chrome: Chrome, onTab: (Tab) -> Unit) {
                     onClick = { onTab(x) },
                     icon = x.icon,
                     label = x.zh,
+                    modifier = Modifier.testTag(TestTags.railTab(x.name)),
                     colors = NavigationRailDefaults.itemColors(selectedColor = t.accent, unselectedColor = t.secondary, pressedColor = t.ink),
                 )
             }
@@ -230,6 +240,7 @@ private fun TopBar(tab: Tab, chrome: Chrome, midi: MidiState, onStatus: () -> Un
     val i = chrome.insets
     Row(
         Modifier
+            .testTag(TestTags.TOP_BAR)
             .padding(start = i.calculateStartPadding(chrome.ltr) + chrome.gap * 2 + chrome.rail, top = i.calculateTopPadding() + chrome.gap, end = i.calculateEndPadding(chrome.ltr) + chrome.gap)
             .fillMaxWidth()
             .height(chrome.bar)
@@ -244,7 +255,7 @@ private fun TopBar(tab: Tab, chrome: Chrome, midi: MidiState, onStatus: () -> Un
             actions?.invoke(this)
         }
         MidiStatus(midi, chrome.compact, onStatus)
-        IconButton(onClick = onSettings, minWidth = Touch, minHeight = Touch, material = false) {
+        IconButton(onClick = onSettings, modifier = Modifier.testTag(TestTags.SETTINGS_BTN), minWidth = Touch, minHeight = Touch, material = false) {
             Icon(COUIIcons.Settings, "设置", Modifier.size(24.dp), tint = t.ink)
         }
     }
@@ -262,7 +273,7 @@ fun MidiStatus(midi: MidiState, compact: Boolean, onClick: () -> Unit) {
         else -> Triple("○", t.secondary, "未连接 MIDI")
     }
     // Kept short so the page's own controls keep their room; the full name is in the devices sheet.
-    SoftPillContent(onClick, Modifier.widthIn(max = 170.dp)) {
+    SoftPillContent(onClick, Modifier.testTag(TestTags.MIDI_STATUS).widthIn(max = 170.dp)) {
         Text(mark, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         // On a phone the glyph alone says it; the name is one tap away.
         if (!compact) {
@@ -337,6 +348,9 @@ private fun DevicesSheet(show: Boolean, state: AppState, midi: MidiState, onDism
 @Composable
 private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit) {
     val s by state.settings.collectAsStateWithLifecycle()
+    val storeVersion by state.store.version.collectAsStateWithLifecycle()
+    val stats = remember(show, storeVersion) { state.store.stats() }
+    val t = LocalTokens.current
     GlassSheet(show, "设置", onDismiss) {
         SheetSection("显示")
         PaperCard(padding = 0.dp) {
@@ -351,6 +365,16 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                         Segments(listOf("C D E", "do re mi"), s.naming.ordinal, { i -> state.updateSettings { it.copy(naming = NoteNaming.entries[i]) } }, Modifier.width(200.dp))
                     })
                 }
+                item {
+                    StepperPreference(
+                        s.scoreZoom,
+                        { v -> state.updateSettings { it.copy(scoreZoom = v) } },
+                        "谱面大小 %",
+                        minValue = 80,
+                        maxValue = 140,
+                        step = 10,
+                    )
+                }
                 item { SwitchPreference(s.preferFlat, { v -> state.updateSettings { it.copy(preferFlat = v) } }, "黑键用降号拼写", summary = "D♭ 而不是 C♯") }
                 item { SwitchPreference(s.showLandmarks, { v -> state.updateSettings { it.copy(showLandmarks = v) } }, "锚点辅助线", summary = "C3 · F3 · C4 · G4 · C5") }
                 item {
@@ -360,19 +384,65 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                 item { SwitchPreference(s.monitorInput, { v -> state.updateSettings { it.copy(monitorInput = v) } }, "App 跟随 MIDI 输入发声", summary = "键盘没有喇叭时打开") }
             }
         }
-        SheetSection("渐进提速（跟弹 · 按速度）")
+        SheetSection("跟弹与判定")
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item { StepperPreference(s.ladder.startBpm, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(startBpm = v)) } }, "起始速度 ♩/分", minValue = 30, maxValue = 200, step = 5) }
                 item { StepperPreference(s.ladder.passScore, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }, "提速需要的分数", minValue = 50, maxValue = 100, step = 5) }
+                item {
+                    BasicComponent(
+                        title = "判定松紧度",
+                        summary = "误差容限 ±${s.timingTolerance.toleranceMs.toInt()} ms · 满分 ±${s.timingTolerance.fullCreditMs.toInt()} ms",
+                        endActions = {
+                            Segments(
+                                TimingTolerance.entries.map { it.zh },
+                                s.timingTolerance.ordinal,
+                                { i -> state.updateSettings { it.copy(timingTolerance = TimingTolerance.entries[i]) } },
+                                Modifier.width(220.dp),
+                            )
+                        },
+                    )
+                }
+                item {
+                    SwitchPreference(
+                        s.checkDuration,
+                        { v -> state.updateSettings { it.copy(checkDuration = v) } },
+                        "长音时值检测",
+                        summary = "按速度模式下检测长音是否按够拍数",
+                    )
+                }
             }
         }
-        SheetSection("拜厄过关标准")
+        SheetSection("教程过关标准")
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item { SwitchPreference(s.pass.requireBothHands, { v -> state.updateSettings { it.copy(pass = it.pass.copy(requireBothHands = v)) } }, "必须双手") }
                 item { StepperPreference(s.pass.percent, { v -> state.updateSettings { it.copy(pass = it.pass.copy(percent = v)) } }, "速度至少 %", minValue = 50, maxValue = 120, step = 5) }
                 item { StepperPreference(s.pass.score, { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }, "总分至少", minValue = 50, maxValue = 100, step = 5) }
+            }
+        }
+        SheetSection("练琴统计")
+        PaperCard(padding = 0.dp) {
+            CardListGroup {
+                item {
+                    BasicComponent(
+                        title = "今日练习",
+                        endActions = { Text("${stats.todayAttempts} 遍 · ${stats.todayMinutes} 分钟", color = t.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                    )
+                }
+                item {
+                    BasicComponent(
+                        title = "连续打卡",
+                        summary = "累计练习 ${stats.totalDays} 天",
+                        endActions = { Text("${stats.streakDays} 天", color = t.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                    )
+                }
+                item {
+                    BasicComponent(
+                        title = "累计命中音符",
+                        endActions = { Text("${stats.totalHits} 个", color = t.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                    )
+                }
             }
         }
         AboutSection(state)
