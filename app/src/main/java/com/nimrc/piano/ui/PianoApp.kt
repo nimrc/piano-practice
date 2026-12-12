@@ -357,7 +357,7 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
         SheetSection("渐进提速（跟弹 · 按速度）")
         PaperCard(padding = 0.dp) {
             CardListGroup {
-                item { StepperPreference(s.ladder.start, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(start = v)) } }, "起始速度 %", minValue = 30, maxValue = 100, step = 5) }
+                item { StepperPreference(s.ladder.startBpm, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(startBpm = v)) } }, "起始速度 ♩/分", minValue = 30, maxValue = 200, step = 5) }
                 item { StepperPreference(s.ladder.step, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(step = v)) } }, "每次提速 %", minValue = 1, maxValue = 20) }
                 item { StepperPreference(s.ladder.passScore, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }, "提速需要的分数", minValue = 50, maxValue = 100, step = 5) }
             }
