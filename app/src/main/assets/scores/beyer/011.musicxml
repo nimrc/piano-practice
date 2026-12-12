@@ -131,8 +131,8 @@
     </measure>
     <measure number="16">
       <note><rest/><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
-      <note><pitch><step>D</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
-      <note><pitch><step>G</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><slur type="start" number="1"/></notations></note>
+      <note><pitch><step>G</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><slur type="stop" number="1"/></notations></note>
       <backup><duration>72</duration></backup>
       <note><pitch><step>G</step><octave>4</octave></pitch><duration>72</duration><voice>5</voice><type>half</type><dot/><staff>2</staff></note>
     </measure>
@@ -197,8 +197,8 @@
     </measure>
     <measure number="24">
       <note><rest/><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
-      <note><pitch><step>D</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
-      <note><pitch><step>G</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><slur type="start" number="1"/></notations></note>
+      <note><pitch><step>G</step><octave>5</octave></pitch><duration>24</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><slur type="stop" number="1"/></notations></note>
       <backup><duration>72</duration></backup>
       <note><pitch><step>G</step><octave>4</octave></pitch><duration>72</duration><voice>5</voice><type>half</type><dot/><staff>2</staff></note>
       <barline location="right"><bar-style>light-heavy</bar-style></barline>

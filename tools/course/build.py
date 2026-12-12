@@ -35,7 +35,7 @@ Events: `c4` `f#5` `bb3` `en4` (natural) with `:4` (1 2 4 8 16 32, dots `.`); th
 duration carries over to the next event. `<c4 e4 g4>:2` chord, `r:4` rest, `R` whole-measure
 rest, `s:4` invisible rest. Suffixes: `-3` fingering (inside chords per pitch: `<c4-1 g4-5>`),
 `~` tie, `'` staccato, `>` accent, `@` fermata, `?` force accidental, `(` `)` slur start/stop
-(one slur open per staff; `)(` ends one and starts the next). `^d5:8` grace note.
+(one slur open per voice; `)(` ends one and starts the next). `^d5:8` grace note.
 `3[ c5:8 d5 e5 ]` triplet. `&&` separates two voices of one staff in a measure.
 Directions before an event: `{p}` `{mf}` ... dynamics, `{<}` `{>}` `{!}` hairpin start/stop,
 `{w:text}` words above, `{wb:text}` words below, `{T:Moderato}` tempo word, `{8va}` … `{8va!}` octave line (pitches stay as sounding),
@@ -390,7 +390,7 @@ class Builder:
         fifths, mode = self.part_keys.get(prefix, (self.fifths, self.mode))
         key_alt = key_alters(fifths)
         ties = set()
-        self._slurs = set()  # staves with an open slur
+        self._slurs = {}  # voice -> (staff, number) of its open slur
         cur_clefs = list(clefs)
         for mi in range(count):
             info = self.measure_info[mi]
@@ -544,15 +544,18 @@ class Builder:
                 continue
             n.slur_xml = ""
             if n.slur.startswith(")"):
-                if staff not in self._slurs:
+                if voice not in self._slurs:
                     raise SrcError(f"{where}: slur stop without start")
-                self._slurs.discard(staff)
-                n.slur_xml += '<slur type="stop" number="1"/>'
+                num = self._slurs.pop(voice)[1]
+                n.slur_xml += f'<slur type="stop" number="{num}"/>'
             if n.slur.endswith("("):
-                if staff in self._slurs:
+                if voice in self._slurs:
                     raise SrcError(f"{where}: slur start inside an open slur")
-                self._slurs.add(staff)
-                n.slur_xml += '<slur type="start" number="1"/>'
+                # slurs open in other voices of the same staff need their own number
+                used = {num for st, num in self._slurs.values() if st == staff}
+                num = min(set(range(1, 7)) - used)
+                self._slurs[voice] = (staff, num)
+                n.slur_xml += f'<slur type="start" number="{num}"/>'
             length = mlen if n.measure_rest else n.length()
             total += length
             if n.rest:

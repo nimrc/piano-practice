@@ -10,8 +10,8 @@ pages: 32
 focus: 左手新手位 g b c d（5 3 2 1），始终连奏
 
 [S1]
-{T:Moderato} {legato} c5:4-1 d5-2 e5-3 f5-4 | d5-2 e5 f5 g5 | f5 e5 d5 c5 | d5:1 | c5:4 d5 e5 f5 | d5 e5 f5 g5 | f5 e5 d5 e5 | c5:2. c5:4 ||
-|: d5:4-2 e5 f5 g5 | f5 e5 d5 c5 | d5 e5 f5 g5 | f5 e5 d5:2 | c5:4 d5 e5 f5 | d5 e5 f5 g5 | f5 e5 d5 c5 | d5:1 | c5:4 d5 e5 f5 | d5 e5 f5 g5 | f5 e5 d5 e5 | c5:1 :|
+{T:Moderato} {legato} c5:4-1( d5-2 e5-3 f5-4 | d5-2 e5 f5 g5 | f5 e5 d5 c5 | d5:1) | c5:4( d5 e5 f5 | d5 e5 f5 g5 | f5 e5 d5 e5 | c5:2.) c5:4( ||
+|: d5:4-2 e5 f5 g5 | f5 e5 d5 c5 | d5 e5 f5 g5 | f5 e5 d5:2 | c5:4)( d5 e5 f5 | d5 e5 f5 g5 | f5 e5 d5 c5 | d5:1) | c5:4( d5 e5 f5 | d5 e5 f5 g5 | f5 e5 d5 e5 | c5:1) :|
 [S2]
-c4:1-2 | b3 | c4 | b3:4-3 d4-1 b3-3 g3-5 | c4:1 | b3 | c4:2 g3 | c4:4-2 g3 c4:2 ||
-|: b3:1-3 | c4 | b3 | c4:2 b3:4 g3 | c4:1 | b3 | c4 | b3:4-3 d4-1 b3-3 g3-5 | c4:1 | b3 | c4:2 g3 | c4:4 g3 c4:2 :|
+c4:1-2 | b3 | c4 | b3:4-3( d4-1 b3-3 g3-5 | c4:1) | b3 | c4:2 g3 | c4:4-2 g3 c4:2 ||
+|: b3:1-3 | c4 | b3 | c4:2 b3:4 g3 | c4:1 | b3 | c4 | b3:4-3( d4-1 b3-3 g3-5 | c4:1) | b3 | c4:2 g3 | c4:4 g3 c4:2 :|
