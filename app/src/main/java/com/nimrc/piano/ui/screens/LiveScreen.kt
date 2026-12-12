@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
+import com.nimrc.piano.midi.Onsets
 import com.nimrc.piano.music.SpelledNote
 import com.nimrc.piano.music.StaffLayout
 import com.nimrc.piano.music.nameChord
@@ -39,35 +38,23 @@ fun LiveScreen(state: AppState) {
     val sounding by state.input.sounding.collectAsStateWithLifecycle()
     val pedal by state.input.pedal.collectAsStateWithLifecycle()
     val settings by state.settings.collectAsStateWithLifecycle()
-    // The last few chords, oldest first; the widest set of keys while something sounds.
-    val trail = remember { mutableStateListOf<Set<Int>>() }
-    var peak by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    // The last few notes or chords, grouped by onset so legato and resting fingers stay separate.
+    var onsets by remember { mutableStateOf(Onsets()) }
+    OnInput(state) { onsets = onsets.on(it) }
 
-    LaunchedEffect(sounding) {
-        if (sounding.isEmpty()) {
-            if (peak.isNotEmpty()) {
-                trail += peak
-                while (trail.size > 4) trail.removeAt(0)
-            }
-            peak = emptySet()
-        } else {
-            peak = peak + sounding
-        }
-    }
-
-    val shown = sounding.ifEmpty { trail.lastOrNull().orEmpty() }
+    val shown = onsets.latest
+    val live = shown.any { it in sounding }
     val notes = shown.sorted().map { SpelledNote.fromMidi(it, settings.preferFlat) }
     val names = notes.joinToString("  ") { it.label(settings.naming) }
     val chord = nameChord(shown, settings.naming, settings.preferFlat)
     val position = notes.singleOrNull()?.let { StaffLayout.describe(it.diatonicStep, StaffLayout.autoClef(it.midi)) }
 
     val chords = buildList {
-        val past = if (sounding.isEmpty()) trail.dropLast(1) else trail.toList()
-        past.takeLast(3).forEachIndexed { i, keys ->
+        onsets.groups.dropLast(1).takeLast(3).forEachIndexed { i, keys ->
             add(StaffChord(keys.sorted().map { SpelledNote.fromMidi(it, settings.preferFlat) }, 0.08f + i * 0.2f, NoteKind.QUEUE))
         }
         if (notes.isNotEmpty()) {
-            add(StaffChord(notes, 0.78f, if (sounding.isEmpty()) NoteKind.TARGET else NoteKind.LIVE))
+            add(StaffChord(notes, 0.78f, if (live) NoteKind.LIVE else NoteKind.TARGET))
         }
     }
 
@@ -86,7 +73,7 @@ fun LiveScreen(state: AppState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Title(names.ifEmpty { "--" }, size = if (compact) 36.sp else 56.sp, color = if (sounding.isEmpty()) t.secondary else t.ink)
+            Title(names.ifEmpty { "--" }, size = if (compact) 36.sp else 56.sp, color = if (live) t.ink else t.secondary)
             Column(Modifier.weight(1f)) {
                 Text(
                     chord ?: position ?: if (shown.isEmpty()) "弹奏键盘，或点下方琴键" else "",
