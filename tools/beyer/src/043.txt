@@ -11,8 +11,8 @@ pages: 34-35
 focus: a 小调，两手同时弹二分音符和四分音符
 
 [S1]
-{T:Moderato} a5:4-1 b5-2 c6-3 a5-1 | e6:2-5 e6 | b5:4-2 d6-4 c6 b5 | c6:1 | a5:4 b5 c6 a5 | e6:2 e6 | b5:4 d6 c6 b5 | a5:1 ||
-|: b5:4-2 c6 d6 e6 | d6 c6 b5 a5 | b5 c6 d6 e6 | d6 c6 c6-3 b5 | a5 b5 c6 a5 | e6:2 e6 | b5:4-2 d6 c6 b5 | a5:1 :|
+{T:Moderato} a5:4-1( b5-2 c6-3 a5-1 | e6:2-5) e6( | b5:4-2 d6-4 c6 b5 | c6:1) | a5:4( b5 c6 a5 | e6:2) e6( | b5:4 d6 c6 b5 | a5:1) ||
+|: b5:4-2( c6 d6 e6 | d6 c6 b5 a5 | b5 c6 d6 e6 | d6 c6 c6-3 b5 | a5)( b5 c6 a5 | e6:2) e6( | b5:4-2 d6 c6 b5 | a5:1) :|
 [S2]
 a4:4-5 b4-4 c5-3 a4-5 | e5:2-1 e5 | b4:4-4 d5-2 c5 b4 | c5:1 | a4:4 b4 c5 a4 | e5:2 e5 | b4:4 d5 c5 b4 | a4:1 ||
 |: b4:4-4 c5 d5 e5 | d5 c5 b4 a4 | b4 c5 d5 e5 | d5 c5 c5-3 b4 | a4 b4 c5 a4 | e5:2 e5 | b4:4-4 d5 c5 b4 | a4:1 :|

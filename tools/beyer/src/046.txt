@@ -10,10 +10,10 @@ pages: 38
 focus: 反复记号里的第一、第二结尾（1. 2.）
 
 [S1]
-{T:Comodo} c5:8 d5 e5 f5 g5 f5 e5 d5 | c5 d5 e5 f5 g5:2 | f5:8 e5 d5 e5 f5:4 g5 | e5:8 d5 c5 d5 e5:2 | c5:8 d5 e5 f5 g5 f5 e5 d5 | c5 d5 e5 f5 g5:2 |
-f5:8 e5 d5 e5 f5 e5 d5 g5 | c5:2~ c5:8 c5 d5 e5 ||
-|: f5:8 e5 d5 e5 f5:4 d5 | e5:8 d5 c5 d5 e5:4 c5 | d5:8 e5 f5 d5 e5 d5 c5 e5 | d5 e5 f5 e5 g5 f5 e5 d5 |
-c5 d5 e5 f5 g5 f5 e5 d5 | c5 d5 e5 f5 g5:2 | f5:8 e5 d5 e5 f5 e5 d5 g5 | {ending:1} c5:2~ c5:8 c5 d5 e5 :| {ending:2} c5:1 |.
+{T:Comodo} c5:8( d5 e5 f5 g5 f5 e5 d5 | c5 d5 e5 f5 g5:2) | f5:8( e5 d5 e5 f5:4 g5 | e5:8 d5 c5 d5 e5:2) | c5:8( d5 e5 f5 g5 f5 e5 d5 | c5 d5 e5 f5 g5:2) |
+f5:8( e5 d5 e5 f5 e5 d5 g5 | c5:2~) c5:8 c5( d5 e5 ||
+|: f5:8 e5 d5 e5 f5:4 d5 | e5:8 d5 c5 d5 e5:4 c5 | d5:8)( e5 f5 d5 e5 d5 c5 e5 | d5 e5 f5 e5 g5 f5 e5 d5 |
+c5)( d5 e5 f5 g5 f5 e5 d5 | c5 d5 e5 f5 g5:2) | f5:8( e5 d5 e5 f5 e5 d5 g5 | {ending:1} c5:2~) c5:8 c5( d5 e5) :| {ending:2} c5:1 |.
 [S2]
 {legato} c4:4-5 g4-1 e4-3 g4-1 | c4 g4 e4 g4 | b3-5 g4-1 d4-3 g4-1 | c4-5 g4-1 e4-3 g4-1 | c4 g4 e4 g4 | c4 g4 e4 g4 |
 b3-5 g4-1 d4-3 g4-1 | c4:8-5 e4-3 g4-1 e4-3 c4-5 r r:4 ||
