@@ -3,10 +3,12 @@ package com.nimrc.piano.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,12 +25,15 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +70,7 @@ import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Play
+import kotlinx.coroutines.launch
 
 /** Shape first, colour second: ✓ passed, ◐ practising, ○ not started. */
 private val Status.glyph get() = when (this) {
@@ -92,6 +98,17 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val groups = remember(entries) { CourseIndex.groups(entries) }
     val list = remember(book) { LazyGridState() }
+    // Grid position of each group's first item (its heading, or its lone card); item 0 is the hero.
+    val starts = remember(groups) { groups.runningFold(1) { at, g -> at + g.members.size + if (g.headed) 1 else 0 }.dropLast(1) }
+    // The group under the top bar: the first item not scrolled behind the content padding. Null while the hero shows.
+    val inView by remember(starts) {
+        derivedStateOf {
+            val top = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset.y + it.size.height > 0 }?.index ?: 0
+            starts.indexOfLast { it <= top }.takeIf { it >= 0 }
+        }
+    }
+    var jumping by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     fun open(i: Int) {
         if (state.openCourse(book, i)) onOpen() else error = "打不开 ${entries[i].file}"
@@ -103,6 +120,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
         // A phone bar has no room for the words; the hero card says what the numbers are.
         Text(if (compact) "$passed/${entries.size}" else "已过关 $passed / ${entries.size}", color = t.secondary, fontSize = 16.sp, maxLines = 1)
         Spacer(Modifier.weight(1f))
+        SoftPill((inView?.let { groups[it].title } ?: "目录") + " ▾", { jumping = true }, enabled = groups.isNotEmpty())
         SoftPill("已学到…", { picking = true }, enabled = entries.isNotEmpty())
     }
 
@@ -138,14 +156,20 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
                 }, error) { current?.let(::open) }
             }
             for (g in groups) {
-                // A lone numbered exercise needs no heading; preparatory and scale groups always get one.
-                if (g.members.size > 1 || g.kind != CourseGroup.Kind.NUMBERED) {
+                if (g.headed) {
                     item(key = "h-" + g.members.first().value.id, span = { GridItemSpan(maxLineSpan) }) {
                         Title(g.title, Modifier.padding(start = 8.dp, top = 10.dp), size = 22.sp)
                     }
                 }
                 items(g.members, key = { it.value.id }) { (i, e) -> EntryCard(e, progress[i], i == current, Modifier) { open(i) } }
             }
+        }
+    }
+
+    GlassSheet(jumping, "跳到", { jumping = false }) {
+        SectionGrid(groups, progress, inView) { g ->
+            jumping = false
+            scope.launch { list.scrollToItem(starts[g]) }
         }
     }
 
@@ -172,6 +196,79 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+private fun groupStatus(g: CourseGroup, progress: List<Progress>): Status = when {
+    g.members.all { progress[it.index].status == Status.PASSED } -> Status.PASSED
+    g.members.any { progress[it.index].status != Status.NOT_STARTED } -> Status.PRACTICING
+    else -> Status.NOT_STARTED
+}
+
+/**
+ * Every heading of the book as a tile: numbered groups in rows of ten (1–10, 11–20, …), named ones as wide tiles in
+ * order. Status glyph per tile; the group in view has the steel ring.
+ */
+@Composable
+private fun SectionGrid(groups: List<CourseGroup>, progress: List<Progress>, inView: Int?, onPick: (Int) -> Unit) {
+    // Consecutive numbered groups form one grid; anything else breaks the run.
+    val runs = mutableListOf<MutableList<Int>>()
+    groups.indices.forEach { i ->
+        val numbered = groups[i].kind == CourseGroup.Kind.NUMBERED
+        val last = runs.lastOrNull()
+        if (last != null && (groups[last.last()].kind == CourseGroup.Kind.NUMBERED) == numbered) last += i else runs += mutableListOf(i)
+    }
+    val gap = 6.dp
+    PaperCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (run in runs) {
+                if (groups[run.first()].kind == CourseGroup.Kind.NUMBERED) {
+                    for (row in run.chunked(10)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            for (i in row) SectionTile("${groups[i].number}", groupStatus(groups[i], progress), i == inView, Modifier.weight(1f)) { onPick(i) }
+                            repeat(10 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        for (i in run) SectionTile(groups[i].title, groupStatus(groups[i], progress), i == inView, Modifier, wide = true) { onPick(i) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTile(label: String, status: Status, here: Boolean, modifier: Modifier, wide: Boolean = false, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    val shape = RoundedCornerShape(14.dp)
+    val glyph = when (status) {
+        Status.PASSED -> "✓"
+        Status.PRACTICING -> "◐"
+        Status.NOT_STARTED -> null
+    }
+    val glyphColor = if (status == Status.PASSED) t.correct else t.missed
+    Box(
+        modifier
+            .heightIn(min = Touch)
+            .clip(shape)
+            .background(t.chip, shape)
+            .then(if (here) Modifier.border(2.dp, t.accent, shape) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = if (wide) 16.dp else 0.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val color = if (here) t.accent else t.ink
+        if (wide) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (glyph != null) Text(glyph, color = glyphColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = color, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        } else {
+            Text(label, color = color, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            if (glyph != null) Text(glyph, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp), color = glyphColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -58,6 +58,8 @@ class CourseTest {
         assertEquals(listOf(null, 1, 3), g.map { it.number })
         assertEquals(listOf(CourseGroup.Kind.PREP, CourseGroup.Kind.NUMBERED, CourseGroup.Kind.NUMBERED), g.map { it.kind })
         assertEquals(listOf(1, 2), g[1].members.map { it.index })
+        // Only a lone numbered exercise goes without a heading.
+        assertEquals(listOf(true, true, false), g.map { it.headed })
     }
 
     @Test
