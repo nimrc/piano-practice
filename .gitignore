@@ -8,5 +8,3 @@ local.properties
 captures/
 web/hands/node_modules/
 web/hands/vendor/
-web/staff-view/node_modules/
-web/staff-view/dist/

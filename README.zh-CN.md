@@ -47,14 +47,6 @@ Jetpack Compose 仪器化 UI 测试位于 `app/src/androidTest/java/com/nimrc/pi
 ./scripts/ui-test.sh
 ```
 
-### 网页版弹奏显谱
-
-`web/staff-view`（弹奏显谱）是一个网页：在电脑上接 USB MIDI 键盘，弹的音按顺序显示在大谱表上（用 Web MIDI，需要 Chrome 或 Edge），没有键盘时可以用屏幕键盘。详见[它的 README](web/staff-view/README.md)。
-
-```sh
-npm --prefix web/staff-view ci && npm --prefix web/staff-view start   # http://localhost:5179/
-```
-
 ### 没有键盘时测试
 
 屏幕键盘支持多点触控。debug 构建还可以通过 adb 发送原始 MIDI 字节，走的是与真实键盘相同的解析器：

@@ -49,14 +49,6 @@ Instrumented Jetpack Compose UI tests live under `app/src/androidTest/java/com/n
 ./scripts/ui-test.sh
 ```
 
-### Staff view in the browser
-
-`web/staff-view` (弹奏显谱) is a web page that shows on a grand staff what is played on a USB MIDI keyboard (Web MIDI, so Chrome or Edge), with an on-screen keyboard as a fallback. See [its README](web/staff-view/README.md).
-
-```sh
-npm --prefix web/staff-view ci && npm --prefix web/staff-view start   # http://localhost:5179/
-```
-
 ### Testing without a keyboard
 
 The on-screen keyboard is multi-touch. Debug builds also accept raw MIDI bytes over adb, through the same parser as a real keyboard:
