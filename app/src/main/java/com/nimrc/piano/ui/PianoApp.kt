@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -255,17 +256,18 @@ fun MidiStatus(midi: MidiState, compact: Boolean, onClick: () -> Unit) {
     val t = LocalTokens.current
     val (mark, color, text) = when {
         !midi.supported -> Triple("○", t.tertiary, "屏幕键盘")
-        midi.status == ConnectionStatus.CONNECTED -> Triple("●", t.correct, midi.connected?.name ?: "MIDI")
+        midi.status == ConnectionStatus.CONNECTED -> Triple("●", t.correct, midi.connected?.short ?: "MIDI")
         midi.status == ConnectionStatus.CONNECTING -> Triple("◌", t.missed, "正在连接…")
         midi.status == ConnectionStatus.LOST -> Triple("✗", t.wrong, "已断开")
         else -> Triple("○", t.secondary, "未连接 MIDI")
     }
-    SoftPillContent(onClick, Modifier.widthIn(max = 260.dp)) {
+    // Kept short so the page's own controls keep their room; the full name is in the devices sheet.
+    SoftPillContent(onClick, Modifier.widthIn(max = 170.dp)) {
         Text(mark, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         // On a phone the glyph alone says it; the name is one tap away.
         if (!compact) {
             Spacer(Modifier.width(8.dp))
-            Text(text, color = t.text, fontSize = 15.sp, maxLines = 1)
+            Text(text, color = t.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

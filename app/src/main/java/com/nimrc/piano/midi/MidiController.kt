@@ -22,6 +22,8 @@ enum class Transport(val zh: String) { USB("USB"), BLUETOOTH("蓝牙"), VIRTUAL(
 data class DeviceSummary(
     val id: Int,
     val name: String,
+    /** What fits in the top bar: the product without the maker, e.g. "P-Series". */
+    val short: String,
     val transport: Transport,
     /** Ports that send to us: the keys. */
     val outputs: Int,
@@ -195,6 +197,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
     private fun summarize(info: MidiDeviceInfo) = DeviceSummary(
         id = info.id,
         name = nameOf(info),
+        short = info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)?.takeIf { it.isNotBlank() } ?: nameOf(info),
         transport = when (info.type) {
             MidiDeviceInfo.TYPE_USB -> Transport.USB
             MidiDeviceInfo.TYPE_BLUETOOTH -> Transport.BLUETOOTH
