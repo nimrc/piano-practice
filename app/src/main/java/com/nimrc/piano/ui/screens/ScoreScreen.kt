@@ -768,10 +768,6 @@ fun ScoreScreen(state: AppState) {
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item { SwitchPreference(keyHint, { keyHint = it }, "琴键提示", summary = "在屏幕键盘上标出下一个音") }
-                item {
-                    SwitchPreference(settings.showHands, { v -> state.updateSettings { it.copy(showHands = v) } }, "示范时显示机器手",
-                        summary = "俯视的双手动画，琴键上方标出手指（1 是拇指；有谱面指法时照谱）")
-                }
                 if (hasTeacher) {
                     item {
                         SwitchPreference(settings.showTeacher, { v ->
