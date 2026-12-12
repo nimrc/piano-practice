@@ -47,6 +47,14 @@ Jetpack Compose 仪器化 UI 测试位于 `app/src/androidTest/java/com/nimrc/pi
 ./scripts/ui-test.sh
 ```
 
+### 网页版识谱
+
+`web/sight-reading` 是识谱页的网页版，在电脑上接 USB MIDI 键盘练习（用 Web MIDI，需要 Chrome 或 Edge），没有键盘时可以用屏幕键盘。详见[它的 README](web/sight-reading/README.md)。
+
+```sh
+npm --prefix web/sight-reading ci && npm --prefix web/sight-reading start   # http://localhost:5179/
+```
+
 ### 没有键盘时测试
 
 屏幕键盘支持多点触控。debug 构建还可以通过 adb 发送原始 MIDI 字节，走的是与真实键盘相同的解析器：

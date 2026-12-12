@@ -1,0 +1,22 @@
+{
+  "name": "piano-practice-sight-reading",
+  "private": true,
+  "type": "module",
+  "description": "识谱 drill for the browser, answered on a MIDI keyboard through Web MIDI or on the on-screen keys",
+  "scripts": {
+    "start": "vite --open",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vexflow": "5.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3",
+    "vite": "8.3.5",
+    "vitest": "5.1.2"
+  }
+}

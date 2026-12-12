@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="data:," />
+    <title>识谱</title>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>识谱</h1>
+      <div class="segments" id="clef"></div>
+      <button type="button" class="pill toggle" id="hint">显示音名</button>
+      <span class="grow"></span>
+      <button type="button" class="pill" id="skip">跳过</button>
+      <button type="button" class="pill toggle" id="options-toggle" aria-controls="options">选项</button>
+    </header>
+    <section class="options" id="options" hidden>
+      <div class="row"><span class="label">题型</span><div class="segments" id="mode"></div></div>
+      <div class="row"><span class="label">调号</span><div class="chips" id="key"></div></div>
+      <div class="row">
+        <span class="label">音域</span>
+        <select id="low" aria-label="最低音"></select>–<select id="high" aria-label="最高音"></select>
+      </div>
+      <div class="row"><span class="label">音符</span><button type="button" class="pill toggle" id="accidentals">含升降号</button></div>
+    </section>
+    <main>
+      <div class="status">
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+        <dl class="stats" id="stats"></dl>
+      </div>
+      <div class="staff" id="staff"></div>
+      <p class="describe" id="describe"></p>
+      <div class="keyboard" id="keyboard"></div>
+      <p class="midi" id="midi"></p>
+      <p class="meta">电脑键盘：A W S E D F T G Y H U J K O L P ; ' 对应一个半八度，Z / X 降低 / 升高八度；也可以用鼠标点琴键。</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
