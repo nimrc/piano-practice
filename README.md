@@ -11,19 +11,19 @@ A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI key
 | Tab | What it does |
 | --- | --- |
 | Live (实时) | Shows the keys being played (chords too, sustain pedal honoured) on the grand staff and the keyboard, with note names (C D E or do re mi), the chord name and the staff position in words. |
-| Sight reading (识谱) | Random target notes on the treble, bass or grand staff within a chosen range, optional accidentals. Wrong keys are marked ✗ (colour plus shape); accuracy, streak and reaction time are tracked. |
-| Play along (跟弹) | MusicXML scores (.musicxml / .xml / .mxl, or the bundled pieces) rendered with OpenSheetMusicDisplay. Wait mode or tempo mode with a metronome count-in; left, right or both hands, with the app playing the other hand and any teacher part (own volume / mute). Loop a measure range; a demo mode plays the piece with the cursor. Speed is a percentage of the target tempo; a piece opens at ♩ = 60 whatever its marked tempo, and an optional ladder adds 5% after each pass scoring ≥ 90. Every pass is scored for pitch and rhythm, with a per-measure heat map and a "practise hard spot" button that loops the worst measure. Passes are recorded for replay and .mid export. |
-| Course (教程) | Course books, switched at the top: the complete Beyer Op. 101 (拜厄) and John Thompson's Easiest Piano Course Part One (小汤1). Every piece with key, time signature, focus and progress (not started / practising / passed, best score, tempo reached), kept per book. "Continue" jumps to the current piece, the contents button (目录) in the top bar names the heading in view and jumps to any heading, "learned up to here" marks earlier ones passed, and pass criteria are configurable. |
-| Intervals (音程) | Play the second note of a named interval, name the interval shown on the staff (by button or by playing both keys), or identify an interval by ear. Configurable interval set (default m2–P8), ascending / descending, melodic / harmonic. |
-| Metronome (节拍器) | 30–240 BPM with preset tempos, time signatures, accented downbeat, tap tempo, beat lights, and a rhythm check that reports how early or late each key press is (ms, against half or quarter beats). |
+| Sight reading (识谱) | Random single notes, dyads (双音) or triads (三和弦) on the treble, bass or grand staff within a chosen range, with common major key signatures (C, G, D, A, F, B♭, E♭) and optional accidentals. Wrong keys are marked ✗ (colour plus shape); accuracy, streak and reaction time are tracked, and options persist across sessions. |
+| Play along (跟弹) | MusicXML scores (.musicxml / .xml / .mxl, bundled pieces, or a persistent imported-score library that restores the last opened piece on launch) rendered with OpenSheetMusicDisplay with configurable score zoom (80%–140%). Supports wait mode, elastic follow mode (弹性, adapting tempo to the player), and strict tempo mode with a metronome count-in, configurable timing tolerance and optional long-note hold checking. Practise left, right or both hands while the app plays the other hand and any teacher part (own volume / mute). Tap or long-press score measures directly to jump or set a loop range; demo mode plays the piece with the cursor and optional 3D robot hands (with fingering-planning status and wait-mode hand-shape preview). Speed is a percentage of the target tempo; a piece opens at ♩ = 60 whatever its marked tempo, and an optional ladder adds 5% after each pass scoring ≥ 90. Every pass is scored for pitch and rhythm, with a per-measure heat map and a "practise hard spot" button that loops the worst measure. Passes are recorded for replay and .mid export. |
+| Course (教程) | Built-in course books — the complete Beyer Op. 101 (拜厄) and John Thompson's Easiest Piano Course Part One (小汤1) — plus externally imported `.zip` course packs. Every piece shows key, time signature, focus and progress (not started / practising / passed, best score, tempo reached), kept per book alongside global practice stats (today's passes and minutes, active streak, total hits). "Continue" jumps to the next unpassed piece or recommends a piece to review once all are passed; the contents button (目录) in the top bar names the heading in view and jumps to any heading, "learned up to here" marks earlier ones passed, and pass criteria are configurable. |
+| Intervals (音程) | Play the second note of a named interval, name the interval shown on the staff (by button or by playing both keys), or identify an interval by ear. Configurable interval set (default m2–P8), ascending / descending, melodic / harmonic, persisted across sessions. |
+| Metronome (节拍器) | 30–240 BPM with preset tempos, time signatures, accented downbeat, tap tempo, beat lights, and a rhythm check that reports how early or late each key press is (ms, against half or quarter beats), with settings persisted across sessions. |
 
-When the keyboard has a MIDI input port, the app plays reference tones and accompaniment on the keyboard itself; otherwise it uses a built-in sampled upright piano.
+When the keyboard has a MIDI input port, the app plays reference tones and accompaniment on the keyboard itself (on MIDI channel 2 with Soft-Thru loopback filtering so echoed notes are never misread as player input); otherwise it uses a built-in sampled upright piano whose streaming `AudioTrack` suspends automatically when idle to save power.
 
 While the app is in the foreground the screen stays on, so it never times out mid-practice; leaving the app or pressing the power button turns it off as usual.
 
 ## Requirements
 
-- An Android 16 (API 36) or newer phone or tablet.
+- An Android 13 (API 33) or newer phone or tablet.
 - Optional: a MIDI keyboard over USB (USB-C OTG) or Bluetooth LE MIDI.
 
 ## Install
@@ -32,11 +32,21 @@ Debug APKs are published on the [Releases](https://github.com/nimrc/piano-practi
 
 ## Build
 
-Requires JDK 17 and the Android SDK (compileSdk 37, minSdk 36). The Gradle wrapper fetches everything else.
+Requires JDK 17 and the Android SDK (compileSdk 37, minSdk 33). Release builds enable R8 code minification and resource shrinking. The Gradle wrapper fetches everything else.
 
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease      # minified release APK (R8 + resource shrinking)
 ./gradlew testDebugUnitTest    # unit tests for the practice logic
+```
+
+### UI Testing
+
+Instrumented Jetpack Compose UI tests live under `app/src/androidTest/java/com/nimrc/piano/ui/`. Run them against a connected device or emulator with Gradle, or use the helper script which boots a headless AVD automatically when no device is attached:
+
+```sh
+./gradlew connectedDebugAndroidTest
+./scripts/ui-test.sh
 ```
 
 ### Testing without a keyboard
@@ -74,10 +84,10 @@ Kotlin and Jetpack Compose, one module (`app/`), sources under `app/src/main/jav
 | Package | Role |
 | --- | --- |
 | `midi/` | `MidiController` uses `android.media.midi.MidiManager`: lists devices, opens the first USB (then Bluetooth) device with an output port, reconnects on hot-plug, and opens the device's input port when it has one. `MidiParser` handles running status, real-time bytes and SysEx; note-on with velocity 0 is note-off; CC64 drives `HeldNotes`. `BleMidiScanner` scans for the BLE MIDI service and hands the device to `MidiManager.openBluetoothDevice`. |
-| `audio/` | `AudioEngine` owns one streaming `AudioTrack` whose writer thread renders every sample, so metronome clicks and piano notes land on exact frames. `AudioTrack.getTimestamp` maps frames to `System.nanoTime`, the clock MIDI events are stamped with; that is how key presses are compared with beats and how tempo-mode following works. `Player` plays the app's own notes at absolute times, over MIDI when the keyboard has MIDI in, else on the sampled piano (`PianoSamples`); a small additive synth stands in while the samples load. |
-| `practice/` | Pure Kotlin, unit-tested: `SightReadingSession`, `IntervalQuiz`, `WaitFollower` / `TempoFollower` (score following over repeats and time-signature changes), `Accompaniment`, `Scoring` (pass scores, heat map, hardest measure, speed ladder), `Recording` (recording, replay, SMF writer), `PracticeStore` (per-piece JSON under `filesDir/practice`), `Rhythm`, `TapTempo`. |
-| `score/` | `MusicXml` reads .musicxml / .xml / .mxl; `ScoreWeb` bridges the score `WebView` (see below). |
-| `course/` | `Course` lists the books (`Book`), reads `scores/<book>/index.json`, groups the entries into headings and works out course progress. |
+| `audio/` | `AudioEngine` owns one streaming `AudioTrack` whose writer thread renders every sample (and suspends automatically when idle), so metronome clicks and piano notes land on exact frames. `AudioTrack.getTimestamp` maps frames to `System.nanoTime`, the clock MIDI events are stamped with; that is how key presses are compared with beats and how tempo-mode following works. `Player` plays the app's own notes at absolute times, over MIDI channel 2 (with Soft-Thru loopback filtering) when the keyboard has MIDI in, else on the sampled piano (`PianoSamples`); a small additive synth stands in while the samples load. |
+| `practice/` | Pure Kotlin, unit-tested: `SightReadingSession` (single notes, dyads, triads, key signatures), `IntervalQuiz`, `WaitFollower` / `ElasticFollower` / `TempoFollower` (score following over repeats and time-signature changes, timing tolerance and optional `HoldChecker`), `Accompaniment`, `Scoring` (pass scores, heat map, hardest measure, speed ladder), `Recording` (recording, replay, SMF writer), `PracticeStore` (async atomic per-piece JSON, imported MusicXML library and global practice stats under `filesDir/practice`), `Rhythm`, `TapTempo`. |
+| `score/` | `MusicXml` reads .musicxml / .xml / .mxl; `ScoreWeb` bridges the score `WebView` (including measure tap/long-press callbacks and zoom); `HandsWeb` hosts the 3D robot hands and reports planning state. |
+| `course/` | `Course` lists the built-in books (`Book`) and externally imported `.zip` packs (`CoursePacks`), reads `index.json`, groups entries into headings and computes course progress and review picks (`reviewEntry`). |
 | `music/` | Spelled notes, staff geometry, intervals spelled by number (C + m3 = E♭), chord names. |
 | `update/` | `UpdateManifest` parses and checks `latest.json`; `UpdateChecker` fetches it at most daily and remembers a skipped version (see [Update check](#update-check)). |
 | `ui/` | The look is specified in [`DESIGN.md`](DESIGN.md) (Slate, dark by default). Components come from [COUI](https://github.com/suqi8/coui), themed from `ui/theme/Tokens.kt`; liquid glass is used only on the floating top bar, side rail and sheets (`ui/Glass.kt`), never over the score or keys. `PianoApp` is the shell. `GrandStaff` draws notes, chords and intervals on a Compose `Canvas`. |
@@ -88,7 +98,7 @@ Scores are rendered by [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org
 
 ### Robot hands
 
-The demo's corner animation is a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist. `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`; Settings (设置) → 示范时显示机器手 (on by default) turns it off; the demo then plays as usual with nothing over the score.
+The demo's corner animation is a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist. `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`, exposes planning status (`指法规划中…`) while fingering is being solved, and also supports wait-mode hand-shape preview (`看当前手型`). Settings (设置) → 示范时显示机器手 (on by default) turns it off; the demo then plays as usual with nothing over the score.
 
 ### Piano sound
 

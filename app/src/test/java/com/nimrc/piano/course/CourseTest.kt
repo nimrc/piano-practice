@@ -11,9 +11,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class CourseTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
     private fun resource(path: String) = javaClass.classLoader!!.getResourceAsStream(path)!!.readBytes()
     private val entries = CourseIndex.parse(Book.BEYER, String(resource("beyer/index.json")))
 
@@ -190,5 +198,148 @@ class CourseTest {
         assertEquals(1, currentEntry(entries, CourseState(lastOpened = "beyer-003"), progress(setOf(0, 2, 3))))
         assertNull(currentEntry(entries, CourseState(), progress(setOf(0, 1, 2, 3))))
         assertNull(currentEntry(emptyList(), CourseState(), progress(emptySet())))
+    }
+
+    private fun attemptAt(at: Long, overall: Int, tempo: Boolean = true, hands: HandSelection = HandSelection.BOTH) =
+        Attempt(at, tempo, hands, null, 100, 88, PassResult(10, 10, 0, 0, overall, if (tempo) overall else null, null, emptyList()))
+
+    @Test
+    fun reviewEntryPicksLowestCountingScoreAndBreaksTiesByOldestAttempt() {
+        assertNull(reviewEntry(emptyList(), { PieceRecord() }))
+
+        val records = mapOf(
+            entries[0].storeKey to PieceRecord(attempts = listOf(attemptAt(300, 95))),
+            entries[1].storeKey to PieceRecord(attempts = listOf(attemptAt(500, 82), attemptAt(600, 88))),
+            entries[2].storeKey to PieceRecord(attempts = listOf(attemptAt(100, 88))),
+            entries[3].storeKey to PieceRecord(attempts = listOf(attemptAt(200, 92))),
+        )
+        // Best counting scores: [95, 88 (lastAt 600), 88 (lastAt 100), 92] -> tie at 88 broken by oldest lastAt -> index 2.
+        assertEquals(2, reviewEntry(entries, { records[it.storeKey] ?: PieceRecord() }))
+
+        // An entry with only non-counting (wait-mode) attempts scores -1 and beats any scored entry.
+        val withUnscored = records + (entries[3].storeKey to PieceRecord(attempts = listOf(attemptAt(999, 100, tempo = false))))
+        assertEquals(3, reviewEntry(entries, { withUnscored[it.storeKey] ?: PieceRecord() }))
+    }
+
+    @Test
+    fun parseCustomBookIdSupportsObjectAndArrayAndSetsStoreKey() {
+        val objectJson = """
+            {
+              "id": "czerny599",
+              "zh": "车尔尼599",
+              "title": "车尔尼钢琴初步教程 Op.599",
+              "unit": "条练习",
+              "entries": [
+                {"id": "op599-01", "number": 1, "label": "第1条", "file": "01.musicxml", "bpm": 84}
+              ]
+            }
+        """.trimIndent()
+        val parsed = CourseIndex.parse("czerny599", objectJson)
+        assertEquals(1, parsed.size)
+        assertEquals("czerny599", parsed[0].bookId)
+        assertEquals("czerny599:op599-01", parsed[0].storeKey)
+        assertEquals(84, parsed[0].bpm)
+    }
+
+    private fun makeZip(vararg files: Pair<String, ByteArray>): ByteArray {
+        val baos = ByteArrayOutputStream()
+        ZipOutputStream(baos).use { zos ->
+            for ((name, bytes) in files) {
+                zos.putNextEntry(ZipEntry(name))
+                zos.write(bytes)
+                zos.closeEntry()
+            }
+        }
+        return baos.toByteArray()
+    }
+
+    @Test
+    fun coursePacksImportListReadAndDelete() {
+        val packs = CoursePacks(tmp.newFolder())
+        // Built-ins always listed first.
+        assertEquals(listOf("beyer", "thompson1"), packs.list().map { it.id })
+        assertEquals(Book.BEYER, packs.list()[0].builtin)
+
+        // Built-in entries and score bytes delegate to asset callbacks.
+        val builtinBeyer = Book.BEYER.toCourseBook()
+        val beyerEntries = packs.entries(builtinBeyer) { path ->
+            assertEquals("scores/beyer/index.json", path)
+            String(resource("beyer/index.json"))
+        }
+        assertEquals(4, beyerEntries.size)
+        val beyerBytes = packs.readScoreBytes(builtinBeyer, "beyer/prep-01.musicxml") { path ->
+            assertEquals("scores/beyer/prep-01.musicxml", path)
+            "xml-bytes".toByteArray()
+        }
+        assertEquals("xml-bytes", String(beyerBytes!!))
+
+        // Import object-format pack zip.
+        val xml1 = "<score-partwise>czerny-1</score-partwise>"
+        val objIndex = """
+            {
+              "id": "czerny599",
+              "zh": "车尔尼599",
+              "title": "车尔尼 Op.599",
+              "unit": "条练习",
+              "entries": [
+                {"id": "c01", "number": 1, "label": "第1条", "file": "01.musicxml", "bpm": 90}
+              ]
+            }
+        """.trimIndent()
+        val pack1 = packs.importZip("ignored.zip", makeZip("index.json" to objIndex.toByteArray(), "01.musicxml" to xml1.toByteArray()))
+        assertEquals("czerny599", pack1.id)
+        assertEquals("车尔尼599", pack1.zh)
+        assertNull(pack1.builtin)
+
+        // Import array-format pack zip wrapped in a top-level folder.
+        val arrIndex = """[{"id": "a01", "number": 1, "label": "曲1", "file": "scores/a01.musicxml"}]"""
+        val xml2 = "<score-partwise>album-1</score-partwise>"
+        val pack2 = packs.importZip(
+            "AlbumPack.zip",
+            makeZip("AlbumPack/index.json" to arrIndex.toByteArray(), "AlbumPack/scores/a01.musicxml" to xml2.toByteArray()),
+        )
+        assertEquals("albumpack", pack2.id)
+        assertEquals("AlbumPack", pack2.zh)
+
+        // list() has built-ins followed by imported packs sorted by id.
+        assertEquals(listOf("beyer", "thompson1", "albumpack", "czerny599"), packs.list().map { it.id })
+
+        val loaded1 = packs.entries(pack1) { null }
+        assertEquals(1, loaded1.size)
+        assertEquals("czerny599:c01", loaded1[0].storeKey)
+        assertEquals(xml1, String(packs.readScoreBytes(pack1, loaded1[0].file) { null }!!))
+        assertNull(packs.readScoreBytes(pack1, "../escape.xml") { null })
+
+        val loaded2 = packs.entries(pack2) { null }
+        assertEquals("albumpack:a01", loaded2[0].storeKey)
+        assertEquals(xml2, String(packs.readScoreBytes(pack2, loaded2[0].file) { null }!!))
+
+        // Delete removes imported pack, ignores built-in ids.
+        packs.delete("beyer")
+        packs.delete("czerny599")
+        assertEquals(listOf("beyer", "thompson1", "albumpack"), packs.list().map { it.id })
+    }
+
+    @Test
+    fun coursePacksRejectsZipSlipAndInvalidPacks() {
+        val packs = CoursePacks(tmp.newFolder())
+        val validIndex = """[{"id": "x1", "number": 1, "label": "X", "file": "x.musicxml"}]""".toByteArray()
+
+        fun assertRejected(zip: ByteArray) {
+            val failed = runCatching { packs.importZip("bad.zip", zip) }.isFailure
+            assertTrue("Expected zip import to be rejected", failed)
+        }
+
+        // Zip-slip via ..
+        assertRejected(makeZip("index.json" to validIndex, "../evil.txt" to "nope".toByteArray()))
+        assertRejected(makeZip("index.json" to validIndex, "sub/../../evil.txt" to "nope".toByteArray()))
+        // Absolute path
+        assertRejected(makeZip("index.json" to validIndex, "/etc/passwd" to "nope".toByteArray()))
+        // Missing index.json
+        assertRejected(makeZip("01.musicxml" to "<score/>".toByteArray()))
+        // Empty entries
+        assertRejected(makeZip("index.json" to "[]".toByteArray()))
+        // No partial packs left behind
+        assertEquals(listOf("beyer", "thompson1"), packs.list().map { it.id })
     }
 }

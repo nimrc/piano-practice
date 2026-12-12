@@ -15,8 +15,13 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.Score
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+
+enum class PlanState { IDLE, PLANNING, READY, FAILED }
 
 /**
  * The robot hands seen from above (`assets/hands`, built from `web/hands`): mechanical-pianist's
@@ -27,8 +32,10 @@ import org.json.JSONObject
 class HandsWeb(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
-    private var destroyed = false
+    @Volatile private var destroyed = false
     private val queue = mutableListOf<String>()
+    private val _planState = MutableStateFlow(PlanState.IDLE)
+    val planState: StateFlow<PlanState> = _planState.asStateFlow()
 
     private val assets = WebViewAssetLoader.Builder()
         .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
@@ -52,6 +59,7 @@ class HandsWeb(context: Context) {
 
     /** Plans [score] (teacher part left out) at [secPerWhole], its target tempo. */
     fun load(score: Score, secPerWhole: Double) {
+        _planState.value = PlanState.PLANNING
         js("hands.load(${JSONObject.quote(pieceJson(score, secPerWhole))})")
     }
 
@@ -93,6 +101,7 @@ class HandsWeb(context: Context) {
         @JavascriptInterface
         fun onPlanned(ok: Boolean, message: String) {
             if (ok) Log.i(TAG, "hands $message") else Log.w(TAG, "hands not planned: $message")
+            if (!destroyed) _planState.value = if (ok) PlanState.READY else PlanState.FAILED
         }
     }
 

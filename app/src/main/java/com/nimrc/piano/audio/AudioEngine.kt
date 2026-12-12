@@ -30,6 +30,8 @@ class AudioEngine {
     val sampleRate: Int = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC).takeIf { it > 0 } ?: 48_000
 
     private val commands = ConcurrentLinkedQueue<(Long) -> Unit>()
+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+    private val wakeLock = Object()
     @Volatile private var thread: Thread? = null
     @Volatile private var running = false
 
@@ -100,6 +102,7 @@ class AudioEngine {
 
     fun stop() {
         running = false
+        synchronized(wakeLock) { wakeLock.notifyAll() }
         thread?.join(500)
         thread = null
         clock = null
@@ -235,6 +238,7 @@ class AudioEngine {
 
     private fun post(cmd: (Long) -> Unit) {
         commands += cmd
+        synchronized(wakeLock) { wakeLock.notifyAll() }
     }
 
     private fun msToFrames(ms: Double): Long = (ms * sampleRate / 1000.0).roundToLong()
@@ -274,7 +278,10 @@ class AudioEngine {
         val buf = FloatArray(BLOCK)
         val ts = AudioTimestamp()
         framesWritten = 0
+        val idleBlocksLimit = (sampleRate * 2) / BLOCK
+        var idleBlocks = 0
         track.play()
+        writeMark = framesWritten to System.nanoTime()
         var blocks = 0
         try {
             while (running) {
@@ -288,7 +295,25 @@ class AudioEngine {
                 if (++blocks % 16 == 0 && track.getTimestamp(ts)) {
                     clock = ts.framePosition to ts.nanoTime
                 }
+                if (voices.isEmpty() && metro == null && commands.isEmpty()) {
+                    if (++idleBlocks >= idleBlocksLimit) {
+                        track.pause()
+                        synchronized(wakeLock) {
+                            while (running && commands.isEmpty()) wakeLock.wait()
+                        }
+                        if (!running) break
+                        track.play()
+                        writeMark = framesWritten to System.nanoTime()
+                        clock = null
+                        idleBlocks = 0
+                        blocks = 0
+                    }
+                } else {
+                    idleBlocks = 0
+                }
             }
+        } catch (_: InterruptedException) {
+            // Stop requested while suspended.
         } finally {
             track.pause()
             track.flush()

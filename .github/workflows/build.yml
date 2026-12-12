@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p ~/.android
           printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
-      - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease
+      - run: ./gradlew testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug assembleRelease
       - uses: actions/upload-artifact@v7
         with:
           name: apks

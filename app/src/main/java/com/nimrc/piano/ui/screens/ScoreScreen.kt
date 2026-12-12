@@ -3,6 +3,7 @@ package com.nimrc.piano.ui.screens
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -32,6 +33,7 @@ import com.nimrc.piano.ui.Segments
 import com.nimrc.piano.ui.SheetSection
 import com.nimrc.piano.ui.SoftPill
 import com.nimrc.piano.ui.StepButton
+import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.Title
 import com.nimrc.piano.ui.TopBarActions
 import com.nimrc.piano.ui.theme.LocalTokens
@@ -52,6 +54,7 @@ import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,8 +78,11 @@ import com.nimrc.piano.music.midiLabel
 import com.nimrc.piano.practice.AUTO_CHANNELS
 import com.nimrc.piano.practice.Attempt
 import com.nimrc.piano.practice.Channel
+import com.nimrc.piano.practice.ElasticFollower
 import com.nimrc.piano.practice.FollowEvent
+import com.nimrc.piano.practice.FollowMode
 import com.nimrc.piano.practice.HandSelection
+import com.nimrc.piano.practice.HoldChecker
 import com.nimrc.piano.practice.NoteQueue
 import com.nimrc.piano.practice.PassResult
 import com.nimrc.piano.practice.PassScorer
@@ -94,7 +101,6 @@ import com.nimrc.piano.practice.waitAccompaniment
 import com.nimrc.piano.score.LoadedScore
 import com.nimrc.piano.score.MusicXml
 import com.nimrc.piano.score.HandsWeb
-import com.nimrc.piano.score.ScoreWeb
 import org.json.JSONArray
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -127,35 +133,50 @@ private fun displayName(context: Context, uri: Uri): String =
         if (it.moveToFirst()) it.getString(0) else null
     } ?: uri.lastPathSegment ?: "乐谱"
 
-/** The pass in progress: its scorer and recording. Plain fields, not Compose state. */
+/** The pass in progress: its scorer, hold checker, and recording. Plain fields, not Compose state. */
 private class PassTracker {
     var scorer: PassScorer? = null
     var recorder: Recorder? = null
+    var holdChecker: HoldChecker? = null
 }
 
 @Composable
 fun ScoreScreen(state: AppState) {
     val context = LocalContext.current
     val settings by state.settings.collectAsStateWithLifecycle()
+    val midi by state.midi.state.collectAsStateWithLifecycle()
     val t = LocalTokens.current
     val colorHit = t.correct.hex()
     val colorWrong = t.wrong.hex()
     val colorMissed = t.missed.hex()
     val pieces = remember { builtIns(context) }
     val piece by state.piece.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { if (state.piece.value == null) state.piece.value = builtInPiece(context, pieces.first()) }
+    LaunchedEffect(Unit) {
+        if (state.piece.value == null) {
+            val restored = state.loadSavedPiece { k ->
+                val file = k.removePrefix("builtin:")
+                pieces.firstOrNull { it.file == file }?.let { builtInPiece(context, it) }
+            }
+            state.setPiece(restored ?: builtInPiece(context, pieces.first()))
+        }
+    }
 
-    var rawLoaded by remember { mutableStateOf<LoadedScore?>(null) }
+    var rawLoaded by remember {
+        val xml = state.piece.value?.xml
+        mutableStateOf(if (xml != null && xml == state.lastLoadedXml) state.lastLoadedScore else null)
+    }
     var error by remember { mutableStateOf<String?>(null) }
     val web = remember {
-        ScoreWeb(context, onLoaded = { rawLoaded = it; error = null }, onError = { error = it })
-            .also { it.setTeacherVisible(state.settings.value.showTeacher) }
+        state.acquireScoreWeb(
+            onLoaded = { rawLoaded = it; error = null },
+            onError = { error = it },
+        )
     }
     DisposableEffect(web) {
         onDispose {
             state.audio.stopMetronome()
             state.player.stopAll()
-            web.destroy()
+            state.releaseScoreWebCallbacks()
         }
     }
     // The robot hands, created only while they are wanted: the page and its planning cost memory and a few seconds of CPU.
@@ -167,10 +188,22 @@ fun ScoreScreen(state: AppState) {
             wrong = t.wrong.hex(), missed = t.missed.hex(), tagBg = if (t.dark) "rgba(20,20,20,.88)" else "rgba(255,255,255,.92)",
         )
     }
+    LaunchedEffect(settings.scoreZoom) {
+        val z = settings.scoreZoom / 100.0
+        if (abs(web.zoom - z) > 1e-4) web.setZoom(z)
+    }
     LaunchedEffect(piece) {
         val p = piece ?: return@LaunchedEffect
-        rawLoaded = null
-        web.load(p.xml)
+        if (p.key != state.store.lastOpenedPieceKey) {
+            state.store.lastOpenedPieceKey = p.key
+        }
+        val cached = state.loadScoreIfNeeded(web, p.xml)
+        if (cached != null) {
+            rawLoaded = cached
+            error = null
+        } else {
+            rawLoaded = null
+        }
     }
     // One-hand pieces (index.json "hand") play every student note with that hand.
     val loaded = remember(rawLoaded, piece) {
@@ -184,8 +217,10 @@ fun ScoreScreen(state: AppState) {
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             val name = displayName(context, uri)
-            Piece("file:$name", name, MusicXml.decode(bytes))
-        }.fold({ state.piece.value = it }, { error = "打不开这个文件：${it.message}" })
+            val xml = MusicXml.decode(bytes)
+            val imported = state.store.importScore(name, xml)
+            Piece(imported.key, imported.name, xml, imported.quarterBpm)
+        }.fold({ state.setPiece(it) }, { error = "打不开这个文件：${it.message}" })
     }
 
     // ---- Practice record and tempo ----
@@ -220,8 +255,9 @@ fun ScoreScreen(state: AppState) {
     var loopOn by rememberSaveable { mutableStateOf(false) }
     val measures = loaded?.score?.measureCount ?: 1
     var loopRange by remember(loaded) { mutableStateOf(0 to minOf(3, measures - 1)) }
-    var tempoMode by rememberSaveable { mutableStateOf(false) }
+    var followMode by rememberSaveable { mutableStateOf(FollowMode.WAIT) }
     var keyHint by rememberSaveable { mutableStateOf(true) }
+    var previewHands by rememberSaveable { mutableStateOf(false) }
     var activity by remember { mutableStateOf(Activity.IDLE) }
     var runId by remember { mutableIntStateOf(0) }
     var version by remember { mutableIntStateOf(0) }
@@ -231,6 +267,7 @@ fun ScoreScreen(state: AppState) {
     var wrongKey by remember { mutableStateOf<Int?>(null) }
     var countIn by remember { mutableStateOf<Int?>(null) }
     var lastResult by remember(key) { mutableStateOf<PassResult?>(null) }
+    var passedJustNow by remember(key) { mutableStateOf(false) }
     var replaying by remember { mutableStateOf<List<RecEvent>?>(null) }
     // Keys the app is sounding in a demo or replay, lit on the on-screen keyboard.
     var playing by remember { mutableStateOf<Set<Int>>(emptySet()) }
@@ -247,26 +284,50 @@ fun ScoreScreen(state: AppState) {
 
     val loop = if (loopOn && measures > 1) loopRange.first..loopRange.second else null
     var restart by remember { mutableIntStateOf(0) }
-    val follower = remember(loaded, hands, loop, tempoMode, restart) { loaded?.let { WaitFollower(it.score, hands, loop) } }
+    var jumpMeasure by remember(loaded) { mutableStateOf<Int?>(null) }
+    val follower = remember(loaded, hands, loop, followMode, restart, jumpMeasure) {
+        loaded?.let { l ->
+            WaitFollower(l.score, hands, loop).also { wf ->
+                val jm = jumpMeasure
+                if (jm != null && followMode == FollowMode.WAIT && (loop == null || jm in loop)) {
+                    var guard = 0
+                    while (!wf.finished && l.score.steps[wf.position].measure < jm && guard++ < l.score.steps.size) {
+                        val prev = wf.position
+                        wf.skip()
+                        if (wf.position <= prev) break
+                    }
+                }
+            }
+        }
+    }
     var tempo by remember { mutableStateOf<TempoFollower?>(null) }
+    var elastic by remember { mutableStateOf<ElasticFollower?>(null) }
     val tracker = remember { PassTracker() }
 
     fun label(m: Int) = midiLabel(m, settings.naming, settings.preferFlat)
 
     /** Saves the pass, applies the speed ladder and reports the result. */
-    fun finishPass(timed: Boolean, nanos: Long) {
+    fun finishPass(strictTempo: Boolean, nanos: Long) {
         val sc = tracker.scorer ?: return
         val rec = tracker.recorder?.finish(nanos)
+        val hc = tracker.holdChecker
+        hc?.finish(nanos / 1e6)
+        val holdAcc = hc?.holdAccuracy
         tracker.scorer = null
         tracker.recorder = null
+        tracker.holdChecker = null
         if (sc.empty) return
-        val r = sc.result()
+        val r = sc.result(holdAcc)
         lastResult = r
         var msg = "这一遍：" + resultLine(r)
         val k = key
         if (k != null) {
-            state.store.addAttempt(k, Attempt(System.currentTimeMillis(), timed, hands, loop, percent, bpm, r, rec))
-            if (timed && settings.autoSpeedUp) {
+            val attempt = Attempt(System.currentTimeMillis(), strictTempo, hands, loop, percent, bpm, r, rec)
+            state.store.addAttempt(k, attempt)
+            if (piece?.course != null && settings.pass.passes(attempt)) {
+                passedJustNow = true
+            }
+            if (strictTempo && settings.autoSpeedUp) {
                 val next = scale.next(bpm, r, complete = true, settings.ladder.passScore)
                 if (next != bpm) {
                     setBpm(next)
@@ -295,29 +356,30 @@ fun ScoreScreen(state: AppState) {
 
     fun newWaitPass() {
         val l = loaded ?: return
-        tracker.scorer = if (tempoMode) null else PassScorer(l.score, hands, loop, timed = false)
+        tracker.scorer = if (followMode == FollowMode.WAIT) PassScorer(l.score, hands, loop, timed = false) else null
         tracker.recorder = null
+        tracker.holdChecker = null
     }
 
-    fun onFollow(r: FollowEvent, midi: Int?, nanos: Long) {
+    fun onFollow(r: FollowEvent, midiNote: Int?, nanos: Long) {
         val f = follower ?: return
         when (r) {
             is FollowEvent.Partial -> {
-                midi?.let { web.color(r.step, listOf(it), colorHit) }
+                midiNote?.let { web.color(r.step, listOf(it), colorHit) }
                 tracker.scorer?.hit()
                 wrongKey = null
             }
             is FollowEvent.Advanced -> {
-                midi?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
+                midiNote?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
                 accompanyWait(r.from, if (r.wrapped) null else r.to, nanos)
                 web.gotoStep(r.to)
                 tracker.recorder?.cursor(nanos, r.to)
                 if (r.wrapped) {
-                    finishPass(timed = false, nanos)
+                    finishPass(strictTempo = false, nanos)
                     newWaitPass()
                     web.clearMarks()
                     status += "\n从第 ${(loop?.first ?: 0) + 1} 小节再来一遍"
-                } else if (midi != null) {
+                } else if (midiNote != null) {
                     status = ""
                 }
                 wrongKey = null
@@ -330,9 +392,9 @@ fun ScoreScreen(state: AppState) {
                 status = "错音 ${label(r.midi)}，应弹 ${f.remaining.sorted().joinToString(" ") { label(it) }}"
             }
             is FollowEvent.Finished -> {
-                midi?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
+                midiNote?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
                 accompanyWait(r.from, null, nanos)
-                finishPass(timed = false, nanos)
+                finishPass(strictTempo = false, nanos)
                 wrongKey = null
             }
             FollowEvent.Ignored -> Unit
@@ -343,12 +405,21 @@ fun ScoreScreen(state: AppState) {
     LaunchedEffect(follower) {
         activity = Activity.IDLE
         tempo = null
+        elastic = null
         web.clearMarks()
         wrongKey = null
         newWaitPass()
         val f = follower ?: return@LaunchedEffect
         if (f.position >= 0) web.gotoStep(f.position)
-        status = nextStatus ?: if (f.finished) "所选的手在这段没有音符" else if (tempoMode) "按「开始」后先数一小节预备拍" else "弹出光标处的音"
+        status = nextStatus ?: if (f.finished) {
+            "所选的手在这段没有音符"
+        } else {
+            when (followMode) {
+                FollowMode.WAIT -> "弹出光标处的音"
+                FollowMode.ELASTIC -> "按「开始」进入弹性跟弹"
+                FollowMode.TEMPO -> "按「开始」后先数一小节预备拍"
+            }
+        }
         nextStatus = null
         version++
     }
@@ -359,23 +430,84 @@ fun ScoreScreen(state: AppState) {
             state.audio.stopMetronome()
             state.player.stopAll()
             countIn = null
+            tracker.holdChecker = null
+        } else if (activity == Activity.RUN) {
+            passedJustNow = false
         }
     }
 
-    // Tempo mode: one pass per runId; the metronome's audio clock drives the cursor and the accompaniment.
+    // Tempo & Elastic modes: one pass per runId.
     LaunchedEffect(activity, runId) {
         if (activity != Activity.RUN) return@LaunchedEffect
         val l = loaded ?: return@LaunchedEffect
         val score = l.score
-        val t = TempoFollower(score, hands, loop, msPerWhole = msPerWhole)
-        tempo = t
+        val tol = settings.timingTolerance
+        val mix = settings.mix
         web.clearMarks()
-        tracker.scorer = PassScorer(score, hands, loop, timed = true)
+        tracker.holdChecker = if (settings.checkDuration) HoldChecker(score, hands, loop, msPerWhole = msPerWhole) else null
+
+        if (followMode == FollowMode.ELASTIC) {
+            val ef = ElasticFollower(score, hands, loop, msPerWhole = msPerWhole, toleranceMs = tol.toleranceMs)
+            elastic = ef
+            tempo = null
+            tracker.scorer = PassScorer(score, hands, loop, timed = true, fullCreditMs = tol.fullCreditMs, toleranceMs = tol.toleranceMs)
+            val startNanos = System.nanoTime()
+            tracker.recorder = Recorder(startNanos)
+            val queue = NoteQueue(playNotes(score, hands, loop, AUTO_CHANNELS))
+            var lastNanos = startNanos
+            var announcedStall = false
+            score.stepsIn(loop).firstOrNull()?.index?.let {
+                web.gotoStep(it)
+                tracker.recorder?.cursor(startNanos, it)
+            }
+            status = "弹性跟弹中…"
+            while (true) {
+                withFrameNanos { }
+                val now = System.nanoTime()
+                val dtWhole = ((now - lastNanos) / 1e6 / msPerWhole).coerceIn(0.0, 0.25)
+                lastNanos = now
+                val events = ef.advanceBy(dtWhole)
+                for (n in queue.due(ef.virtualElapsed)) {
+                    val vel = mix.velocity(n.channel) ?: continue
+                    val on = now
+                    val off = now + (n.duration * msPerWhole * GATE * 1e6).toLong()
+                    state.player.note(n.midi, vel, on, off)
+                    tracker.recorder?.on(on, n.midi, vel, n.channel)
+                    tracker.recorder?.off(off, n.midi, n.channel)
+                }
+                for (e in events) {
+                    if (e is TempoEvent.Moved) {
+                        web.gotoStep(e.step)
+                        tracker.recorder?.cursor(now, e.step)
+                    }
+                }
+                if (ef.stalled) {
+                    if (!announcedStall && wrongKey == null) {
+                        status = "等待你弹出当前音…"
+                        announcedStall = true
+                    }
+                } else {
+                    announcedStall = false
+                }
+                version++
+                if (ef.finished) {
+                    finishPass(strictTempo = false, now)
+                    if (loop != null) runId++ else activity = Activity.IDLE
+                    break
+                }
+            }
+            return@LaunchedEffect
+        }
+
+        // Strict tempo mode: the metronome's audio clock drives the cursor and the accompaniment.
+        val tf = TempoFollower(score, hands, loop, msPerWhole = msPerWhole, toleranceMs = tol.toleranceMs)
+        tempo = tf
+        elastic = null
+        tracker.scorer = PassScorer(score, hands, loop, timed = true, fullCreditMs = tol.fullCreditMs, toleranceMs = tol.toleranceMs)
         tracker.recorder = null
         val count = score.beatsIn(score.firstMeasure(loop))
         val downbeats = score.downbeats(loop)
         val queue = NoteQueue(playNotes(score, hands, loop, AUTO_CHANNELS))
-        val mix = settings.mix
         state.audio.startMetronome(bpm.toDouble(), count, accent = true) { b -> if (b < count) b == 0L else (b - count) in downbeats }
         fun beatOf(whole: Double) = count + whole * score.beatUnit
         while (true) {
@@ -400,7 +532,7 @@ fun ScoreScreen(state: AppState) {
                 continue
             }
             countIn = null
-            for (e in t.advanceTo(elapsed)) {
+            for (e in tf.advanceTo(elapsed)) {
                 when (e) {
                     is TempoEvent.Moved -> {
                         web.gotoStep(e.step)
@@ -415,9 +547,9 @@ fun ScoreScreen(state: AppState) {
                 }
             }
             version++
-            if (t.finished) {
+            if (tf.finished) {
                 state.audio.stopMetronome()
-                finishPass(timed = true, now)
+                finishPass(strictTempo = true, now)
                 if (loop != null) runId++ else activity = Activity.IDLE
                 break
             }
@@ -511,24 +643,58 @@ fun ScoreScreen(state: AppState) {
         if (activity == Activity.DEMO || activity == Activity.REPLAY) return@OnInput
         if (e is InputEvent.NoteOff) {
             tracker.recorder?.off(e.timeNanos, e.midi)
+            if (activity == Activity.RUN && followMode != FollowMode.WAIT) {
+                tracker.holdChecker?.onNoteOff(e.midi, e.timeNanos / 1e6)?.let { early ->
+                    status = "长音松早了 ${label(early.midi)}"
+                    version++
+                }
+            }
             return@OnInput
         }
         if (e !is InputEvent.NoteOn) return@OnInput
-        if (tempoMode) {
-            val t = tempo ?: return@OnInput
+        if (followMode == FollowMode.TEMPO) {
+            val tf = tempo ?: return@OnInput
             if (activity != Activity.RUN) return@OnInput
             val count = l.score.beatsIn(l.score.firstMeasure(loop))
             val pos = state.audio.beatPositionAt(e.timeNanos) ?: return@OnInput
             val beats = pos - count
             if (beats < -0.5) return@OnInput
             tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
-            when (val r = t.onNoteOn(e.midi, beats / l.score.beatUnit)) {
+            when (val r = tf.onNoteOn(e.midi, beats / l.score.beatUnit)) {
                 is TempoEvent.Hit -> {
                     web.color(r.step, listOf(r.midi), colorHit)
                     tracker.scorer?.hit(r.deviationMs)
+                    tracker.holdChecker?.onNoteOn(r.step, r.midi, e.timeNanos / 1e6)
                     wrongKey = null
                     status = "${label(r.midi)} " + when {
-                        abs(r.deviationMs) <= 40 -> "准"
+                        abs(r.deviationMs) <= settings.timingTolerance.fullCreditMs -> "准"
+                        r.deviationMs < 0 -> "快 ${abs(r.deviationMs).roundToInt()} ms"
+                        else -> "慢 ${r.deviationMs.roundToInt()} ms"
+                    }
+                }
+                is TempoEvent.Wrong -> {
+                    web.tag(r.step, "wrong", "✗" + label(r.midi))
+                    tracker.scorer?.wrong(r.step)
+                    wrongKey = r.midi
+                    status = "错音 ${label(r.midi)}"
+                }
+                else -> Unit
+            }
+            version++
+            return@OnInput
+        }
+        if (followMode == FollowMode.ELASTIC) {
+            val ef = elastic ?: return@OnInput
+            if (activity != Activity.RUN) return@OnInput
+            tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
+            when (val r = ef.onNoteOn(e.midi)) {
+                is TempoEvent.Hit -> {
+                    web.color(r.step, listOf(r.midi), colorHit)
+                    tracker.scorer?.hit(r.deviationMs)
+                    tracker.holdChecker?.onNoteOn(r.step, r.midi, e.timeNanos / 1e6)
+                    wrongKey = null
+                    status = "${label(r.midi)} " + when {
+                        abs(r.deviationMs) <= settings.timingTolerance.fullCreditMs -> "准"
                         r.deviationMs < 0 -> "快 ${abs(r.deviationMs).roundToInt()} ms"
                         else -> "慢 ${r.deviationMs.roundToInt()} ms"
                     }
@@ -553,7 +719,7 @@ fun ScoreScreen(state: AppState) {
     }
 
     val f = remember(follower, version) { follower }
-    val expected = if (!tempoMode && f != null && !f.finished && activity == Activity.IDLE) f.remaining else emptySet()
+    val expected = if (followMode == FollowMode.WAIT && f != null && !f.finished && activity == Activity.IDLE) f.remaining else emptySet()
     val range = loaded?.score?.steps?.flatMap { s -> s.notes.filter { it.hand != com.nimrc.piano.practice.Hand.TEACHER }.map { it.midi } }?.let { all ->
         if (all.isEmpty()) null else (minOf(48, all.min() / 12 * 12))..(maxOf(84, (all.max() / 12 + 1) * 12))
     } ?: 36..84
@@ -562,6 +728,56 @@ fun ScoreScreen(state: AppState) {
     val shownResult = lastResult ?: record.attempts.lastOrNull()?.result
     val lastRecording = record.attempts.lastOrNull { it.recording != null }
     val compact = LocalCompact.current
+    val kbHidden = isKeyboardHidden(compact, midi.connected != null)
+    val imports = remember(storeVersion) { state.store.listImports() }
+
+    LaunchedEffect(robot, previewHands, followMode, activity, loaded, f?.position) {
+        if (robot != null && previewHands && followMode == FollowMode.WAIT && activity == Activity.IDLE) {
+            val step = f?.position?.let { loaded?.score?.steps?.getOrNull(it) }
+            if (step != null) robot.seek(step.time)
+        }
+    }
+
+    SideEffect {
+        web.onMeasureTap = { rawM ->
+            if (!busy && loaded != null) {
+                val m = rawM.coerceIn(0, (measures - 1).coerceAtLeast(0))
+                if (followMode == FollowMode.WAIT) {
+                    if (loopOn && m !in loopRange.first..loopRange.second) {
+                        loopOn = false
+                    }
+                    jumpMeasure = m
+                    nextStatus = "已跳到第 ${m + 1} 小节"
+                    restart++
+                } else if (measures > 1) {
+                    if (loopOn && loopRange == (m to m)) {
+                        loopOn = false
+                        nextStatus = "已取消小节循环"
+                    } else {
+                        loopOn = true
+                        loopRange = m to m
+                        nextStatus = "已设为第 ${m + 1} 小节循环"
+                    }
+                }
+            }
+        }
+        web.onMeasureLongPress = { rawM ->
+            if (!busy && loaded != null && measures > 1) {
+                val m = rawM.coerceIn(0, measures - 1)
+                jumpMeasure = null
+                if (!loopOn) {
+                    loopOn = true
+                    loopRange = m to m
+                    nextStatus = "已循环第 ${m + 1} 小节（长按其他小节可扩展范围）"
+                } else {
+                    val lo = minOf(loopRange.first, m)
+                    val hi = maxOf(loopRange.second, m)
+                    loopRange = lo to hi
+                    nextStatus = "循环范围：第 ${lo + 1}–${hi + 1} 小节"
+                }
+            }
+        }
+    }
 
     var showPieces by remember { mutableStateOf(false) }
     var showOptions by remember { mutableStateOf(false) }
@@ -610,7 +826,7 @@ fun ScoreScreen(state: AppState) {
                 when (activity) {
                     Activity.DEMO -> PrimaryPill("停止示范", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
                     Activity.REPLAY -> PrimaryPill("停止回放", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
-                    else -> if (tempoMode) {
+                    else -> if (followMode != FollowMode.WAIT) {
                         PrimaryPill(
                             if (activity == Activity.RUN) "停止" else "开始",
                             { activity = if (activity == Activity.RUN) Activity.IDLE else Activity.RUN },
@@ -618,7 +834,7 @@ fun ScoreScreen(state: AppState) {
                             enabled = loaded != null,
                         )
                     } else {
-                        PrimaryPill(if (tight) "从头" else "从头开始", { restart++ }, icon = COUIIcons.Refresh, enabled = loaded != null)
+                        PrimaryPill(if (tight) "从头" else "从头开始", { jumpMeasure = null; restart++ }, icon = COUIIcons.Refresh, enabled = loaded != null)
                     }
                 }
                 if (!busy) SoftPill(if (tight) null else "示范", { activity = Activity.DEMO }, icon = COUIIcons.Play, enabled = loaded != null, desc = "示范")
@@ -642,14 +858,16 @@ fun ScoreScreen(state: AppState) {
                 Segments(order.map { it.zh }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (compact) 176.dp else 168.dp), enabled = !busy)
             }
             val tf = tempo
+            val ef = elastic
             val (text, mark) = when {
                 error != null -> error!! to Mark.WRONG
                 loaded == null -> "正在加载乐谱…" to Mark.INFO
                 wrongKey != null -> status to Mark.WRONG
+                status.startsWith("长音松早了") -> status to Mark.MISSED
                 status.startsWith("这一遍") || status.contains(" 准") -> status to Mark.CORRECT
                 else -> status to Mark.INFO
             }
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).testTag(TestTags.FEEDBACK_LINE)) {
                 val c = countIn
                 if (c != null) {
                     Title("预备 $c", size = if (compact) 30.sp else 44.sp, color = t.accent)
@@ -657,10 +875,30 @@ fun ScoreScreen(state: AppState) {
                     FeedbackLine(text.lineSequence().first(), mark, size = if (compact) 18.sp else 24.sp)
                 }
             }
-            if (tempoMode && tf != null && activity == Activity.RUN && !compact) {
+            if (loopOn && measures > 1) {
+                SoftPill(
+                    "循环 ${loopRange.first + 1}–${loopRange.second + 1} ×",
+                    { loopOn = false },
+                    Modifier.testTag(TestTags.LOOP_PILL),
+                    enabled = !busy,
+                )
+            }
+            val nextCourse = piece?.course?.takeIf { passedJustNow && it.index + 1 < state.course(it.book).size }
+            if (nextCourse != null && !busy) {
+                SoftPill(
+                    "下一首 →",
+                    { state.openCourse(nextCourse.book, nextCourse.index + 1) },
+                    Modifier.testTag(TestTags.NEXT_PIECE_PILL),
+                )
+            }
+            if (followMode == FollowMode.TEMPO && tf != null && activity == Activity.RUN && !compact) {
                 Figure("${tf.hits}", "✓ 命中", size = 28.sp, color = t.correct)
                 Figure("${tf.misses}", "○ 漏弹", size = 28.sp, color = t.missed)
                 Figure("${tf.wrongs}", "✗ 错音", size = 28.sp, color = t.wrong)
+            } else if (followMode == FollowMode.ELASTIC && ef != null && activity == Activity.RUN && !compact) {
+                Figure("${ef.hits}", "✓ 命中", size = 28.sp, color = t.correct)
+                Figure("${ef.hesitations}", "⏸ 停顿", size = 28.sp, color = t.missed)
+                Figure("${ef.wrongs}", "✗ 错音", size = 28.sp, color = t.wrong)
             } else if (shownResult != null && loaded != null) {
                 if (!compact) {
                     Figure("${shownResult.pitch}", "音准", size = 28.sp)
@@ -678,12 +916,20 @@ fun ScoreScreen(state: AppState) {
         // The score stays sharp: no glass over it, ever.
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(
-                { web.view },
-                Modifier.fillMaxSize().padding(horizontal = 4.dp).clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
+                factory = {
+                    (web.view.parent as? ViewGroup)?.removeView(web.view)
+                    web.view
+                },
+                modifier = Modifier
+                    .testTag(TestTags.SCORE_WEB)
+                    .fillMaxSize()
+                    .padding(horizontal = 4.dp)
+                    .clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
             )
-            // Shown during the demo, where it was last put; otherwise the page stays loaded but unseen.
+            // Shown during the demo or Wait-mode hand preview, where it was last put; otherwise the page stays loaded but unseen.
+            val showRobot = activity == Activity.DEMO || (previewHands && followMode == FollowMode.WAIT && activity == Activity.IDLE)
             robot?.let { r ->
-                RobotHandsWindow(r, activity == Activity.DEMO, compact, settings.handsPlace) { p -> state.updateSettings { it.copy(handsPlace = p) } }
+                RobotHandsWindow(r, showRobot, compact, settings.handsPlace) { p -> state.updateSettings { it.copy(handsPlace = p) } }
             }
         }
         val marks = buildMap<Int, Color> {
@@ -699,13 +945,41 @@ fun ScoreScreen(state: AppState) {
     }
 
     GlassSheet(showPieces, "曲目", { showPieces = false }) {
+        if (imports.isNotEmpty()) {
+            SheetSection("已导入曲谱")
+            PaperCard(padding = 0.dp) {
+                CardListGroup {
+                    for (imp in imports) {
+                        item {
+                            BasicComponent(
+                                title = imp.name,
+                                summary = imp.quarterBpm?.let { "♩=$it" } ?: "已导入 MusicXML",
+                                onClick = {
+                                    val xml = state.store.loadImportedXml(imp.key)
+                                    if (xml != null) {
+                                        showPieces = false
+                                        state.setPiece(Piece(imp.key, imp.name, xml, imp.quarterBpm))
+                                    } else {
+                                        error = "找不到已导入的乐谱文件"
+                                    }
+                                },
+                                endActions = {
+                                    SoftPill("删除", { state.store.deleteImport(imp.key) })
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            SheetSection("内置曲目")
+        }
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 for (p in pieces) {
                     item {
                         BasicComponent(title = p.zh, summary = "${p.title} · ♩=${p.bpm}", onClick = {
                             showPieces = false
-                            state.piece.value = builtInPiece(context, p)
+                            state.setPiece(builtInPiece(context, p))
                         })
                     }
                 }
@@ -724,17 +998,31 @@ fun ScoreScreen(state: AppState) {
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item {
-                    BasicComponent(title = "跟弹方式", summary = if (tempoMode) "跟着节拍器按速度弹，打音准和节奏分" else "等你弹对再往下走", endActions = {
-                        Segments(listOf("等待", "按速度"), if (tempoMode) 1 else 0, { tempoMode = it == 1 }, Modifier.width(200.dp), enabled = !busy)
+                    val modeSummary = when (followMode) {
+                        FollowMode.WAIT -> "等你弹对再往下走"
+                        FollowMode.ELASTIC -> "按速度走，犹豫时停住等你，不判漏音"
+                        FollowMode.TEMPO -> "跟着节拍器按速度弹，打音准和节奏分"
+                    }
+                    BasicComponent(title = "跟弹方式", summary = modeSummary, endActions = {
+                        Segments(
+                            FollowMode.entries.map { it.zh },
+                            followMode.ordinal,
+                            {
+                                followMode = FollowMode.entries[it]
+                                jumpMeasure = null
+                            },
+                            Modifier.width(220.dp),
+                            enabled = !busy,
+                        )
                     })
                 }
-                if (tempoMode) {
+                if (followMode == FollowMode.TEMPO) {
                     item {
                         SwitchPreference(settings.autoSpeedUp, { v -> state.updateSettings { it.copy(autoSpeedUp = v) } }, "渐进提速",
                             summary = "过 ${settings.ladder.passScore} 分后升一档，到原速为止")
                     }
                 }
-                if (!tempoMode) {
+                if (followMode == FollowMode.WAIT) {
                     item { BasicComponent(title = "跳过当前音", summary = "卡住时往下走一步，记作漏弹", enabled = !busy, onClick = { skip(); showOptions = false }) }
                 }
             }
@@ -767,7 +1055,25 @@ fun ScoreScreen(state: AppState) {
         SheetSection("提示")
         PaperCard(padding = 0.dp) {
             CardListGroup {
-                item { SwitchPreference(keyHint, { keyHint = it }, "琴键提示", summary = "在屏幕键盘上标出下一个音") }
+                item {
+                    SwitchPreference(
+                        keyHint,
+                        { keyHint = it },
+                        "琴键提示",
+                        summary = if (kbHidden) "手机连接 MIDI 键盘时已隐藏屏幕琴键" else "在屏幕键盘上标出下一个音",
+                        enabled = !kbHidden,
+                    )
+                }
+                if (robot != null && followMode == FollowMode.WAIT) {
+                    item {
+                        SwitchPreference(
+                            previewHands,
+                            { previewHands = it },
+                            "看当前手型",
+                            summary = "等待模式下显示当前音的机器手位置",
+                        )
+                    }
+                }
                 if (hasTeacher) {
                     item {
                         SwitchPreference(settings.showTeacher, { v ->
@@ -828,9 +1134,10 @@ private fun SpeedControl(bpm: Int, scale: TempoScale, enabled: Boolean, compact:
     val down = scale.down(bpm)
     val up = scale.up(bpm)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        StepButton("−", { down?.let(onChange) }, enabled = enabled && down != null)
+        StepButton("−", { down?.let(onChange) }, Modifier.testTag(TestTags.SPEED_DOWN), enabled = enabled && down != null)
         Column(
-            Modifier.widthIn(min = if (compact) 52.dp else 72.dp)
+            Modifier.testTag(TestTags.SPEED_READOUT)
+                .widthIn(min = if (compact) 52.dp else 72.dp)
                 .clickable(enabled = enabled) { onChange(if (atTarget) scale.slow else scale.target) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -839,6 +1146,6 @@ private fun SpeedControl(bpm: Int, scale: TempoScale, enabled: Boolean, compact:
             if (!compact) Text(if (atTarget) "100% · 原速" else "${scale.percent(bpm)}% · 原速 ${scale.target}",
                 color = if (atTarget) t.accent else t.secondary, fontSize = 12.sp, maxLines = 1)
         }
-        StepButton("+", { up?.let(onChange) }, enabled = enabled && up != null)
+        StepButton("+", { up?.let(onChange) }, Modifier.testTag(TestTags.SPEED_UP), enabled = enabled && up != null)
     }
 }

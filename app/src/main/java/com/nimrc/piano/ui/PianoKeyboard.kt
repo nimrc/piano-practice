@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.nimrc.piano.ui.theme.LocalTokens
@@ -68,7 +70,15 @@ fun PianoKeyboard(
     val ivory = if (t.dark) Color(0xFFCFC9BE) else Color.White
     val ebony = if (t.dark) Color(0xFF111214) else Color(0xFF1F232A)
     Canvas(
-        modifier.pointerInput(low, high) {
+        modifier
+            .testTag(TestTags.KEYBOARD)
+            .semantics {
+                keyboardRange = low..high
+                keyboardSounding = sounding
+                keyboardMarked = marks.keys
+                keyboardGlyphs = glyphs
+            }
+            .pointerInput(low, high) {
             awaitPointerEventScope {
                 while (true) {
                     val ev = awaitPointerEvent()

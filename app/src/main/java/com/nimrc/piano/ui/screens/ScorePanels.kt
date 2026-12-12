@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +30,7 @@ import com.nimrc.piano.practice.heatLevel
 import com.nimrc.piano.ui.GlassSheet
 import com.nimrc.piano.ui.PaperCard
 import com.nimrc.piano.ui.SoftPill
+import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.theme.LocalTokens
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Slider
@@ -43,6 +45,7 @@ import kotlin.math.roundToInt
 fun resultLine(r: PassResult): String = buildString {
     append("音准 ${r.pitch}")
     r.rhythm?.let { append(" · 节奏 $it") }
+    r.holdAccuracy?.let { append(" · 保持 $it%") }
     append(" · 总分 ${r.overall}")
     append("（漏 ${r.misses} 错 ${r.wrongs}")
     r.meanAbsDeviationMs?.let { append("，平均偏差 $it ms") }
@@ -57,7 +60,7 @@ fun resultLine(r: PassResult): String = buildString {
 fun Heatmap(errors: List<Int>, loop: IntRange?, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
     Row(
-        modifier.horizontalScroll(rememberScrollState()),
+        modifier.testTag(TestTags.HEATMAP).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -67,6 +70,7 @@ fun Heatmap(errors: List<Int>, loop: IntRange?, onPick: (Int) -> Unit, modifier:
             val shape = RoundedCornerShape(6.dp)
             Column(
                 Modifier
+                    .testTag(TestTags.heatmapCell(m))
                     .size(48.dp)
                     .clip(shape)
                     .background(fill)
@@ -119,8 +123,13 @@ fun HistorySheet(
             PaperCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
+                        val modeText = when {
+                            a.tempoMode -> "按速度 ${a.percent}%"
+                            a.result.rhythm != null -> "弹性 ${a.percent}%"
+                            else -> "等待模式"
+                        }
                         Text(
-                            "${fmt.format(Date(a.at))} · ${if (a.tempoMode) "按速度 ${a.percent}%" else "等待模式"} · ${a.hands.zh}" +
+                            "${fmt.format(Date(a.at))} · $modeText · ${a.hands.zh}" +
                                 (a.loop?.let { " · 第 ${it.first + 1}–${it.last + 1} 小节" } ?: ""),
                             color = t.secondary,
                             fontSize = 13.sp,

@@ -26,13 +26,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.HandsPlace
 import com.nimrc.piano.score.HandsWeb
+import com.nimrc.piano.score.PlanState
+import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.theme.LocalTokens
 import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.ChevronBackward
 import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
@@ -61,6 +67,7 @@ fun BoxWithConstraintsScope.RobotHandsWindow(robot: HandsWeb, shown: Boolean, co
     // Where the window is while it is being dragged; it settles back to [place] when let go.
     var pos by remember(place, freeX, freeY) { mutableStateOf(Offset(m + place.x * freeX, m + place.y * freeY)) }
     val floating = shown && place.dock == 0
+    val planState by robot.planState.collectAsStateWithLifecycle()
 
     fun settle() {
         val dock = when {
@@ -71,7 +78,7 @@ fun BoxWithConstraintsScope.RobotHandsWindow(robot: HandsWeb, shown: Boolean, co
         onPlace(HandsPlace(((pos.x - m) / freeX).coerceIn(0f, 1f), ((pos.y - m) / freeY).coerceIn(0f, 1f), dock))
     }
 
-    Box(Modifier.offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }.size(winW, winH)) {
+    Box(Modifier.testTag(TestTags.ROBOT_HANDS).offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }.size(winW, winH)) {
         AndroidView(
             { robot.view },
             // The backing only while shown: hiding the view does not hide what Compose draws behind it.
@@ -88,6 +95,18 @@ fun BoxWithConstraintsScope.RobotHandsWindow(robot: HandsWeb, shown: Boolean, co
                     }
                 },
             )
+            if (planState == PlanState.PLANNING) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text("指法规划中…", color = Color.White, fontSize = 12.sp)
+                }
+            }
             // Tuck into the nearer edge.
             val toLeft = pos.x + w / 2 < areaW / 2
             Box(
