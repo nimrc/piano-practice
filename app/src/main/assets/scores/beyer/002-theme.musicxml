@@ -16,7 +16,7 @@
     <measure number="1">
       <attributes><divisions>24</divisions><key><fifths>0</fifths><mode>major</mode></key><time symbol="common"><beats>4</beats><beat-type>4</beat-type></time><clef number="1"><sign>G</sign><line>2</line></clef></attributes>
       <direction placement="above"><direction-type><words font-weight="bold">Moderato</words></direction-type><staff>1</staff><sound tempo="88"/></direction>
-      <note><pitch><step>G</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><slur type="start" number="1"/><technical><fingering>3</fingering></technical></notations></note>
     </measure>
     <measure number="2">
       <note><pitch><step>B</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
@@ -37,11 +37,11 @@
       <note><pitch><step>A</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>2</fingering></technical></notations></note>
     </measure>
     <measure number="8">
-      <note><pitch><step>G</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><slur type="stop" number="1"/><technical><fingering>3</fingering></technical></notations></note>
       <barline location="right"><bar-style>light-light</bar-style></barline>
     </measure>
     <measure number="9">
-      <note><pitch><step>A</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>2</fingering></technical></notations></note>
+      <note><pitch><step>A</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><slur type="start" number="1"/><technical><fingering>2</fingering></technical></notations></note>
     </measure>
     <measure number="10">
       <note><pitch><step>B</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>1</fingering></technical></notations></note>
@@ -62,7 +62,7 @@
       <note><pitch><step>A</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>2</fingering></technical></notations></note>
     </measure>
     <measure number="16">
-      <note><pitch><step>G</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>96</duration><voice>1</voice><type>whole</type><staff>1</staff><notations><slur type="stop" number="1"/><technical><fingering>3</fingering></technical></notations></note>
       <barline location="right"><bar-style>light-heavy</bar-style></barline>
     </measure>
   </part>
