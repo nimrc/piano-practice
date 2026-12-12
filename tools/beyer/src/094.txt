@@ -10,9 +10,9 @@ pages: 66
 focus: F 大调（降 B）；左手十六分音符分解和弦要连奏均匀，右手旋律轻柔（dolce）
 
 [S1]
-{T:Allegretto} {w:dolce} a5:8-3 c6:4-5> f5:8-1 | a5:8 c6:4> f5:8 | g5:8-2 c6 g5 c6 | a5:4 f5 | a5:8 c6:4> f5:8 |
-a5:8 c6:4> f5:8 | {w:cresc.} e5:16-2 f5-1 g5 a5 bb5 c6-1 d6 e6 | f6:8> r:8 r:4 ||
-{p} g5:8-2 c6 g5 c6 | a5:4 f5 | {f} g5:8 c6 g5 c6 | a5:4 f5 | {w:dolce} a5:8 c6:4> f5:8 | a5:8 c6:4> f5:8 | {w:cresc.} e5:16 f5 g5 a5 bb5 c6 d6 e6 | f6:8> r:8 r:4 |.
+{T:Allegretto} {w:dolce} a5:8-3( c6:4-5> f5:8-1 | a5:8 c6:4> f5:8 | g5:8-2 c6 g5 c6 | a5:4 f5) | a5:8( c6:4> f5:8 |
+a5:8 c6:4> f5:8 | {w:cresc.} e5:16-2 f5-1 g5 a5 bb5 c6-1 d6 e6 | f6:8>) r:8 r:4 ||
+{p} g5:8-2( c6 g5 c6 | a5:4 f5) | {f} g5:8( c6 g5 c6 | a5:4 f5) | {w:dolce} a5:8( c6:4> f5:8 | a5:8 c6:4> f5:8 | {w:cresc.} e5:16 f5 g5 a5 bb5 c6 d6 e6 | f6:8>) r:8 r:4 |.
 [S2]
 {wb:legato} f3:16-5 c4-1 a3-3 c4-1 f3 c4 a3 c4 | f3:16 c4 a3 c4 f3 c4 a3 c4 | e3:16 c4 g3 c4 e3 c4 g3 c4 | f3:16 c4 a3 c4 f3 c4 a3 c4 | f3:16 c4 a3 c4 f3 c4 a3 c4 |
 f3:16 c4 a3 c4 f3 c4 a3 c4 | g3:16-4 c4 bb3 c4 g3 c4 bb3 c4 | f3:16 c4 a3 c4 f3 c4 a3 c4 ||
