@@ -10,16 +10,16 @@ pages: 70-71
 focus: 右手十六分音符五指位置要均匀流畅；中段右手长音按住，左手十六分音符换到高音谱表
 
 [S1]
-{T:Allegro moderato} {mf} c5:16-1 d5 e5 f5 g5-5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:8-1 e5-4 d5-3 c5-2 | b4:16-1 c5 d5 e5 f5-5 e5 d5 c5 b4:16 c5 d5 e5 f5 e5 d5 c5 | b4:16 c5 d5 e5 f5 e5 d5 c5 b4:8-1 g5-5 f5-4 d5-2 |
-c5:16-1 d5 e5 f5 g5-5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:8-1 e5-3 d5-2 c5-1 | {w:cresc.} b4:16-2 c5-1 d5-2 e5-3 f5-4 e5 d5 c5 b4:16-2 c5-1 d5 e5 f5-1 g5 a5 b5 | {f} c6:2 {w:dim.} r:2 |
+{T:Allegro moderato} {mf} c5:16-1( d5 e5 f5 g5-5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:8-1 e5-4 d5-3 c5-2 | b4:16-1)( c5 d5 e5 f5-5 e5 d5 c5 b4:16 c5 d5 e5 f5 e5 d5 c5 | b4:16 c5 d5 e5 f5 e5 d5 c5 b4:8-1 g5-5 f5-4 d5-2 |
+c5:16-1)( d5 e5 f5 g5-5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:8-1 e5-3 d5-2 c5-1 | {w:cresc.} b4:16-2 c5-1 d5-2 e5-3 f5-4 e5 d5 c5 b4:16-2 c5-1 d5 e5 f5-1 g5 a5 b5 | {f} c6:2) {w:dim.} r:2 |
 {mf} <d5-2 f5-4>:1~ | <d5 f5>:1 | <c5-1 e5-3>:1~ | <c5 e5>:1 |
-<d5 f5>:2 <c5 e5> | {w:cresc.} <d5 f5>:4 <d5 f5> <c5 e5> <c5-2 e5-4> | <b4-1 d5-3>:8> r:8 {p} d5:16-2 e5 f5 e5 d5 e5 f5 e5 d5 e5 f5 e5 {w:cresc.} | d5:16 e5 d5 e5 d5 e5 d5 e5 {w:dim.} d5:8 g5-5 f5-4 d5-2 |
-{p} c5:16-1 d5 e5 f5 g5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:8 g5-4 f5-3 e5-2 | {w:cresc.} d5:16-1 e5 f5 g5 a5 g5 f5 e5 d5:16 e5 f5 g5 a5 g5 f5 e5 | d5:16 e5 f5 g5 a5 g5 f5 e5 d5:8 a5-5 f5-4 d5-2 |
-c5:16-1 d5 e5 f5 g5 f5 e5 d5 {w:dim.} c5:8 g5-5 e5-4 c5-2 | b4:16-1 c5 d5 e5 f5 e5 d5 c5 b4:8 g5-5 f5-4 d5-2 | {w:cresc.} c5:16-1 d5 e5 f5 g5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:16' r:16 r:8 r:4 |.
+<d5 f5>:2( <c5 e5> | {w:cresc.} <d5 f5>:4) <d5 f5>( <c5 e5>) <c5-2 e5-4>( | <b4-1 d5-3>:8>) r:8 {p} d5:16-2( e5 f5 e5 d5 e5 f5 e5 d5 e5 f5 e5 {w:cresc.} | d5:16 e5 d5 e5 d5 e5 d5 e5 {w:dim.} d5:8 g5-5 f5-4 d5-2 |
+{p} c5:16-1)( d5 e5 f5 g5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:8 g5-4 f5-3 e5-2 | {w:cresc.} d5:16-1)( e5 f5 g5 a5 g5 f5 e5 d5:16 e5 f5 g5 a5 g5 f5 e5 | d5:16 e5 f5 g5 a5 g5 f5 e5 d5:8 a5-5 f5-4 d5-2 |
+c5:16-1)( d5 e5 f5 g5 f5 e5 d5 {w:dim.} c5:8 g5-5 e5-4 c5-2 | b4:16-1)( c5 d5 e5 f5 e5 d5 c5 b4:8 g5-5 f5-4 d5-2 | {w:cresc.} c5:16-1)( d5 e5 f5 g5 f5 e5 d5 c5:16 d5 e5 f5 g5 f5 e5 d5 | c5:16 d5 e5 f5 g5 f5 e5 d5 c5:16') r:16 r:8 r:4 |.
 [S2]
-c3:4 g3 e3 g3 | c3 g3 e3 g3 | d3-4 g3-1 f3-2 g3-1 | d3 g3 f3 g3 |
-c3-5 g3 e3 g3 | c3 g3 e3 g3 | <d3 f3>:2 g3 | r:16 c3-5 d3 e3 f3 g3 a3-3 b3-2 c4:8-1' c4-2 b3-3 a3-4 |
-g3:16-5 a3 b3 c4 d4-1 c4 b3 a3 g3 a3 b3 c4 d4 c4 b3 a3 | g3:16 a3 b3 c4 d4 c4 b3 a3 g3:8 g4-1 f4-2 d4-4 | {clef:G} c4:16-5 d4 e4 f4 g4 f4 e4 d4 c4 d4 e4 f4 g4 f4 e4 d4 | c4:16 d4 e4 f4 g4 f4 e4 d4 c4:8 g4-1 e4-2 c4-4 |
-b3:16-5 g4 f#4 g4 f#4 g4 f#4 g4 c4-5 g4 f#4 g4 f#4 g4 f#4 g4 | b3:16 g4 f#4 g4 b3 g4 f#4 g4 c4 g4 f#4 g4 c4 d4 e4 fn4 | g4:8' r:8 r:4 r:2 | R |
-{clef:F} c3:4 g3 e3 g3 | c3 g3 e3 g3 | f3-5 d4-1 a3-3 d4 | f3 d4 a3 d4 |
-g3-5 e4-1 c4-2 e4 | g3 f4-1 d4-2 f4 | {clef:G} c4:4-5 g4-1 e4 g4 | c4:16 d4 e4 f4 g4 f4 e4 d4 c4:16' r:16 r:8 r:4 |.
+c3:4( g3 e3 g3 | c3 g3 e3 g3 | d3-4)( g3-1 f3-2 g3-1 | d3 g3 f3 g3 |
+c3-5)( g3 e3 g3 | c3 g3 e3 g3 | <d3 f3>:2 g3) | r:16 c3-5( d3 e3 f3 g3 a3-3 b3-2 c4:8-1') c4-2( b3-3 a3-4 |
+g3:16-5)( a3 b3 c4 d4-1 c4 b3 a3 g3 a3 b3 c4 d4 c4 b3 a3 | g3:16 a3 b3 c4 d4 c4 b3 a3 g3:8 g4-1 f4-2 d4-4 | {clef:G} c4:16-5)( d4 e4 f4 g4 f4 e4 d4 c4 d4 e4 f4 g4 f4 e4 d4 | c4:16 d4 e4 f4 g4 f4 e4 d4 c4:8 g4-1 e4-2 c4-4 |
+b3:16-5) g4( f#4 g4 f#4 g4 f#4 g4 c4-5 g4 f#4 g4 f#4 g4 f#4 g4 | b3:16 g4 f#4 g4 b3 g4 f#4 g4 c4 g4 f#4 g4 c4 d4 e4 fn4 | g4:8') r:8 r:4 r:2 | R |
+{clef:F} c3:4( g3 e3 g3 | c3 g3 e3 g3 | f3-5)( d4-1 a3-3 d4 | f3 d4 a3 d4 |
+g3-5)( e4-1 c4-2 e4 | g3)( f4-1 d4-2 f4 | {clef:G} c4:4-5)( g4-1 e4 g4 | c4:16 d4 e4 f4 g4 f4 e4 d4 c4:16') r:16 r:8 r:4 |.
