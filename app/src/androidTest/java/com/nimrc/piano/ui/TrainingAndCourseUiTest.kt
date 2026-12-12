@@ -200,7 +200,7 @@ class TrainingAndCourseUiTest {
             .performClick()
 
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("示范").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithTag(TestTags.SCORE_WEB).fetchSemanticsNodes().isNotEmpty()
         }
         val opened = state.piece.value
         assertNotNull(opened)
