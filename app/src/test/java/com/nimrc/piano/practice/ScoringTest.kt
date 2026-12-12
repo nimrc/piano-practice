@@ -2,7 +2,9 @@ package com.nimrc.piano.practice
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.roundToInt
 
 class ScoringTest {
     // Three measures of four quarter notes, right hand only: 12 expected notes.
@@ -83,32 +85,64 @@ class ScoringTest {
 
     @Test
     fun ladderSpeedsUpOnlyAfterACompletePassAtThePassMark() {
-        val ladder = Ladder(step = 5, passScore = 90)
+        val scale = TempoScale(88, 60)
         val good = result(12)
         val bad = result(9, missedAt = listOf(0, 1, 2)) // pitch 75, rhythm 100: overall 88
-        assertEquals(65, nextTempoPercent(60, good, complete = true, ladder))
-        assertEquals(60, nextTempoPercent(60, bad, complete = true, ladder))
-        assertEquals(60, nextTempoPercent(60, good, complete = false, ladder))
-        assertEquals(100, nextTempoPercent(97, good, complete = true, ladder))
-        assertEquals(100, nextTempoPercent(100, good, complete = true, ladder))
-        // Already above target (set by hand): left alone.
-        assertEquals(110, nextTempoPercent(110, good, complete = true, ladder))
+        assertEquals(63, scale.next(60, good, complete = true, passScore = 90))
+        assertEquals(60, scale.next(60, bad, complete = true, passScore = 90))
+        assertEquals(60, scale.next(60, good, complete = false, passScore = 90))
+        assertEquals(88, scale.next(84, good, complete = true, passScore = 90))
+        assertEquals(88, scale.next(88, good, complete = true, passScore = 90))
+        // Already above 原速 (set by hand): left alone.
+        assertEquals(96, scale.next(96, good, complete = true, passScore = 90))
     }
 
     @Test
-    fun piecesOpenAtSixtyBpmWhateverTheirMarkedTempo() {
-        val start = Ladder().startBpm
-        assertEquals(60, start)
-        // Marked ♩ = 88: 68%, which plays at 60.
-        assertEquals(68, startTempoPercent(start, 88))
-        assertEquals(60, tempoBpm(88, startTempoPercent(start, 88)))
-        // Marked slower than 60: above 100%, still 60.
-        assertEquals(120, startTempoPercent(start, 50))
-        assertEquals(60, tempoBpm(50, startTempoPercent(start, 50)))
-        // No marking: the screen falls back to ♩ = 80.
-        assertEquals(60, tempoBpm(80, startTempoPercent(start, 80)))
-        for (target in 20..240) assertEquals(60.0, tempoBpm(target, startTempoPercent(start, target)).toDouble(), target / 200.0 + 0.5)
-        // A ladder at or past its max leaves a slow piece's start alone.
-        assertEquals(120, nextTempoPercent(120, result(12), complete = true, Ladder()))
+    fun stepsWalkTheMetronomeMarksThroughBothAnchors() {
+        val scale = TempoScale(88, Ladder().startBpm)
+        assertEquals(60, scale.slow)
+        val walk = generateSequence(scale.slow) { scale.up(it)?.takeIf { b -> b <= 88 } }.toList()
+        assertEquals(listOf(60, 63, 66, 69, 72, 76, 80, 84, 88), walk)
+        assertEquals(106, scale.max)
+        assertEquals(104, scale.stops.last())
+        assertNull(scale.up(104))
+        assertEquals(40, scale.stops.first())
+        assertNull(scale.down(40))
+        // Off the marks: to the nearest stop above or below.
+        assertEquals(54, scale.up(53))
+        assertEquals(52, scale.down(53))
+        // 103% of 88 is 91: down lands on 88.
+        assertEquals(88, scale.down((88 * 1.03).roundToInt()))
+        // A marked tempo off the list is an extra stop.
+        val odd = TempoScale(90, 60)
+        assertEquals(90, odd.up(88))
+        assertEquals(92, odd.up(90))
+        assertEquals(68, scale.percent(60))
+        assertEquals(98, odd.percent(89))
+        assertEquals(100, odd.percent(90))
+    }
+
+    @Test
+    fun aPieceMarkedSlowerThanTheSlowAnchorOpensAtItsMarkedTempo() {
+        val scale = TempoScale(50, 60)
+        assertEquals(50, scale.slow)
+        assertEquals(50, scale.target)
+        assertEquals(60, scale.max)
+        assertEquals(52, scale.up(50))
+        assertEquals(60, scale.stops.last())
+        assertEquals(50, scale.next(50, result(12), complete = true, passScore = 90))
+        // A slow anchor off the marks is a stop too.
+        assertEquals(65, TempoScale(88, 65).up(63))
+    }
+
+    @Test
+    fun ladderFromSlowReachesTheMarkedTempoExactly() {
+        val good = result(12)
+        for (target in 30..200) {
+            val scale = TempoScale(target, 60)
+            val seen = generateSequence(scale.slow) { b -> scale.next(b, good, complete = true, passScore = 90).takeIf { it != b } }.toList()
+            assertEquals(target, seen.last())
+            assertTrue(seen.all { it <= target })
+        }
     }
 }
