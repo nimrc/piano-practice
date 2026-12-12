@@ -1,0 +1,8 @@
+• Added Elastic follow-along mode (bridging Wait and Tempo), configurable timing tolerance, and optional long-note hold checking
+• Direct score measure tap/long-press to seek or loop, one-tap loop dismissal pill, 80%–140% live score zoom, and look-ahead scrolling
+• Pieces open at a ♩=60 slow anchor and step along metronome marks with one-tap slow/target toggle and a quick "Next piece" action on pass
+• Completed Beyer slurs and grace notes, improved course progress cards ("missing" hints), heading jump grid, review mode, and .zip course pack imports
+• Persisted imported MusicXML library and last opened piece across restarts, plus retained tab state and drill preferences
+• Added 7 key signatures and dyad/triad modes in Sight Reading, and onset-based chord grouping in Live play
+• Added global practice stats, 3D robot-hands planning indicator & wait-mode hand preview, in-app update checks, and foreground keep-screen-on
+• Idle audio suspension, MIDI Channel 2 loopback protection, R8 release shrinking, and Android 13+ (API 33) compatibility
