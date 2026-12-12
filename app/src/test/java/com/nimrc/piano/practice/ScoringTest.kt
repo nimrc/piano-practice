@@ -145,4 +145,22 @@ class ScoringTest {
             assertTrue(seen.all { it <= target })
         }
     }
+
+    @Test
+    fun tieContinuationsAndGraceNotesAreNotExpected() {
+        val score = Score(
+            steps = listOf(
+                ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.5))),
+                ScoreStep(1, 0, 0.25, listOf(ScoreNote(60, Hand.RIGHT, tieContinuation = true))),
+                ScoreStep(2, 0, 0.5, listOf(ScoreNote(62, Hand.RIGHT, grace = true), ScoreNote(64, Hand.RIGHT, duration = 0.5))),
+            ),
+            endTime = 1.0,
+        )
+        val s = PassScorer(score, HandSelection.BOTH, null, true)
+        s.hit(0.0)
+        s.hit(0.0)
+        val r = s.result()
+        assertEquals(2, r.expected)
+        assertEquals(100, r.pitch)
+    }
 }

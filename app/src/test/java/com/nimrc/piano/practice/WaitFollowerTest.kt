@@ -100,4 +100,35 @@ class WaitFollowerTest {
         val f = WaitFollower(score, HandSelection.RIGHT)
         assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.skip())
     }
+
+    // RH: C4 half tied over beat 2, then a D4 grace before E4 on beat 3, F4 on beat 4.
+    private val tieGrace = Score(
+        steps = listOf(
+            ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.5))),
+            ScoreStep(1, 0, 0.25, listOf(ScoreNote(60, Hand.RIGHT, tieContinuation = true))),
+            ScoreStep(2, 0, 0.5, listOf(ScoreNote(62, Hand.RIGHT, duration = 0.125, grace = true), ScoreNote(64, Hand.RIGHT))),
+            ScoreStep(3, 0, 0.75, listOf(ScoreNote(65, Hand.RIGHT))),
+        ),
+        endTime = 1.0,
+    )
+
+    @Test
+    fun tiedNoteIsHeldAndGraceNoteIsNeitherRequiredNorAMistake() {
+        val f = WaitFollower(tieGrace, HandSelection.BOTH)
+        // the tie continuation (step 1) is not waited on
+        assertEquals(FollowEvent.Advanced(0, 2, wrapped = false), f.onNoteOn(60))
+        assertEquals(setOf(64), f.remaining)
+        assertEquals(FollowEvent.Ignored, f.onNoteOn(62))
+        assertEquals(FollowEvent.Advanced(2, 3, wrapped = false), f.onNoteOn(64))
+        assertTrue(f.mistakes.isEmpty())
+        assertEquals(2, f.correctSteps)
+    }
+
+    @Test
+    fun graceNoteMayBeLeftOut() {
+        val f = WaitFollower(tieGrace, HandSelection.BOTH)
+        f.onNoteOn(60)
+        assertEquals(FollowEvent.Advanced(2, 3, wrapped = false), f.onNoteOn(64))
+        assertTrue(f.mistakes.isEmpty())
+    }
 }

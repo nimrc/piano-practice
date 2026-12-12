@@ -35,10 +35,18 @@ fun playNotes(score: Score, hands: HandSelection, region: IntRange?, channels: S
     return score.stepsIn(region).flatMap { s ->
         s.notes.filter { !it.tieContinuation }.mapNotNull { n ->
             val c = channelOf(n.hand, hands)
-            if (c in channels) PlayNote(s.time - start, n.midi, n.duration, c, s.index) else null
+            when {
+                c !in channels -> null
+                // a grace note sounds just before its main note
+                n.grace -> PlayNote(maxOf(0.0, s.time - start - GRACE_LENGTH), n.midi, GRACE_LENGTH, c, s.index)
+                else -> PlayNote(s.time - start, n.midi, n.duration, c, s.index)
+            }
         }
     }
 }
+
+/** How long a grace note sounds, in whole notes. */
+const val GRACE_LENGTH = 1.0 / 32
 
 val AUTO_CHANNELS = setOf(Channel.OTHER_HAND, Channel.TEACHER)
 
@@ -82,7 +90,7 @@ fun waitAccompaniment(
     return score.steps.subList(from, score.steps.size)
         .takeWhile { it.index == from || it.time < end }
         .flatMap { s ->
-            s.notes.filter { !it.tieContinuation }.mapNotNull { n ->
+            s.notes.filter { !it.tieContinuation && !it.grace }.mapNotNull { n ->
                 val c = channelOf(n.hand, hands)
                 if (c == Channel.STUDENT) null
                 else TimedNote((s.time - start.time) * msPerWhole, n.midi, n.duration * msPerWhole, c)

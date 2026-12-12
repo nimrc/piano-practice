@@ -106,4 +106,22 @@ class AccompanimentTest {
         assertEquals(40, mix.velocity(Channel.OTHER_HAND))
         assertNull(mix.velocity(Channel.TEACHER))
     }
+
+    @Test
+    fun demoPlaysGraceNotesJustBeforeTheirMainNoteButWaitModeLeavesThemOut() {
+        val score = Score(
+            steps = listOf(
+                ScoreStep(0, 0, 0.0, r(72)),
+                ScoreStep(1, 0, 0.5, listOf(ScoreNote(47, Hand.LEFT, duration = 0.125, grace = true)) + l(48)),
+            ),
+            endTime = 1.0,
+        )
+        val demo = playNotes(score, HandSelection.BOTH, null, Channel.entries.toSet())
+        val grace = demo.single { it.midi == 47 }
+        assertEquals(0.5 - GRACE_LENGTH, grace.time, 1e-9)
+        assertEquals(GRACE_LENGTH, grace.duration, 1e-9)
+        assertEquals(0.5, demo.single { it.midi == 48 }.time, 1e-9)
+        val wait = waitAccompaniment(score, HandSelection.RIGHT, null, 0, null, 2000.0)
+        assertEquals(listOf(48), wait.map { it.midi })
+    }
 }

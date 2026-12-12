@@ -295,7 +295,7 @@
       <note><pitch><step>E</step><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>eighth</type><staff>1</staff><beam number="1">end</beam><notations><technical><fingering>2</fingering></technical></notations></note>
       <backup><duration>96</duration></backup>
       <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>48</duration><voice>5</voice><type>half</type><staff>2</staff><notations><slur type="stop" number="1"/></notations></note>
-      <note><pitch><step>C</step><octave>4</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><beam number="1">begin</beam></note>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><beam number="1">begin</beam><notations><slur type="start" number="2"/></notations></note>
       <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><beam number="1">end</beam></note>
       <note><pitch><step>A</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><beam number="1">begin</beam></note>
       <note><pitch><step>G</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><beam number="1">end</beam></note>
@@ -335,7 +335,7 @@
       <note><pitch><step>A</step><octave>3</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff><beam number="1">end</beam></note>
       <note><chord/><pitch><step>C</step><octave>4</octave></pitch><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
       <backup><duration>96</duration></backup>
-      <note><pitch><step>F</step><octave>3</octave></pitch><duration>48</duration><voice>6</voice><type>half</type><staff>2</staff></note>
+      <note><pitch><step>F</step><octave>3</octave></pitch><duration>48</duration><voice>6</voice><type>half</type><staff>2</staff><notations><slur type="stop" number="2"/></notations></note>
       <note><pitch><step>F</step><octave>3</octave></pitch><duration>48</duration><voice>6</voice><type>half</type><staff>2</staff></note>
     </measure>
     <measure number="17">

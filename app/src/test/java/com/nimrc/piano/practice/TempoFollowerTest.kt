@@ -1,6 +1,7 @@
 package com.nimrc.piano.practice
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -69,5 +70,39 @@ class TempoFollowerTest {
         assertEquals(listOf(7), end.filterIsInstance<TempoEvent.Missed>().map { it.step })
         assertEquals(3, f.misses)
         assertEquals(null, f.onNoteOn(64, ms(2300.0)))
+    }
+
+    // RH: C4 half tied over beat 2, then a D4 grace before E4 on beat 3, F4 on beat 4.
+    private val tieGrace = Score(
+        steps = listOf(
+            ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.5))),
+            ScoreStep(1, 0, 0.25, listOf(ScoreNote(60, Hand.RIGHT, tieContinuation = true))),
+            ScoreStep(2, 0, 0.5, listOf(ScoreNote(62, Hand.RIGHT, duration = 0.125, grace = true), ScoreNote(64, Hand.RIGHT))),
+            ScoreStep(3, 0, 0.75, listOf(ScoreNote(65, Hand.RIGHT))),
+        ),
+        endTime = 1.0,
+    )
+
+    @Test
+    fun tiedNoteIsNotMissedAndGraceNoteIsNotWrong() {
+        val f = TempoFollower(tieGrace, HandSelection.BOTH, msPerWhole = msPerWhole, toleranceMs = 100.0)
+        f.advanceTo(0.0)
+        assertTrue(f.onNoteOn(60, 0.0) is TempoEvent.Hit)
+        // the grace is struck a little before beat 3
+        assertNull(f.onNoteOn(62, ms(1000.0 - 60)))
+        assertTrue(f.onNoteOn(64, ms(1000.0)) is TempoEvent.Hit)
+        assertTrue(f.onNoteOn(65, ms(1500.0)) is TempoEvent.Hit)
+        val end = f.advanceTo(ms(2200.0))
+        assertTrue(end.none { it is TempoEvent.Missed })
+        assertEquals(0, f.misses)
+        assertEquals(0, f.wrongs)
+        assertEquals(3, f.hits)
+    }
+
+    @Test
+    fun restrikingATiedNoteIsWrong() {
+        val f = TempoFollower(tieGrace, HandSelection.BOTH, msPerWhole = msPerWhole, toleranceMs = 100.0)
+        f.onNoteOn(60, 0.0)
+        assertTrue(f.onNoteOn(60, ms(500.0)) is TempoEvent.Wrong)
     }
 }
