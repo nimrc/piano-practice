@@ -88,7 +88,7 @@ Scores are rendered by [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org
 
 ### Robot hands
 
-The demo's corner animation is a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist. `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`; 练习选项 → 示范时显示机器手 turns it off.
+The demo's corner animation is a small web page (`web/hands`, built into `app/src/main/assets/hands`) around the fingering, motion planning and hand model of Chris Simpkins's mechanical-pianist. `score/HandsWeb.kt` hosts the page through `WebViewAssetLoader`; Settings (设置) → 示范时显示机器手 (on by default) turns it off; the demo then plays as usual with nothing over the score.
 
 ### Piano sound
 

@@ -353,6 +353,10 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                 }
                 item { SwitchPreference(s.preferFlat, { v -> state.updateSettings { it.copy(preferFlat = v) } }, "黑键用降号拼写", summary = "D♭ 而不是 C♯") }
                 item { SwitchPreference(s.showLandmarks, { v -> state.updateSettings { it.copy(showLandmarks = v) } }, "锚点辅助线", summary = "C3 · F3 · C4 · G4 · C5") }
+                item {
+                    SwitchPreference(s.showHands, { v -> state.updateSettings { it.copy(showHands = v) } }, "示范时显示机器手",
+                        summary = "跟弹示范时谱面上俯视的双手动画，标出指法")
+                }
                 item { SwitchPreference(s.monitorInput, { v -> state.updateSettings { it.copy(monitorInput = v) } }, "App 跟随 MIDI 输入发声", summary = "键盘没有喇叭时打开") }
             }
         }
