@@ -137,6 +137,7 @@ Sage against clay is a blue-green / vermilion pair that stays distinct for prota
 - Floating chrome: rail at the start edge, top bar across the rest, both inset by `gap`. Pages get `Chrome.content` padding; list pages (教程) scroll under the glass instead.
 - Phones (height < 520dp): rail icon-only, bar 56dp, page title hidden when the page has controls, MIDI pill shows its glyph only, on-screen keyboard hidden when a MIDI keyboard is connected.
 - Tablets: the course page becomes a two-column grid above 1000dp.
+- Course navigation: a top-bar pill names the heading in view (目录 while the hero shows) and opens a 跳到 sheet with every heading as a tile: numbered ones in rows of ten, named ones as wide tiles, ✓ / ◐ per tile, steel ring on the one in view.
 - The system bars are hidden (swipe to reveal) so the score gets the full height.
 
 ### Follow-along (跟弹)

@@ -115,6 +115,9 @@ object CourseIndex {
 data class CourseGroup(val kind: Kind, val number: Int?, val members: List<IndexedValue<CourseEntry>>, val name: String? = null) {
     enum class Kind { SECTION, PREP, NUMBERED, SCALE }
 
+    /** A lone numbered exercise needs no heading; preparatory, scale and named groups always get one. */
+    val headed: Boolean get() = members.size > 1 || kind != Kind.NUMBERED
+
     val title: String
         get() = when (kind) {
             Kind.SECTION -> name.orEmpty()
