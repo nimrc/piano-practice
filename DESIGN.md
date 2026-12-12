@@ -142,7 +142,7 @@ Sage against clay is a blue-green / vermilion pair that stays distinct for prota
 
 ### Follow-along (跟弹)
 
-One row in the top bar: piece, left/both/right, −/speed/+, the primary action (从头开始 in wait mode, 开始/停止 in tempo mode, 停止示范/回放 while playing back), 示范, and ⋯. Everything else (mode, speed ladder, skip, loop range, 练难点, key hints, teacher part, accompaniment volume, replay, history) lives in the 练习选项 sheet. Below the bar: a fixed-height status row (feedback line or the count-in, then the last scores and the heat map), the score, the keyboard.
+One row in the top bar: piece, −/speed/+, the primary action (从头开始 in wait mode, 开始/停止 in tempo mode, 停止示范/回放 while playing back), 示范, and ⋯. The piece name gets all the room left over, so the bar holds nothing else; the MIDI pill shows only the product name ("P-Series"). Everything else (mode, speed ladder, skip, loop range, 练难点, key hints, teacher part, accompaniment volume, replay, history) lives in the 练习选项 sheet. Below the bar: a fixed-height status row (left/both/right, or 左手曲/右手曲 on a one-hand piece; the feedback line or the count-in; then the last scores and the heat map), the score, the keyboard.
 
 ## 6. Liquid glass rules
 

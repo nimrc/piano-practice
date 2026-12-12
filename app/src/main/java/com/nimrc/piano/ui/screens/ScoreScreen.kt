@@ -585,7 +585,7 @@ fun ScoreScreen(state: AppState) {
         }
     }
 
-    // Only what is used while playing sits on the page: piece, hands, speed, start / stop, demo. The rest is in 练习选项.
+    // Only what is used while playing sits on the bar: piece, speed, start / stop, demo. Hands sit in the status row below; the rest is in 练习选项.
     TopBarActions {
         BoxWithConstraints(Modifier.weight(1f)) {
             // A tablet in portrait is too narrow for every label: shorten them before the piece name has to vanish.
@@ -596,7 +596,7 @@ fun ScoreScreen(state: AppState) {
                     SoftPill(
                         piece?.name ?: "选曲",
                         onClick = { showPieces = true },
-                        modifier = Modifier.weight(1f, fill = false).widthIn(max = if (compact) 124.dp else 260.dp),
+                        modifier = Modifier.weight(1f, fill = false).widthIn(max = if (compact) 260.dp else 360.dp),
                         icon = COUIIcons.Music,
                         enabled = !busy,
                     )
@@ -605,13 +605,6 @@ fun ScoreScreen(state: AppState) {
                             SoftPill(null, { state.openCourse(book, ci - 1) }, desc = "上一首", icon = COUIIcons.ChevronBackward, enabled = !busy && ci > 0)
                             SoftPill(null, { state.openCourse(book, ci + 1) }, desc = "下一首", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.course(book).size)
                         }
-                    }
-                    if (oneHand) {
-                        Text(if (piece?.hand == com.nimrc.piano.practice.Hand.LEFT) "左手曲" else "右手曲", color = t.secondary, fontSize = 16.sp)
-                    } else {
-                        // Left, both, right: in the order the hands sit on the keyboard.
-                        val order = listOf(HandSelection.LEFT, HandSelection.BOTH, HandSelection.RIGHT)
-                        Segments(order.map { it.zh }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (tight) 176.dp else 210.dp), enabled = !busy)
                     }
                     SpeedControl(percent, bpm, targetBpm, enabled = !busy, compact = compact) { setPercent(it) }
                 }
@@ -638,10 +631,17 @@ fun ScoreScreen(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         // Fixed height: a status that changes must not resize the score, which would re-render it and drop the marks.
         Row(
-            Modifier.fillMaxWidth().height(if (compact) 46.dp else 72.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().height(if (compact) 48.dp else 72.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (oneHand) {
+                Text(if (piece?.hand == com.nimrc.piano.practice.Hand.LEFT) "左手曲" else "右手曲", color = t.secondary, fontSize = 16.sp)
+            } else {
+                // Left, both, right: in the order the hands sit on the keyboard.
+                val order = listOf(HandSelection.LEFT, HandSelection.BOTH, HandSelection.RIGHT)
+                Segments(order.map { it.zh }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (compact) 176.dp else 168.dp), enabled = !busy)
+            }
             val tf = tempo
             val (text, mark) = when {
                 error != null -> error!! to Mark.WRONG
@@ -673,7 +673,7 @@ fun ScoreScreen(state: AppState) {
                         loopOn = true
                         loopRange = m to m
                     }
-                }, Modifier.widthIn(max = if (compact) 240.dp else 420.dp))
+                }, Modifier.widthIn(max = if (compact) 240.dp else 360.dp))
             }
         }
         // The score stays sharp: no glass over it, ever.
