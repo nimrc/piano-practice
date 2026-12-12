@@ -1,6 +1,6 @@
 # piano-practice
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** | [项目路线图](ROADMAP.md)
 
 面向钢琴初学者的 Android 练习应用。接上 USB（或蓝牙）MIDI 键盘，或直接用屏幕键盘，练习识谱、跟谱弹奏、拜厄和小汤教程、音程和节奏。所有输入都来自 MIDI 或触摸，不使用麦克风音高识别。
 

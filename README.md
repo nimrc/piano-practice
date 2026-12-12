@@ -1,6 +1,6 @@
 # piano-practice
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文](README.zh-CN.md) | [Roadmap (简体中文)](ROADMAP.md)
 
 A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI keyboard, or use the on-screen keyboard, and practise reading notes, playing along with scores, working through the Beyer and Thompson courses, training intervals and keeping time. Every input comes from MIDI or touch; there is no microphone pitch detection.
 
