@@ -6,6 +6,12 @@ import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.HandSelection
 import com.nimrc.piano.practice.PieceRecord
 import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 
 /** A course book: its scores and `index.json` live in `assets/scores/<id>/`. [unit] counts its entries (12 条练习). */
 enum class Book(val id: String, val zh: String, val title: String, val unit: String) {
@@ -19,6 +25,17 @@ enum class Book(val id: String, val zh: String, val title: String, val unit: Str
         fun of(id: String?): Book? = entries.firstOrNull { it.id == id }
     }
 }
+
+/** A built-in or externally imported course book. */
+data class CourseBook(
+    val id: String,
+    val zh: String,
+    val title: String,
+    val unit: String,
+    val builtin: Book? = null,
+)
+
+fun Book.toCourseBook() = CourseBook(id, zh, title, unit, this)
 
 /**
  * One row of a book's `index.json`. [number] is the printed number (Beyer Op. 101), null when there is none;
@@ -41,8 +58,9 @@ data class CourseEntry(
     val hand: String? = null,
     val title: String? = null,
     val group: String? = null,
+    val bookId: String = book.id,
 ) {
-    val storeKey: String get() = "${book.id}:$id"
+    val storeKey: String get() = "$bookId:$id"
 
     /** [bpm] is per quarter; 跟弹 counts (and attempts record) beats of the time signature's unit, e.g. eighths in 6/8. */
     val targetBpm: Int get() = bpm * (time.substringAfter('/', "4").toIntOrNull() ?: 4) / 4
@@ -55,10 +73,19 @@ data class CourseEntry(
 
 object CourseIndex {
     /** Entries in course order; an empty list when the text is blank or not a valid index. */
-    fun parse(book: Book, json: String?): List<CourseEntry> {
+    fun parse(book: Book, json: String?): List<CourseEntry> = parse(book.id, json, book)
+
+    /** Entries in course order for [bookId], accepting either a JSON array or `{"entries":[...]}`. */
+    fun parse(bookId: String, json: String?, fallbackBook: Book = Book.BEYER): List<CourseEntry> {
         if (json.isNullOrBlank()) return emptyList()
         return runCatching {
-            val arr = JSONArray(json)
+            val trimmed = json.trim()
+            val arr = if (trimmed.startsWith("{")) {
+                JSONObject(trimmed).getJSONArray("entries")
+            } else {
+                JSONArray(trimmed)
+            }
+            val book = Book.of(bookId) ?: fallbackBook
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 CourseEntry(
@@ -77,6 +104,7 @@ object CourseIndex {
                     hand = o.optString("hand").ifBlank { null },
                     title = o.optString("title").ifBlank { null },
                     group = o.optString("group").ifBlank { null },
+                    bookId = bookId,
                 )
             }
         }.getOrDefault(emptyList())
@@ -239,4 +267,236 @@ fun currentEntry(entries: List<CourseEntry>, course: CourseState, progress: (Int
     val from = if (last >= 0) last + 1 else 0
     return (from until entries.size).firstOrNull { progress(it).status != Status.PASSED }
         ?: (0 until from).firstOrNull { progress(it).status != Status.PASSED }
+}
+
+/**
+ * Picks the entry most in need of review: the one with the lowest best counting score
+ * (`-1` when it has no counting attempts yet), tie-breaking by oldest last-attempt timestamp.
+ */
+fun reviewEntry(
+    entries: List<CourseEntry>,
+    recordOf: (CourseEntry) -> PieceRecord,
+    criteria: PassCriteria = PassCriteria(),
+): Int? {
+    if (entries.isEmpty()) return null
+    var bestIdx = 0
+    var bestScore = Int.MAX_VALUE
+    var bestLastAt = Long.MAX_VALUE
+    entries.forEachIndexed { i, entry ->
+        val attempts = recordOf(entry).attempts
+        val score = attempts.filter(criteria::counts).maxOfOrNull { it.result.overall } ?: -1
+        val lastAt = attempts.maxOfOrNull { it.at } ?: 0L
+        if (score < bestScore || (score == bestScore && lastAt < bestLastAt)) {
+            bestIdx = i
+            bestScore = score
+            bestLastAt = lastAt
+        }
+    }
+    return bestIdx
+}
+
+/** Manages built-in books alongside externally imported `.zip` course packs stored under [dir]. */
+class CoursePacks(private val dir: File) {
+    fun importZip(fileName: String, zipBytes: ByteArray): CourseBook {
+        val rawFiles = LinkedHashMap<String, ByteArray>()
+        var totalBytes = 0L
+        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
+            while (true) {
+                val entry = zis.nextEntry ?: break
+                val clean = validateZipPath(entry.name)
+                if (!entry.isDirectory && clean.isNotEmpty() && !clean.startsWith("__MACOSX/")) {
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    while (true) {
+                        val read = zis.read(buf)
+                        if (read <= 0) break
+                        totalBytes += read
+                        if (totalBytes > MAX_UNPACKED_BYTES) {
+                            throw IllegalArgumentException("Course pack exceeds maximum unpacked size")
+                        }
+                        out.write(buf, 0, read)
+                    }
+                    rawFiles[clean] = out.toByteArray()
+                }
+                zis.closeEntry()
+            }
+        }
+
+        val files = normalizeTopFolder(rawFiles)
+        val indexBytes = files["index.json"]
+            ?: throw IllegalArgumentException("Course pack is missing index.json")
+        val indexJson = String(indexBytes, Charsets.UTF_8)
+
+        val baseName = fileName.substringAfterLast('/').substringAfterLast('\\')
+            .removeSuffix(".zip").removeSuffix(".ZIP").trim()
+        var metaId: String? = null
+        var metaZh: String? = null
+        var metaTitle: String? = null
+        var metaUnit: String? = null
+        if (indexJson.trimStart().startsWith("{")) {
+            val o = JSONObject(indexJson)
+            metaId = o.optString("id").ifBlank { null }
+            metaZh = o.optString("zh").ifBlank { null }
+            metaTitle = o.optString("title").ifBlank { null }
+            metaUnit = o.optString("unit").ifBlank { null }
+        }
+
+        val sanitized = sanitizeId(metaId ?: baseName)
+        val packId = when {
+            sanitized.isEmpty() -> "pack-${shortHash(indexJson)}"
+            Book.of(sanitized) != null -> "pack-$sanitized"
+            else -> sanitized
+        }
+        val parsed = CourseIndex.parse(packId, indexJson)
+        if (parsed.isEmpty()) {
+            throw IllegalArgumentException("Course pack index.json contains no valid entries")
+        }
+
+        val zh = metaZh ?: metaTitle ?: baseName.ifBlank { packId }
+        val title = metaTitle ?: zh
+        val unit = metaUnit ?: "首曲子"
+        val book = CourseBook(id = packId, zh = zh, title = title, unit = unit, builtin = null)
+
+        dir.mkdirs()
+        val staging = File(dir, ".tmp-$packId-${System.nanoTime()}")
+        staging.mkdirs()
+        try {
+            val canonicalStaging = staging.canonicalFile
+            val stagingPrefix = canonicalStaging.path + File.separator
+            for ((relPath, data) in files) {
+                val outFile = File(canonicalStaging, relPath).canonicalFile
+                if (!outFile.path.startsWith(stagingPrefix)) {
+                    throw IllegalArgumentException("Unsafe zip entry path: $relPath")
+                }
+                outFile.parentFile?.mkdirs()
+                outFile.writeBytes(data)
+            }
+            val meta = JSONObject()
+                .put("id", book.id)
+                .put("zh", book.zh)
+                .put("title", book.title)
+                .put("unit", book.unit)
+            File(staging, PACK_META_FILE).writeText(meta.toString())
+
+            val target = File(dir, packId)
+            if (target.exists()) target.deleteRecursively()
+            if (!staging.renameTo(target)) {
+                staging.copyRecursively(target, overwrite = true)
+                staging.deleteRecursively()
+            }
+        } catch (e: Exception) {
+            staging.deleteRecursively()
+            throw e
+        }
+        return book
+    }
+
+    fun list(): List<CourseBook> {
+        val builtins = Book.entries.map { it.toCourseBook() }
+        val imported = dir.listFiles()
+            ?.filter { it.isDirectory && !it.name.startsWith(".") }
+            ?.mapNotNull { packDir ->
+                val metaFile = File(packDir, PACK_META_FILE)
+                if (!metaFile.isFile) return@mapNotNull null
+                runCatching {
+                    val o = JSONObject(metaFile.readText())
+                    val id = o.optString("id").ifBlank { packDir.name }
+                    val zh = o.optString("zh").ifBlank { id }
+                    val title = o.optString("title").ifBlank { zh }
+                    val unit = o.optString("unit").ifBlank { "首曲子" }
+                    CourseBook(id = id, zh = zh, title = title, unit = unit, builtin = null)
+                }.getOrNull()
+            }
+            ?.sortedWith(compareBy<CourseBook>({ it.id }, { it.zh }))
+            .orEmpty()
+        return builtins + imported
+    }
+
+    fun entries(book: CourseBook, readAsset: (String) -> String?): List<CourseEntry> {
+        book.builtin?.let { b ->
+            return CourseIndex.parse(b, readAsset(b.indexPath))
+        }
+        val packDir = safePackDir(book.id) ?: return emptyList()
+        val indexFile = File(packDir, "index.json")
+        if (!indexFile.isFile) return emptyList()
+        return CourseIndex.parse(book.id, runCatching { indexFile.readText() }.getOrNull())
+    }
+
+    fun readScoreBytes(book: CourseBook, file: String, openAsset: (String) -> ByteArray?): ByteArray? {
+        if (book.builtin != null) {
+            return openAsset("scores/$file")
+        }
+        val packDir = safePackDir(book.id) ?: return null
+        val direct = safeChildFile(packDir, file)
+        if (direct != null && direct.isFile) return runCatching { direct.readBytes() }.getOrNull()
+        val underScores = safeChildFile(packDir, "scores/$file")
+        if (underScores != null && underScores.isFile) return runCatching { underScores.readBytes() }.getOrNull()
+        return null
+    }
+
+    fun delete(id: String) {
+        if (Book.of(id) != null) return
+        val packDir = safePackDir(id) ?: return
+        if (packDir.exists()) packDir.deleteRecursively()
+    }
+
+    private fun safePackDir(id: String): File? {
+        if (id.isBlank() || id.contains('/') || id.contains('\\') || id == "." || id == "..") return null
+        val root = dir.canonicalFile
+        val target = File(root, id).canonicalFile
+        if (target.parentFile != root) return null
+        return target
+    }
+
+    private fun safeChildFile(parent: File, relative: String): File? {
+        if (relative.isBlank() || relative.startsWith("/") || relative.startsWith("\\") || relative.contains('\\') || relative.contains('\u0000')) {
+            return null
+        }
+        val root = parent.canonicalFile
+        val target = File(root, relative).canonicalFile
+        val prefix = root.path + File.separator
+        if (!target.path.startsWith(prefix)) return null
+        return target
+    }
+
+    private fun validateZipPath(raw: String): String {
+        if (raw.isBlank() || raw.startsWith("/") || raw.startsWith("\\") || raw.contains('\\') || raw.contains('\u0000')) {
+            throw IllegalArgumentException("Invalid zip entry path: $raw")
+        }
+        val parts = raw.split('/')
+        if (parts.any { it == ".." || it.contains(':') }) {
+            throw IllegalArgumentException("Zip-slip path rejected: $raw")
+        }
+        return parts.filter { it.isNotEmpty() && it != "." }.joinToString("/")
+    }
+
+    private fun normalizeTopFolder(files: LinkedHashMap<String, ByteArray>): LinkedHashMap<String, ByteArray> {
+        if ("index.json" in files || files.isEmpty()) return files
+        val firstSegments = files.keys.map { it.substringBefore('/', "") }.toSet()
+        if (firstSegments.size == 1) {
+            val prefix = firstSegments.first()
+            if (prefix.isNotEmpty() && "$prefix/index.json" in files) {
+                val stripped = LinkedHashMap<String, ByteArray>(files.size)
+                val p = "$prefix/"
+                for ((k, v) in files) {
+                    if (k.startsWith(p)) stripped[k.removePrefix(p)] = v
+                }
+                return stripped
+            }
+        }
+        return files
+    }
+
+    private fun sanitizeId(raw: String): String =
+        raw.lowercase().replace(Regex("[^a-z0-9_-]+"), "-").trim('-', '_')
+
+    private fun shortHash(text: String): String =
+        MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(8)
+
+    companion object {
+        private const val PACK_META_FILE = "pack.json"
+        private const val MAX_UNPACKED_BYTES = 64L * 1024L * 1024L
+    }
 }
