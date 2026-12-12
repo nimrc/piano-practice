@@ -6,7 +6,7 @@
 <style>
   :root { --paper: #fffdf8; --wrong: #c2410c; --missed: #b7791f; --tag-bg: rgba(255, 255, 255, .92); }
   html, body { margin: 0; background: var(--paper); }
-  #wrap { position: relative; padding-bottom: 40px; }
+  #wrap { position: relative; padding-bottom: 40px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .tag {
     position: absolute; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
     font: 700 15px sans-serif; border-radius: 7px; padding: 1px 5px; background: var(--tag-bg);

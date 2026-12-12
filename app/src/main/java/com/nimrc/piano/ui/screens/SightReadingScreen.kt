@@ -75,6 +75,7 @@ fun SightReadingScreen(state: AppState) {
                 wrongKey = null
                 message = "正确！${j.target.note.label(settings.naming)} · ${j.reactionMs} ms"
             }
+            is Judgement.Partial -> Unit
             is Judgement.Wrong -> {
                 wrongKey = j.played
                 message = "错音：你弹的是 ${midiLabel(j.played, settings.naming, settings.preferFlat)}，再试一次"

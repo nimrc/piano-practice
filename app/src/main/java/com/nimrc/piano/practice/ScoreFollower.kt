@@ -1,5 +1,7 @@
 package com.nimrc.piano.practice
 
+import kotlin.math.roundToInt
+
 /** Who plays a note. [TEACHER] is any part after the first (Beyer's secondo); the student never plays it. */
 enum class Hand { RIGHT, LEFT, TEACHER }
 
@@ -18,7 +20,26 @@ enum class HandSelection(val zh: String) {
  * [duration] is how long it sounds, in whole notes (the full tied length for a tie start).
  */
 /** [finger] is the printed fingering (1 = thumb), 0 when the score has none. */
-data class ScoreNote(val midi: Int, val hand: Hand, val tieContinuation: Boolean = false, val duration: Double = 0.25, val finger: Int = 0)
+data class ScoreNote(
+    val midi: Int,
+    val hand: Hand,
+    val tieContinuation: Boolean = false,
+    val duration: Double = 0.25,
+    val finger: Int = 0,
+    val slur: Boolean = false,
+)
+
+enum class FollowMode(val zh: String) {
+    WAIT("等待"),
+    ELASTIC("弹性"),
+    TEMPO("按速度"),
+}
+
+enum class TimingTolerance(val zh: String, val toleranceMs: Double, val fullCreditMs: Double) {
+    RELAXED("宽松", 240.0, 80.0),
+    STANDARD("标准", 180.0, 60.0),
+    STRICT("严格", 110.0, 40.0),
+}
 
 /**
  * One cursor position of the score: everything that starts at [time] (whole notes from the
@@ -279,5 +300,154 @@ class TempoFollower(
 
     companion object {
         const val DEFAULT_TOLERANCE_MS = 180.0
+    }
+}
+
+/**
+ * 弹性跟弹: runs a virtual clock at the target tempo, but pauses (stalls) at the end of a
+ * step's tolerance window instead of dropping missed notes, resuming smoothly once the
+ * student plays the overdue key(s).
+ */
+class ElasticFollower(
+    private val score: Score,
+    private val hands: HandSelection,
+    region: IntRange? = null,
+    private val msPerWhole: Double,
+    val toleranceMs: Double = TimingTolerance.STANDARD.toleranceMs,
+) {
+    private val regionStart = score.span(region).start
+    private val regionLength = score.span(region).endInclusive - regionStart
+    private val steps = score.stepsIn(region)
+    private val tolerance = toleranceMs / msPerWhole
+    private val pending = steps.map { score.expected(it, hands).toMutableSet() }
+    private val stalledSteps = mutableSetOf<Int>()
+    private var stalledAt: Int = -1
+
+    var virtualElapsed: Double = 0.0
+        private set
+    var cursor: Int = -1
+        private set
+    var hits: Int = 0
+        private set
+    var wrongs: Int = 0
+        private set
+    var hesitations: Int = 0
+        private set
+
+    val stalled: Boolean get() = stalledAt >= 0 && pending.getOrNull(stalledAt)?.isNotEmpty() == true
+    val finished: Boolean get() = pending.all { it.isEmpty() } && virtualElapsed >= regionLength + tolerance
+
+    fun advanceBy(dtWhole: Double): List<TempoEvent> {
+        val out = mutableListOf<TempoEvent>()
+        if (finished) return out
+        var target = virtualElapsed + dtWhole.coerceAtLeast(0.0)
+        val earliest = pending.indexOfFirst { it.isNotEmpty() }
+        if (earliest >= 0) {
+            val limit = (steps[earliest].time - regionStart) + tolerance
+            if (target > limit) {
+                target = limit
+                stalledAt = earliest
+                if (stalledSteps.add(earliest)) hesitations++
+            } else if (stalledAt != earliest || target < limit - 1e-12) {
+                stalledAt = -1
+            }
+        } else {
+            stalledAt = -1
+        }
+        virtualElapsed = target
+        val cur = steps.indexOfLast { it.time - regionStart <= virtualElapsed + 1e-9 }
+        if (cur >= 0 && steps[cur].index != cursor) {
+            cursor = steps[cur].index
+            out += TempoEvent.Moved(cursor)
+        }
+        return out
+    }
+
+    fun onNoteOn(midi: Int): TempoEvent? {
+        if (steps.isEmpty() || finished) return null
+        val activeStall = if (stalled) stalledAt else -1
+        if (activeStall >= 0 && midi in pending[activeStall]) {
+            pending[activeStall].remove(midi)
+            hits++
+            if (pending[activeStall].isEmpty()) stalledAt = -1
+            return TempoEvent.Hit(steps[activeStall].index, midi, toleranceMs * 0.85)
+        }
+        var best = -1
+        var bestDist = Double.MAX_VALUE
+        steps.forEachIndexed { i, s ->
+            val d = kotlin.math.abs(s.time - regionStart - virtualElapsed)
+            if (d <= tolerance + 1e-9 && midi in pending[i] && d < bestDist) {
+                best = i
+                bestDist = d
+            }
+        }
+        if (best >= 0) {
+            pending[best].remove(midi)
+            hits++
+            if (best == stalledAt && pending[best].isEmpty()) stalledAt = -1
+            val dev = (virtualElapsed - (steps[best].time - regionStart)) * msPerWhole
+            return TempoEvent.Hit(steps[best].index, midi, dev)
+        }
+        val near = if (activeStall >= 0) activeStall else steps.indexOfLast { it.time - regionStart <= virtualElapsed + tolerance }.coerceAtLeast(0)
+        wrongs++
+        return TempoEvent.Wrong(steps[near].index, midi)
+    }
+}
+
+data class EarlyRelease(val step: Int, val midi: Int, val heldRatio: Double)
+
+/**
+ * Checks whether long notes (duration >= [minWhole]) are held for at least [minRatio] of
+ * their written duration.
+ */
+class HoldChecker(
+    private val score: Score,
+    private val hands: HandSelection,
+    region: IntRange?,
+    private val msPerWhole: Double,
+    private val minWhole: Double = 0.5,
+    private val minRatio: Double = 0.55,
+) {
+    private data class ActiveHold(val step: Int, val expectedMs: Double, val startMs: Double)
+
+    private val regionRange = score.stepRange(region)
+    private val regionEnd = score.span(region).endInclusive
+    private val hasRegion = region != null
+    private val active = mutableMapOf<Int, ActiveHold>()
+    private var evaluated = 0
+    private var passed = 0
+
+    val holdAccuracy: Int?
+        get() = if (evaluated == 0) null else (100.0 * passed / evaluated).roundToInt().coerceIn(0, 100)
+
+    fun onNoteOn(step: Int, midi: Int, nowMs: Double) {
+        if (step !in regionRange) return
+        val scoreStep = score.steps.getOrNull(step) ?: return
+        val note = scoreStep.notes.firstOrNull { it.midi == midi && hands.includes(it.hand) && !it.tieContinuation } ?: return
+        val effectiveWhole = if (hasRegion) minOf(note.duration, (regionEnd - scoreStep.time).coerceAtLeast(0.0)) else note.duration
+        if (effectiveWhole < minWhole) return
+        active.remove(midi)?.let { prev ->
+            evaluated++
+            val ratio = if (prev.expectedMs <= 0.0) 1.0 else ((nowMs - prev.startMs).coerceAtLeast(0.0) / prev.expectedMs)
+            if (ratio >= minRatio) passed++
+        }
+        active[midi] = ActiveHold(step, effectiveWhole * msPerWhole, nowMs)
+    }
+
+    fun onNoteOff(midi: Int, nowMs: Double): EarlyRelease? {
+        val held = active.remove(midi) ?: return null
+        val heldMs = (nowMs - held.startMs).coerceAtLeast(0.0)
+        val ratio = if (held.expectedMs <= 0.0) 1.0 else heldMs / held.expectedMs
+        evaluated++
+        if (ratio < minRatio) return EarlyRelease(held.step, midi, ratio)
+        passed++
+        return null
+    }
+
+    fun finish(nowMs: Double) {
+        if (active.isEmpty()) return
+        evaluated += active.size
+        passed += active.size
+        active.clear()
     }
 }

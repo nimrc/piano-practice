@@ -100,4 +100,23 @@ class WaitFollowerTest {
         val f = WaitFollower(score, HandSelection.RIGHT)
         assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.skip())
     }
+
+    @Test
+    fun slurMetadataDefaultsFalseAndPreservesThroughWithStudentHand() {
+        val slurred = Score(
+            steps = listOf(
+                ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, slur = true))),
+                ScoreStep(1, 0, 0.25, listOf(ScoreNote(62, Hand.RIGHT))),
+            ),
+            endTime = 0.5,
+        )
+        assertTrue(slurred.steps[0].notes.single().slur)
+        assertEquals(false, slurred.steps[1].notes.single().slur)
+        val left = slurred.withStudentHand(Hand.LEFT)
+        assertTrue(left.steps[0].notes.single().slur)
+        assertEquals(Hand.LEFT, left.steps[0].notes.single().hand)
+        val f = WaitFollower(left, HandSelection.LEFT)
+        assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.onNoteOn(60))
+        assertEquals(FollowEvent.Finished(1), f.onNoteOn(62))
+    }
 }

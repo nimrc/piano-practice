@@ -17,6 +17,7 @@ data class PassResult(
     val rhythm: Int?,
     val meanAbsDeviationMs: Int?,
     val measureErrors: List<Int>,
+    val holdAccuracy: Int? = null,
 ) {
     /** What the speed ladder and the course compare with the pass mark. */
     val overall: Int get() = if (rhythm == null) pitch else ((pitch + rhythm) / 2.0).roundToInt()
@@ -66,12 +67,12 @@ class PassScorer(
         if (m in errors.indices) errors[m] += n
     }
 
-    fun result(): PassResult {
+    fun result(holdAccuracy: Int? = null): PassResult {
         val pitch = if (expected + wrongs == 0) 100 else (100.0 * hits / (expected + wrongs)).roundToInt()
         val rhythm = if (!timed) null else if (deviations.isEmpty()) 0 else
             (100.0 * deviations.sumOf { credit(abs(it)) } / deviations.size).roundToInt()
         val meanDev = if (!timed || deviations.isEmpty()) null else deviations.sumOf { abs(it) }.div(deviations.size).roundToInt()
-        return PassResult(expected, hits, misses, wrongs, pitch.coerceIn(0, 100), rhythm, meanDev, errors.toList())
+        return PassResult(expected, hits, misses, wrongs, pitch.coerceIn(0, 100), rhythm, meanDev, errors.toList(), holdAccuracy)
     }
 
     private fun credit(d: Double): Double = when {

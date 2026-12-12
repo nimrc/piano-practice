@@ -2,6 +2,49 @@ package com.nimrc.piano.music
 
 import kotlin.math.ceil
 
+enum class KeySignature(val zh: String, val fifths: Int) {
+    C("C 大调", 0),
+    G("G 大调", 1),
+    D("D 大调", 2),
+    A("A 大调", 3),
+    F("F 大调", -1),
+    BB("B♭ 大调", -2),
+    EB("E♭ 大调", -3);
+
+    val preferFlat: Boolean get() = fifths < 0
+
+    fun diatonicPitchClasses(): Set<Int> {
+        val tonic = Math.floorMod(fifths * 7, 12)
+        return MAJOR_INTERVALS.mapTo(mutableSetOf()) { (tonic + it) % 12 }
+    }
+
+    fun spell(midi: Int): SpelledNote = SpelledNote.fromMidi(midi, preferFlat = preferFlat)
+
+    /** The accidental implied by this key signature for [letter] (C = 0 .. B = 6): +1, -1, or 0. */
+    fun accidentalForLetter(letter: Int): Int = when {
+        fifths > 0 && letter in SHARP_LETTERS.take(fifths) -> 1
+        fifths < 0 && letter in FLAT_LETTERS.take(-fifths) -> -1
+        else -> 0
+    }
+
+    /** Diatonic steps where the key signature's sharps (F C G) or flats (B E A) are engraved on [clef]. */
+    fun accidentalSteps(clef: Clef): List<Int> = when {
+        fifths > 0 -> (if (clef == Clef.TREBLE) TREBLE_SHARP_STEPS else BASS_SHARP_STEPS).take(fifths)
+        fifths < 0 -> (if (clef == Clef.TREBLE) TREBLE_FLAT_STEPS else BASS_FLAT_STEPS).take(-fifths)
+        else -> emptyList()
+    }
+
+    companion object {
+        private val MAJOR_INTERVALS = intArrayOf(0, 2, 4, 5, 7, 9, 11)
+        private val SHARP_LETTERS = listOf(3, 0, 4, 1, 5, 2, 6) // F C G D A E B
+        private val FLAT_LETTERS = listOf(6, 2, 5, 1, 4, 0, 3)  // B E A D G C F
+        private val TREBLE_SHARP_STEPS = listOf(10, 7, 11, 8, 5, 9, 6)      // F5 C5 G5 D5 A4 E5 B4
+        private val TREBLE_FLAT_STEPS = listOf(6, 9, 5, 8, 4, 7, 3)         // B4 E5 A4 D5 G4 C5 F4
+        private val BASS_SHARP_STEPS = listOf(-4, -7, -3, -6, -9, -5, -8)   // F3 C3 G3 D3 A2 E3 B2
+        private val BASS_FLAT_STEPS = listOf(-8, -5, -9, -6, -10, -7, -11)  // B2 E3 A2 D3 G2 C3 F2
+    }
+}
+
 /**
  * Grand staff geometry, ported from the minis staff page (staff.js). Units are the
  * page's SVG view box (760 × 332); the Compose renderer scales them to fit.
