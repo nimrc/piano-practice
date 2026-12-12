@@ -49,7 +49,10 @@ import com.nimrc.piano.course.CourseIndex
 import com.nimrc.piano.course.Progress
 import com.nimrc.piano.course.Status
 import com.nimrc.piano.course.currentEntry
+import com.nimrc.piano.course.missingLine
+import com.nimrc.piano.course.practiceLine
 import com.nimrc.piano.course.progressOf
+import com.nimrc.piano.course.resultLine
 import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.ui.FeedbackLine
 import com.nimrc.piano.ui.Figure
@@ -90,7 +93,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     val version by state.store.version.collectAsStateWithLifecycle()
     val course = remember(version, book) { state.store.course(book.id) }
     val progress = remember(version, settings.pass, entries) {
-        entries.mapIndexed { i, e -> progressOf(i, state.store.piece(e.storeKey), course, settings.pass) }
+        entries.mapIndexed { i, e -> progressOf(i, state.store.piece(e.storeKey), course, settings.pass, e.targetBpm) }
     }
     val current = currentEntry(entries, course) { progress[it] }
     val passed = progress.count { it.status == Status.PASSED }
@@ -152,7 +155,7 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
         ) {
             item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
                 Hero(book, entries, progress, current, passed, settings.pass.let { p ->
-                    "过关标准：${if (p.requireBothHands) "双手、" else ""}${p.percent}% 速度、总分 ≥ ${p.score}"
+                    "过关标准：按速度模式${if (p.requireBothHands) "、双手" else ""}、${if (p.percent == 100) "原速" else "${p.percent}% 速度"}、总分 ≥ ${p.score}"
                 }, error) { current?.let(::open) }
             }
             for (g in groups) {
@@ -289,6 +292,7 @@ private fun Hero(book: Book, entries: List<CourseEntry>, progress: List<Progress
                         listOfNotNull("${e.key} · ${e.time} · ♩=${e.bpm}", e.focus).joinToString(" · "),
                         color = t.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    current?.let { progress[it].missingLine() }?.let { Text(it, color = t.missed, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
                 }
                 error?.let { FeedbackLine(it, Mark.WRONG, size = 16.sp) }
             }
@@ -378,8 +382,14 @@ private fun EntryCard(e: CourseEntry, p: Progress, current: Boolean, modifier: M
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("${p.status.glyph} ${p.status.zh}", color = statusColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                val detail = listOfNotNull(p.bestScore?.let { "最高 $it 分" }, if (p.manual) "手动标记" else p.bestPercent?.let { "速度 $it%" }).joinToString(" · ")
-                if (detail.isNotEmpty()) Text(detail, color = t.secondary, fontSize = 13.sp)
+                // Only attempts that could pass get the main line; practice that can't is muted and only shown until one does.
+                val result = p.resultLine()
+                when {
+                    p.manual -> Text(listOfNotNull(result, "手动标记").joinToString(" · "), color = t.secondary, fontSize = 13.sp)
+                    result != null -> Text(result, color = t.secondary, fontSize = 13.sp)
+                    else -> p.practiceLine()?.let { Text(it, color = t.tertiary, fontSize = 12.sp) }
+                }
+                p.missingLine()?.let { Text(it, color = t.missed, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
             }
         }
     }

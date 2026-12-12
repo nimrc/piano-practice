@@ -84,40 +84,104 @@ class CourseTest {
         assertTrue(g.all { it.kind == CourseGroup.Kind.SECTION })
     }
 
-    private fun attempt(percent: Int, overall: Int, hands: HandSelection = HandSelection.BOTH, loop: IntRange? = null, tempo: Boolean = true) =
-        Attempt(0, tempo, hands, loop, percent, 96, PassResult(10, 10, 0, 0, overall, if (tempo) overall else null, null, emptyList()))
+    // Marked tempo 88: percent is derived from bpm and floored, as 跟弹 records it.
+    private fun attempt(
+        bpm: Int,
+        overall: Int,
+        hands: HandSelection = HandSelection.BOTH,
+        loop: IntRange? = null,
+        tempo: Boolean = true,
+        target: Int = 88,
+    ) = Attempt(0, tempo, hands, loop, bpm * 100 / target, bpm, PassResult(10, 10, 0, 0, overall, if (tempo) overall else null, null, emptyList()))
 
     @Test
     fun passCriteriaNeedBothHandsFullSpeedScoreAndAWholePass() {
         val c = PassCriteria()
-        assertTrue(c.passes(attempt(100, 90)))
-        assertTrue(c.passes(attempt(105, 90)))
-        assertFalse(c.passes(attempt(95, 99)))
-        assertFalse(c.passes(attempt(100, 89)))
-        assertFalse(c.passes(attempt(100, 95, hands = HandSelection.RIGHT)))
-        assertFalse(c.passes(attempt(100, 95, loop = 0..1)))
-        assertFalse(c.passes(attempt(100, 95, tempo = false)))
-        assertTrue(PassCriteria(requireBothHands = false, percent = 80, score = 85).passes(attempt(80, 85, hands = HandSelection.LEFT)))
+        assertTrue(c.passes(attempt(88, 90)))
+        assertTrue(c.passes(attempt(92, 90)))
+        assertFalse(c.passes(attempt(87, 99)))
+        assertFalse(c.passes(attempt(88, 89)))
+        assertFalse(c.passes(attempt(88, 95, hands = HandSelection.RIGHT)))
+        assertFalse(c.passes(attempt(88, 95, loop = 0..1)))
+        assertFalse(c.passes(attempt(88, 95, tempo = false)))
+        assertTrue(PassCriteria(requireBothHands = false, percent = 80, score = 85).passes(attempt(71, 85, hands = HandSelection.LEFT)))
+        assertEquals(88, c.neededBpm(88))
+        assertEquals(71, PassCriteria(percent = 80).neededBpm(88))
     }
+
+    private val c = PassCriteria()
+    private fun progress(vararg attempts: Attempt, tempoPercent: Double? = 60.0, criteria: PassCriteria = c) =
+        progressOf(0, PieceRecord(tempoPercent, attempts.toList()), CourseState(), criteria, 88)
 
     @Test
     fun progressStatuses() {
-        val c = PassCriteria()
-        val none = progressOf(0, PieceRecord(), CourseState(), c)
-        assertEquals(Progress(Status.NOT_STARTED, null, null, manual = false), none)
-        val practising = progressOf(0, PieceRecord(70.0, listOf(attempt(65, 80), attempt(70, 93))), CourseState(), c)
-        assertEquals(Progress(Status.PRACTICING, 93, 70, manual = false), practising)
-        val passed = progressOf(0, PieceRecord(100.0, listOf(attempt(100, 91))), CourseState(), c)
-        assertEquals(Status.PASSED, passed.status)
-        assertFalse(passed.manual)
-        val manual = progressOf(2, PieceRecord(), CourseState(learnedThrough = 2), c)
-        assertEquals(Progress(Status.PASSED, null, null, manual = true), manual)
-        assertEquals(Status.NOT_STARTED, progressOf(3, PieceRecord(), CourseState(learnedThrough = 2), c).status)
+        assertEquals(Progress(Status.NOT_STARTED, 88), progressOf(0, PieceRecord(), CourseState(), c, 88))
+        val chosenTempoOnly = progress()
+        assertEquals(Status.PRACTICING, chosenTempoOnly.status)
+        assertEquals("还差：按速度模式完整弹一遍", chosenTempoOnly.missingLine())
+        assertNull(chosenTempoOnly.resultLine())
+        val manual = progressOf(2, PieceRecord(), CourseState(learnedThrough = 2), c, 88)
+        assertEquals(Progress(Status.PASSED, 88, manual = true), manual)
+        assertNull(manual.missingLine())
+        assertEquals(Status.NOT_STARTED, progressOf(3, PieceRecord(), CourseState(learnedThrough = 2), c, 88).status)
+    }
+
+    @Test
+    fun waitModeHundredsDoNotCount() {
+        val p = progress(attempt(88, 100, tempo = false), attempt(60, 100, tempo = false), attempt(88, 98, loop = 0..3))
+        assertEquals(Status.PRACTICING, p.status)
+        assertNull(p.resultLine())
+        assertEquals("等待模式最高 100 分", p.practiceLine())
+        assertEquals("还差：按速度模式完整弹一遍", p.missingLine())
+    }
+
+    @Test
+    fun belowTempoAsksForTempo() {
+        val p = progress(attempt(84, 93), attempt(72, 96, tempo = false), tempoPercent = 100.0)
+        assertEquals("按速度最高 93 分 · ♩84", p.resultLine())
+        assertEquals("还差：原速（最快 ♩84 / 88）", p.missingLine())
+        // A lower pass bar names the bpm instead of 原速.
+        assertEquals("还差：速度 ♩84（最快 ♩80）", progress(attempt(80, 93), criteria = PassCriteria(percent = 95)).missingLine())
+    }
+
+    @Test
+    fun atTempoAsksForScore() {
+        val p = progress(attempt(88, 85), attempt(84, 93))
+        assertEquals("按速度最高 93 分 · ♩84", p.resultLine())
+        assertEquals("还差：90 分（原速最高 85）", p.missingLine())
+        assertEquals("按速度最高 85 分 · 原速", progress(attempt(88, 85)).resultLine())
+    }
+
+    @Test
+    fun oneHandRunsOfATwoHandPieceAskForBothHands() {
+        val p = progress(attempt(88, 95, hands = HandSelection.RIGHT))
+        assertEquals("还差：双手", p.missingLine())
+        assertEquals("单手最高 95 分", p.practiceLine())
+        // Not when the criteria allow one hand.
+        assertEquals(Status.PASSED, progress(attempt(88, 95, hands = HandSelection.RIGHT), criteria = PassCriteria(requireBothHands = false)).status)
+    }
+
+    @Test
+    fun passingAttemptPasses() {
+        val p = progress(attempt(88, 91), attempt(84, 99), attempt(88, 100, tempo = false))
+        assertEquals(Status.PASSED, p.status)
+        assertFalse(p.manual)
+        assertNull(p.missingLine())
+        assertEquals("过关 91 分 · 原速", p.resultLine())
+        // Passing by play beats 已学到.
+        assertFalse(progressOf(0, PieceRecord(null, listOf(attempt(88, 91))), CourseState(learnedThrough = 0), c, 88).manual)
+    }
+
+    @Test
+    fun targetBpmCountsTheTimeSignatureBeat() {
+        val e = entries[1]
+        assertEquals(e.bpm, e.copy(time = "3/4").targetBpm)
+        assertEquals(e.bpm * 2, e.copy(time = "6/8").targetBpm)
     }
 
     @Test
     fun continueGoesToTheLastOpenedUnlessItIsPassed() {
-        fun progress(passed: Set<Int>) = { i: Int -> Progress(if (i in passed) Status.PASSED else Status.NOT_STARTED, null, null, false) }
+        fun progress(passed: Set<Int>) = { i: Int -> Progress(if (i in passed) Status.PASSED else Status.NOT_STARTED, 88) }
         assertEquals(0, currentEntry(entries, CourseState(), progress(emptySet())))
         assertEquals(2, currentEntry(entries, CourseState(lastOpened = "beyer-001-v01"), progress(setOf(0, 1))))
         // Last opened is passed: the next one that is not.
