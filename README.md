@@ -49,12 +49,12 @@ Instrumented Jetpack Compose UI tests live under `app/src/androidTest/java/com/n
 ./scripts/ui-test.sh
 ```
 
-### 识谱 in the browser
+### Staff view in the browser
 
-`web/sight-reading` is the 识谱 tab as a web page for a computer with a USB MIDI keyboard (Web MIDI, so Chrome or Edge), with an on-screen keyboard as a fallback. See [its README](web/sight-reading/README.md).
+`web/staff-view` (弹奏显谱) is a web page that shows on a grand staff what is played on a USB MIDI keyboard (Web MIDI, so Chrome or Edge), with an on-screen keyboard as a fallback. See [its README](web/staff-view/README.md).
 
 ```sh
-npm --prefix web/sight-reading ci && npm --prefix web/sight-reading start   # http://localhost:5179/
+npm --prefix web/staff-view ci && npm --prefix web/staff-view start   # http://localhost:5179/
 ```
 
 ### Testing without a keyboard

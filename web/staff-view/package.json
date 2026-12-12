@@ -1,8 +1,8 @@
 {
-  "name": "piano-practice-sight-reading",
+  "name": "piano-practice-staff-view",
   "private": true,
   "type": "module",
-  "description": "识谱 drill for the browser, answered on a MIDI keyboard through Web MIDI or on the on-screen keys",
+  "description": "Shows what is played on a MIDI keyboard (Web MIDI) or the on-screen keys on a grand staff",
   "scripts": {
     "start": "vite --open",
     "dev": "vite",
