@@ -7,7 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** One scored pass of a piece. [percent] is the tempo in percent of the target; [loop] the measures, null for the whole piece. */
+/** One scored pass of a piece. [percent] is the tempo in percent of the target, rounded down; [loop] the measures, null for the whole piece. */
 data class Attempt(
     val at: Long,
     val tempoMode: Boolean,
@@ -19,8 +19,11 @@ data class Attempt(
     val recording: List<RecEvent>? = null,
 )
 
-/** Everything saved for one piece. [tempoPercent] is null until the piece is first practised. */
-data class PieceRecord(val tempoPercent: Int? = null, val attempts: List<Attempt> = emptyList())
+/**
+ * Everything saved for one piece. [tempoPercent] is the chosen tempo in exact percent of the
+ * marked tempo (so any bpm round-trips), null until the piece is first practised.
+ */
+data class PieceRecord(val tempoPercent: Double? = null, val attempts: List<Attempt> = emptyList())
 
 /** Course state: [learnedThrough] marks every entry up to that index (inclusive) as passed. */
 data class CourseState(val learnedThrough: Int = -1, val lastOpened: String? = null)
@@ -50,7 +53,7 @@ class PracticeStore(private val dir: File) {
     }
 
     @Synchronized
-    fun setTempoPercent(key: String, percent: Int): PieceRecord = put(key, piece(key).copy(tempoPercent = percent))
+    fun setTempoPercent(key: String, percent: Double): PieceRecord = put(key, piece(key).copy(tempoPercent = percent))
 
     @Synchronized
     fun course(name: String): CourseState {
@@ -93,7 +96,7 @@ class PracticeStore(private val dir: File) {
         fun decodePiece(o: JSONObject): PieceRecord {
             val arr = o.optJSONArray("attempts") ?: JSONArray()
             return PieceRecord(
-                tempoPercent = if (o.has("tempoPercent")) o.getInt("tempoPercent") else null,
+                tempoPercent = if (o.has("tempoPercent")) o.getDouble("tempoPercent") else null,
                 attempts = (0 until arr.length()).mapNotNull { runCatching { decodeAttempt(arr.getJSONObject(it)) }.getOrNull() },
             )
         }

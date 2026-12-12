@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -85,12 +86,9 @@ import com.nimrc.piano.practice.Replay
 import com.nimrc.piano.practice.SmfWriter
 import com.nimrc.piano.practice.TempoEvent
 import com.nimrc.piano.practice.TempoFollower
+import com.nimrc.piano.practice.TempoScale
 import com.nimrc.piano.practice.WaitFollower
 import com.nimrc.piano.practice.hardestMeasure
-import com.nimrc.piano.practice.TEMPO_PERCENT_RANGE
-import com.nimrc.piano.practice.nextTempoPercent
-import com.nimrc.piano.practice.startTempoPercent
-import com.nimrc.piano.practice.tempoBpm
 import com.nimrc.piano.practice.playNotes
 import com.nimrc.piano.practice.waitAccompaniment
 import com.nimrc.piano.score.LoadedScore
@@ -198,15 +196,16 @@ fun ScoreScreen(state: AppState) {
     val beatUnit = loaded?.score?.beatUnit ?: 4
     val targetQuarter = piece?.quarterBpm?.toDouble() ?: loaded?.quarterBpm?.takeIf { it > 0 } ?: 80.0
     val targetBpm = (targetQuarter * beatUnit / 4).roundToInt()
-    // Derived until the student picks a speed, so it follows targetBpm once the score has loaded.
+    val scale = remember(targetBpm, settings.ladder.startBpm) { TempoScale(targetBpm, settings.ladder.startBpm) }
+    // Stored as percent of the marked tempo, so it follows targetBpm once the score has loaded; 慢速 until the student picks a speed.
     var chosenPercent by remember(key) { mutableStateOf(key?.let { state.store.piece(it).tempoPercent }) }
-    val percent = chosenPercent ?: startTempoPercent(settings.ladder.startBpm, targetBpm)
-    fun setPercent(p: Int) {
-        val v = p.coerceIn(TEMPO_PERCENT_RANGE)
-        chosenPercent = v
-        key?.let { state.store.setTempoPercent(it, v) }
+    val bpm = chosenPercent?.let { (targetBpm * it / 100).roundToInt().coerceIn(20, 300) } ?: scale.slow
+    val percent = scale.percent(bpm)
+    fun setBpm(b: Int) {
+        val p = 100.0 * b / targetBpm
+        chosenPercent = p
+        key?.let { state.store.setTempoPercent(it, p) }
     }
-    val bpm = tempoBpm(targetBpm, percent)
     val msPerWhole = 60_000.0 / bpm * beatUnit
     // Planned at the target tempo; slower demos play the same motion slower.
     LaunchedEffect(robot, loaded, targetBpm, beatUnit) {
@@ -268,12 +267,12 @@ fun ScoreScreen(state: AppState) {
         if (k != null) {
             state.store.addAttempt(k, Attempt(System.currentTimeMillis(), timed, hands, loop, percent, bpm, r, rec))
             if (timed && settings.autoSpeedUp) {
-                val next = nextTempoPercent(percent, r, complete = true, settings.ladder)
-                if (next != percent) {
-                    setPercent(next)
-                    msg += "  → 速度提到 $next%"
-                } else if (percent >= settings.ladder.max && r.overall >= settings.ladder.passScore) {
-                    msg += "  ✓ 已达目标速度"
+                val next = scale.next(bpm, r, complete = true, settings.ladder.passScore)
+                if (next != bpm) {
+                    setBpm(next)
+                    msg += "  → 速度提到 ♩ $next" + if (next == targetBpm) "（原速）" else ""
+                } else if (bpm >= targetBpm && r.overall >= settings.ladder.passScore) {
+                    msg += "  ✓ 已达原速"
                 }
             }
         }
@@ -606,7 +605,7 @@ fun ScoreScreen(state: AppState) {
                             SoftPill(null, { state.openCourse(book, ci + 1) }, desc = "下一首", icon = COUIIcons.ChevronForward, enabled = !busy && ci + 1 < state.course(book).size)
                         }
                     }
-                    SpeedControl(percent, bpm, targetBpm, enabled = !busy, compact = compact) { setPercent(it) }
+                    SpeedControl(bpm, scale, enabled = !busy, compact = compact) { setBpm(it) }
                 }
                 when (activity) {
                     Activity.DEMO -> PrimaryPill("停止示范", { activity = Activity.IDLE }, icon = COUIIcons.Pause, accent = true)
@@ -732,7 +731,7 @@ fun ScoreScreen(state: AppState) {
                 if (tempoMode) {
                     item {
                         SwitchPreference(settings.autoSpeedUp, { v -> state.updateSettings { it.copy(autoSpeedUp = v) } }, "渐进提速",
-                            summary = "过 ${settings.ladder.passScore} 分后速度 +${settings.ladder.step}%")
+                            summary = "过 ${settings.ladder.passScore} 分后升一档，到原速为止")
                     }
                 }
                 if (!tempoMode) {
@@ -822,16 +821,28 @@ fun ScoreScreen(state: AppState) {
     )
 }
 
-/** − 60% +, big enough to hit from the bench; steps of 5%. */
+/**
+ * − ♩ 60 +, big enough to hit from the bench; steps along [TempoScale.stops]. Tapping the
+ * readout toggles between 慢速 and 原速.
+ */
 @Composable
-private fun SpeedControl(percent: Int, bpm: Int, target: Int, enabled: Boolean, compact: Boolean, onChange: (Int) -> Unit) {
+private fun SpeedControl(bpm: Int, scale: TempoScale, enabled: Boolean, compact: Boolean, onChange: (Int) -> Unit) {
     val t = LocalTokens.current
+    val atTarget = bpm == scale.target
+    val down = scale.down(bpm)
+    val up = scale.up(bpm)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        StepButton("−", { onChange(percent - 5) }, enabled = enabled && percent > 30)
-        Column(Modifier.widthIn(min = if (compact) 52.dp else 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$percent%", color = t.ink, style = TextStyle(fontFamily = t.serif, fontWeight = t.figureWeight, fontSize = if (compact) 20.sp else 24.sp))
-            if (!compact) Text("♩ $bpm / $target", color = t.secondary, fontSize = 12.sp, maxLines = 1)
+        StepButton("−", { down?.let(onChange) }, enabled = enabled && down != null)
+        Column(
+            Modifier.widthIn(min = if (compact) 52.dp else 72.dp)
+                .clickable(enabled = enabled) { onChange(if (atTarget) scale.slow else scale.target) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("♩ $bpm", color = if (atTarget) t.accent else t.ink, maxLines = 1,
+                style = TextStyle(fontFamily = t.serif, fontWeight = t.figureWeight, fontSize = if (compact) 20.sp else 24.sp))
+            if (!compact) Text(if (atTarget) "100% · 原速" else "${scale.percent(bpm)}% · 原速 ${scale.target}",
+                color = if (atTarget) t.accent else t.secondary, fontSize = 12.sp, maxLines = 1)
         }
-        StepButton("+", { onChange(percent + 5) }, enabled = enabled && percent < 120)
+        StepButton("+", { up?.let(onChange) }, enabled = enabled && up != null)
     }
 }

@@ -102,26 +102,35 @@ fun hardestMeasure(passes: List<List<Int>>, recent: Int = 3): Int? {
     return if (sum[best] > 0) sum.indices.first { sum[it] == sum[best] } else null
 }
 
-/**
- * 渐进提速: settings for the speed ladder. [startBpm] is the absolute tempo a piece opens at;
- * [step] and [max] are in percent of the piece's target tempo.
- */
-data class Ladder(val startBpm: Int = 60, val step: Int = 5, val passScore: Int = 90, val max: Int = 100)
+/** 渐进提速: [startBpm] is the slow anchor a piece opens at; a pass at [passScore] or above moves up one metronome mark. */
+data class Ladder(val startBpm: Int = 60, val passScore: Int = 90)
 
-/** A piece's tempo percent is clamped to this; wide enough that slow pieces still open at [Ladder.startBpm]. */
-val TEMPO_PERCENT_RANGE = 20..300
-
-/** The tempo percent a piece with no saved tempo opens at, so it plays at [startBpm] whatever its marked tempo. */
-fun startTempoPercent(startBpm: Int, targetBpm: Int): Int =
-    (startBpm * 100.0 / targetBpm).roundToInt().coerceIn(TEMPO_PERCENT_RANGE)
-
-/** The tempo played at [percent] of [targetBpm]. */
-fun tempoBpm(targetBpm: Int, percent: Int): Int = (targetBpm * percent / 100.0).roundToInt().coerceIn(20, 300)
+/** The marks on a mechanical metronome. */
+val METRONOME_MARKS = listOf(
+    40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92, 96,
+    100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184, 192, 200, 208,
+)
 
 /**
- * The tempo percent after a pass: a complete pass at or above the pass mark speeds up by
- * one step, capped at [Ladder.max]. Anything else keeps the tempo.
+ * The tempo stops of one piece marked [target] bpm: the metronome marks plus 慢速 [slow] and
+ * 原速 [target], up to 120% of [target], so stepping always passes through both anchors.
  */
-fun nextTempoPercent(current: Int, result: PassResult, complete: Boolean, ladder: Ladder): Int =
-    if (complete && result.overall >= ladder.passScore && current < ladder.max) minOf(ladder.max, current + ladder.step)
-    else current
+class TempoScale(val target: Int, startBpm: Int) {
+    /** 慢速: [startBpm], or the marked tempo when that is slower; never faster than written. */
+    val slow = minOf(startBpm, target)
+    val max = (target * 1.2).roundToInt()
+    val stops = (METRONOME_MARKS + target + slow).filter { it <= max }.distinct().sorted()
+
+    /** The next stop above [bpm], null at the top. */
+    fun up(bpm: Int): Int? = stops.firstOrNull { it > bpm }
+
+    /** The next stop below [bpm], null at the bottom. */
+    fun down(bpm: Int): Int? = stops.lastOrNull { it < bpm }
+
+    /** Rounded down, so it reads 100% only from 原速 on and an integer pass threshold compares like the bpm. */
+    fun percent(bpm: Int): Int = bpm * 100 / target
+
+    /** The tempo after a pass: a complete pass at the pass mark goes up one stop until 原速. Anything else keeps it. */
+    fun next(current: Int, result: PassResult, complete: Boolean, passScore: Int): Int =
+        if (complete && result.overall >= passScore && current < target) minOf(target, up(current) ?: target) else current
+}

@@ -26,12 +26,17 @@ class PracticeStoreTest {
     fun recordsSurviveARestart() {
         val dir = tmp.newFolder()
         val a = PracticeStore(dir)
-        a.setTempoPercent("beyer:beyer-001-theme", 70)
+        a.setTempoPercent("beyer:beyer-001-theme", 100.0 * 63 / 88)
         a.addAttempt("beyer:beyer-001-theme", attempt(1))
         val b = PracticeStore(dir).piece("beyer:beyer-001-theme")
-        assertEquals(70, b.tempoPercent)
+        assertEquals(100.0 * 63 / 88, b.tempoPercent!!, 0.0)
         assertEquals(listOf(attempt(1)), b.attempts)
         assertNull(PracticeStore(dir).piece("builtin:other").tempoPercent)
+    }
+
+    @Test
+    fun wholePercentsSavedBeforeBpmStepsStillLoad() {
+        assertEquals(68.0, PracticeStore.decodePiece(org.json.JSONObject("""{"tempoPercent":68}""")).tempoPercent!!, 0.0)
     }
 
     @Test
@@ -57,7 +62,7 @@ class PracticeStoreTest {
     fun versionBumpsOnWrite() {
         val s = PracticeStore(tmp.newFolder())
         val v = s.version.value
-        s.setTempoPercent("k", 60)
+        s.setTempoPercent("k", 60.0)
         assertEquals(v + 1, s.version.value)
     }
 }

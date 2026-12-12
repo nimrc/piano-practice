@@ -150,7 +150,7 @@ fun progressOf(index: Int, record: PieceRecord, course: CourseState, criteria: P
     return Progress(
         status = status,
         bestScore = record.attempts.maxOfOrNull { it.result.overall },
-        bestPercent = record.tempoPercent ?: record.attempts.maxOfOrNull { it.percent },
+        bestPercent = record.tempoPercent?.toInt() ?: record.attempts.maxOfOrNull { it.percent },
         manual = manual && !passedByPlay,
     )
 }
