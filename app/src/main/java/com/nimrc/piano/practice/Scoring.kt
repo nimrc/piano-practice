@@ -102,8 +102,21 @@ fun hardestMeasure(passes: List<List<Int>>, recent: Int = 3): Int? {
     return if (sum[best] > 0) sum.indices.first { sum[it] == sum[best] } else null
 }
 
-/** 渐进提速: settings for the speed ladder, in percent of the piece's target tempo. */
-data class Ladder(val start: Int = 60, val step: Int = 5, val passScore: Int = 90, val max: Int = 100)
+/**
+ * 渐进提速: settings for the speed ladder. [startBpm] is the absolute tempo a piece opens at;
+ * [step] and [max] are in percent of the piece's target tempo.
+ */
+data class Ladder(val startBpm: Int = 60, val step: Int = 5, val passScore: Int = 90, val max: Int = 100)
+
+/** A piece's tempo percent is clamped to this; wide enough that slow pieces still open at [Ladder.startBpm]. */
+val TEMPO_PERCENT_RANGE = 20..300
+
+/** The tempo percent a piece with no saved tempo opens at, so it plays at [startBpm] whatever its marked tempo. */
+fun startTempoPercent(startBpm: Int, targetBpm: Int): Int =
+    (startBpm * 100.0 / targetBpm).roundToInt().coerceIn(TEMPO_PERCENT_RANGE)
+
+/** The tempo played at [percent] of [targetBpm]. */
+fun tempoBpm(targetBpm: Int, percent: Int): Int = (targetBpm * percent / 100.0).roundToInt().coerceIn(20, 300)
 
 /**
  * The tempo percent after a pass: a complete pass at or above the pass mark speeds up by

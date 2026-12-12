@@ -83,7 +83,7 @@ class ScoringTest {
 
     @Test
     fun ladderSpeedsUpOnlyAfterACompletePassAtThePassMark() {
-        val ladder = Ladder(start = 60, step = 5, passScore = 90)
+        val ladder = Ladder(step = 5, passScore = 90)
         val good = result(12)
         val bad = result(9, missedAt = listOf(0, 1, 2)) // pitch 75, rhythm 100: overall 88
         assertEquals(65, nextTempoPercent(60, good, complete = true, ladder))
@@ -93,5 +93,22 @@ class ScoringTest {
         assertEquals(100, nextTempoPercent(100, good, complete = true, ladder))
         // Already above target (set by hand): left alone.
         assertEquals(110, nextTempoPercent(110, good, complete = true, ladder))
+    }
+
+    @Test
+    fun piecesOpenAtSixtyBpmWhateverTheirMarkedTempo() {
+        val start = Ladder().startBpm
+        assertEquals(60, start)
+        // Marked ♩ = 88: 68%, which plays at 60.
+        assertEquals(68, startTempoPercent(start, 88))
+        assertEquals(60, tempoBpm(88, startTempoPercent(start, 88)))
+        // Marked slower than 60: above 100%, still 60.
+        assertEquals(120, startTempoPercent(start, 50))
+        assertEquals(60, tempoBpm(50, startTempoPercent(start, 50)))
+        // No marking: the screen falls back to ♩ = 80.
+        assertEquals(60, tempoBpm(80, startTempoPercent(start, 80)))
+        for (target in 20..240) assertEquals(60.0, tempoBpm(target, startTempoPercent(start, target)).toDouble(), target / 200.0 + 0.5)
+        // A ladder at or past its max leaves a slow piece's start alone.
+        assertEquals(120, nextTempoPercent(120, result(12), complete = true, Ladder()))
     }
 }

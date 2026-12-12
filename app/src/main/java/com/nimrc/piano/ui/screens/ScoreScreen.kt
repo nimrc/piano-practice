@@ -87,7 +87,10 @@ import com.nimrc.piano.practice.TempoEvent
 import com.nimrc.piano.practice.TempoFollower
 import com.nimrc.piano.practice.WaitFollower
 import com.nimrc.piano.practice.hardestMeasure
+import com.nimrc.piano.practice.TEMPO_PERCENT_RANGE
 import com.nimrc.piano.practice.nextTempoPercent
+import com.nimrc.piano.practice.startTempoPercent
+import com.nimrc.piano.practice.tempoBpm
 import com.nimrc.piano.practice.playNotes
 import com.nimrc.piano.practice.waitAccompaniment
 import com.nimrc.piano.score.LoadedScore
@@ -192,15 +195,18 @@ fun ScoreScreen(state: AppState) {
     val key = piece?.key
     val storeVersion by state.store.version.collectAsStateWithLifecycle()
     val record = remember(key, storeVersion) { key?.let(state.store::piece) ?: PieceRecord() }
-    var percent by remember(key) { mutableIntStateOf(key?.let { state.store.piece(it).tempoPercent } ?: settings.ladder.start) }
-    fun setPercent(p: Int) {
-        percent = p.coerceIn(20, 150)
-        key?.let { state.store.setTempoPercent(it, percent) }
-    }
     val beatUnit = loaded?.score?.beatUnit ?: 4
     val targetQuarter = piece?.quarterBpm?.toDouble() ?: loaded?.quarterBpm?.takeIf { it > 0 } ?: 80.0
     val targetBpm = (targetQuarter * beatUnit / 4).roundToInt()
-    val bpm = (targetBpm * percent / 100.0).roundToInt().coerceIn(20, 300)
+    // Derived until the student picks a speed, so it follows targetBpm once the score has loaded.
+    var chosenPercent by remember(key) { mutableStateOf(key?.let { state.store.piece(it).tempoPercent }) }
+    val percent = chosenPercent ?: startTempoPercent(settings.ladder.startBpm, targetBpm)
+    fun setPercent(p: Int) {
+        val v = p.coerceIn(TEMPO_PERCENT_RANGE)
+        chosenPercent = v
+        key?.let { state.store.setTempoPercent(it, v) }
+    }
+    val bpm = tempoBpm(targetBpm, percent)
     val msPerWhole = 60_000.0 / bpm * beatUnit
     // Planned at the target tempo; slower demos play the same motion slower.
     LaunchedEffect(robot, loaded, targetBpm, beatUnit) {

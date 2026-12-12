@@ -279,7 +279,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putBoolean("monitorInput", s.monitorInput)
             .putBoolean("showLandmarks", s.showLandmarks)
             .putBoolean("autoSpeedUp", s.autoSpeedUp)
-            .putInt("ladderStart", s.ladder.start)
+            .putInt("ladderStartBpm", s.ladder.startBpm)
             .putInt("ladderStep", s.ladder.step)
             .putInt("ladderPassScore", s.ladder.passScore)
             .putInt("otherHandVolume", s.otherHandVolume)
@@ -307,7 +307,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             showLandmarks = prefs.getBoolean("showLandmarks", d.showLandmarks),
             autoSpeedUp = prefs.getBoolean("autoSpeedUp", d.autoSpeedUp),
             ladder = Ladder(
-                start = prefs.getInt("ladderStart", d.ladder.start),
+                startBpm = prefs.getInt("ladderStartBpm", d.ladder.startBpm),
                 step = prefs.getInt("ladderStep", d.ladder.step),
                 passScore = prefs.getInt("ladderPassScore", d.ladder.passScore),
             ),
