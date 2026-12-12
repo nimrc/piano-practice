@@ -188,7 +188,7 @@ class TrainingAndCourseUiTest {
         rule.waitForIdle()
 
         // Scroll back to item 0 (Hero), since tapping a jump tile scrolled to index 1.
-        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
         rule.waitForIdle()
 
         // Verify "复习" button is enabled and clicking it navigates to 跟弹.
