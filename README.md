@@ -19,6 +19,8 @@ A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI key
 
 When the keyboard has a MIDI input port, the app plays reference tones and accompaniment on the keyboard itself; otherwise it uses a built-in sampled upright piano.
 
+While the app is in the foreground the screen stays on, so it never times out mid-practice; leaving the app or pressing the power button turns it off as usual.
+
 ## Requirements
 
 - An Android 16 (API 36) or newer phone or tablet.
