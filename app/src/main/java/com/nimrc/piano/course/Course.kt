@@ -43,6 +43,9 @@ data class CourseEntry(
     val group: String? = null,
 ) {
     val storeKey: String get() = "${book.id}:$id"
+
+    /** [bpm] is per quarter; 跟弹 counts (and attempts record) beats of the time signature's unit, e.g. eighths in 6/8. */
+    val targetBpm: Int get() = bpm * (time.substringAfter('/', "4").toIntOrNull() ?: 4) / 4
     val studentHand: Hand? get() = when (hand) {
         "left" -> Hand.LEFT
         "right" -> Hand.RIGHT
@@ -129,30 +132,100 @@ data class CourseGroup(val kind: Kind, val number: Int?, val members: List<Index
 
 /** 过关标准: hands, tempo and score a full pass must reach. */
 data class PassCriteria(val requireBothHands: Boolean = true, val percent: Int = 100, val score: Int = 90) {
-    fun passes(a: Attempt): Boolean =
-        a.tempoMode && a.loop == null && (!requireBothHands || a.hands == HandSelection.BOTH) &&
-            a.percent >= percent && a.result.overall >= score
+    fun passes(a: Attempt): Boolean = counts(a) && a.percent >= percent && a.result.overall >= score
+
+    /** Meets everything but tempo and score: 按速度, the whole piece, the right hands. Only these attempts show on the cards. */
+    fun counts(a: Attempt): Boolean = a.tempoMode && a.loop == null && (!requireBothHands || a.hands == HandSelection.BOTH)
+
+    /** The slowest bpm that meets [percent] of [target]. Attempt percent is floored, so this matches [passes]. */
+    fun neededBpm(target: Int): Int = (percent * target + 99) / 100
 }
 
 enum class Status(val zh: String) { NOT_STARTED("未开始"), PRACTICING("练习中"), PASSED("已过关") }
 
-/** [manual] when the entry counts as passed only because of 已学到第 N 条. [bestPercent] is the tempo reached, null if never practised. */
-data class Progress(val status: Status, val bestScore: Int?, val bestPercent: Int?, val manual: Boolean)
+/** What a piece that is not passed still lacks, judged from the attempts that count. */
+sealed interface Missing {
+    /** No 按速度 run of the whole piece yet. */
+    data object TempoRun : Missing
+    /** Only one-hand 按速度 runs of a two-hand piece. */
+    data object BothHands : Missing
+    /** No counting run at [needed] bpm yet; [fastest] is the fastest one. */
+    data class Tempo(val fastest: Int, val needed: Int) : Missing
+    /** Runs at [tempo] bpm or faster, none at [needed] points; [best] is the best of them. */
+    data class Score(val needed: Int, val best: Int, val tempo: Int) : Missing
+}
 
-fun progressOf(index: Int, record: PieceRecord, course: CourseState, criteria: PassCriteria): Progress {
-    val passedByPlay = record.attempts.any(criteria::passes)
+/**
+ * One course entry's progress. [best] is the best counting attempt (highest score, then fastest), [passing] the best
+ * passing one. [practice] is the best attempt that cannot count (等待模式, a loop, one hand of a two-hand piece).
+ * [manual] when the entry counts as passed only because of 已学到第 N 条. [target] is the marked tempo in attempt bpm.
+ */
+data class Progress(
+    val status: Status,
+    val target: Int,
+    val best: Attempt? = null,
+    val passing: Attempt? = null,
+    val practice: Attempt? = null,
+    val missing: Missing? = null,
+    val manual: Boolean = false,
+)
+
+private val byScoreThenTempo = compareBy<Attempt>({ it.result.overall }, { it.bpm })
+
+fun progressOf(index: Int, record: PieceRecord, course: CourseState, criteria: PassCriteria, target: Int): Progress {
+    val counting = record.attempts.filter(criteria::counts)
+    val passing = counting.filter(criteria::passes).maxWithOrNull(byScoreThenTempo)
     val manual = index <= course.learnedThrough
     val status = when {
-        passedByPlay || manual -> Status.PASSED
+        passing != null || manual -> Status.PASSED
         record.attempts.isNotEmpty() || record.tempoPercent != null -> Status.PRACTICING
         else -> Status.NOT_STARTED
     }
+    val missing = if (status != Status.PRACTICING) null else {
+        val fast = counting.filter { it.percent >= criteria.percent }
+        when {
+            fast.isNotEmpty() -> Missing.Score(criteria.score, fast.maxOf { it.result.overall }, criteria.neededBpm(target))
+            counting.isNotEmpty() -> Missing.Tempo(counting.maxOf { it.bpm }, criteria.neededBpm(target))
+            record.attempts.any { it.tempoMode && it.loop == null } -> Missing.BothHands
+            else -> Missing.TempoRun
+        }
+    }
     return Progress(
         status = status,
-        bestScore = record.attempts.maxOfOrNull { it.result.overall },
-        bestPercent = record.tempoPercent?.toInt() ?: record.attempts.maxOfOrNull { it.percent },
-        manual = manual && !passedByPlay,
+        target = target,
+        best = counting.maxWithOrNull(byScoreThenTempo),
+        passing = passing,
+        practice = record.attempts.filterNot(criteria::counts).maxWithOrNull(byScoreThenTempo),
+        missing = missing,
+        manual = manual && passing == null,
     )
+}
+
+private fun tempoLabel(bpm: Int, target: Int) = if (bpm >= target) "原速" else "♩$bpm"
+
+/** The card's result line: the passing attempt, else the best counting one; null when nothing counts yet. */
+fun Progress.resultLine(): String? =
+    passing?.let { "过关 ${it.result.overall} 分 · ${tempoLabel(it.bpm, target)}" }
+        ?: best?.let { "按速度最高 ${it.result.overall} 分 · ${tempoLabel(it.bpm, target)}" }
+
+/** Practice that cannot count, for a card with no counting attempt yet. */
+fun Progress.practiceLine(): String? = practice?.let {
+    val kind = when {
+        !it.tempoMode -> "等待模式"
+        it.loop != null -> "分段练习"
+        else -> "单手"
+    }
+    "${kind}最高 ${it.result.overall} 分"
+}
+
+/** One line: the first thing still missing for a pass. */
+fun Progress.missingLine(): String? = when (val m = missing) {
+    null -> null
+    Missing.TempoRun -> "还差：按速度模式完整弹一遍"
+    Missing.BothHands -> "还差：双手"
+    is Missing.Tempo ->
+        if (m.needed == target) "还差：原速（最快 ♩${m.fastest} / $target）" else "还差：速度 ♩${m.needed}（最快 ♩${m.fastest}）"
+    is Missing.Score -> "还差：${m.needed} 分（${if (m.tempo == target) "原速" else "♩${m.tempo} 以上"}最高 ${m.best}）"
 }
 
 /**
