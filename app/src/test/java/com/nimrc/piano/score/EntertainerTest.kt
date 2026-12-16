@@ -1,5 +1,6 @@
 package com.nimrc.piano.score
 
+import com.nimrc.piano.practice.HandSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,5 +26,14 @@ class EntertainerTest {
     fun readsCleanlyForABeginner() {
         assertFalse(xml.contains("<time-modification>"))
         assertFalse(xml.contains("<type>16th</type>"))
+    }
+
+    @Test
+    fun endsOnE5AndC6OverC2() {
+        val score = ScoreWeb.parse(CourseScoresTest.extractJson(xml)).score
+        val last = score.steps.last()
+        assertEquals(39, last.measure)
+        assertEquals(setOf(76, 84), score.expected(last, HandSelection.RIGHT))
+        assertEquals(setOf(36), score.expected(last, HandSelection.LEFT))
     }
 }
