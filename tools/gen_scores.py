@@ -2,10 +2,12 @@
 """Generate the bundled beginner scores (public-domain / traditional tunes) as MusicXML.
 
 Run from the repo root: python3 tools/gen_scores.py
-Writes app/src/main/assets/scores/*.musicxml and index.json.
+Writes app/src/main/assets/scores/*.musicxml and index.json (entries of other tools are kept).
 
 Token syntax per measure: "D5:q", "F#5:8", "Bb4:h.", chords "C4+E4+G4:h", rests "r:q".
-Durations: w h q 8 16, a trailing "." dots the note.
+Durations: w h q 8 16, a trailing "." dots the note. "-3" after the duration prints finger 3
+("G4:q-3"; chords list one finger per pitch, "C3+G3:w-51").
+"pickup" is the length of an upbeat first measure in quarters; the last measure is short by as much.
 """
 import json
 import os
@@ -69,6 +71,7 @@ PIECES = [
         "zh": "G 大调小步舞曲（简化左手）",
         "composer": "C. Petzold",
         "fifths": 1,
+        "mark_key_accidentals": True,
         "time": (3, 4),
         "bpm": 80,
         "rh": [
@@ -90,6 +93,55 @@ PIECES = [
         ],
         "lh": ["C3:q D3:q E3:q F3:q", "G3:q A3:q B3:q C4:q", "C3:h F2:h", "G2:h C3:h"],
     },
+    {
+        # The chorus as sung today, not Pierpont's 1857 one. Melody checked against
+        # commons.wikimedia.org/wiki/File:Jingle_Bells_refrain_vector.svg (public domain; G major, half the note values).
+        "id": "jingle-bells",
+        "title": "Jingle Bells (chorus)",
+        "zh": "铃儿响叮当",
+        "composer": "J. L. Pierpont",
+        "fifths": 0,
+        "time": (4, 4),
+        "bpm": 100,
+        "rh": [
+            "E4:q-3 E4:q E4:h", "E4:q E4:q E4:h", "E4:q G4:q-5 C4:q.-1 D4:8-2", "E4:w-3",
+            "F4:q-4 F4:q F4:q. F4:8", "F4:q E4:q-3 E4:q E4:8 E4:8", "E4:q D4:q-2 D4:q E4:q-3", "D4:h-2 G4:h-5",
+            "E4:q-3 E4:q E4:h", "E4:q E4:q E4:h", "E4:q G4:q-5 C4:q.-1 D4:8-2", "E4:w-3",
+            "F4:q-4 F4:q F4:q. F4:8", "F4:q E4:q-3 E4:q E4:8 E4:8", "G4:q-5 G4:q F4:q-4 D4:q-2", "C4:w-1",
+        ],
+        "lh": [
+            "C3:h-5 G3:h-1", "C3:h G3:h", "C3:h G3:h", "C3:w-5",
+            "F3:w-2", "C3:w-5", "D3:w-4", "G3:w-1",
+            "C3:h-5 G3:h-1", "C3:h G3:h", "C3:h G3:h", "C3:w-5",
+            "F3:w-2", "C3:w-5", "G3:w-1", "C3+G3:w-51",
+        ],
+    },
+    {
+        # Melody checked against commons.wikimedia.org/wiki/File:We_Wish_You_A_Merry_Christmas.mid (CC0, G major).
+        # Differences, as commonly sung: bar 4 ends D D, and bar 13 is in quarters ("Good tidings for Christmas").
+        "id": "we-wish-you-a-merry-christmas",
+        "title": "We Wish You a Merry Christmas",
+        "zh": "祝你圣诞快乐",
+        "composer": "Traditional",
+        "fifths": 1,
+        "time": (3, 4),
+        "pickup": 1,
+        "bpm": 96,
+        "rh": [
+            "D4:q-1",
+            "G4:q-3 G4:8 A4:8-4 G4:8-3 F#4:8-2", "E4:q-1 E4:q E4:q", "A4:q-4 A4:8 B4:8-5 A4:8-4 G4:8-3", "F#4:q-2 D4:q-1 D4:q",
+            "B4:q-4 B4:8 C5:8-5 B4:8-4 A4:8-3", "G4:q-2 E4:q-1 D4:8-1 D4:8", "E4:q-2 A4:q-5 F#4:q-3", "G4:h-4 D4:q-1",
+            "G4:q-4 G4:q G4:q", "F#4:h-3 F#4:q", "G4:q-4 F#4:q-3 E4:q-2", "D4:h-1 A4:q-3",
+            "B4:q-4 A4:q-3 G4:q-2", "D5:q-5 D4:q-1 D4:8 D4:8", "E4:q-2 A4:q-5 F#4:q-3", "G4:h-4",
+        ],
+        "lh": [
+            "r:q",
+            "G2:h.-5", "C3:h.-2", "A2:h.-4", "D3:h.-1",
+            "B2:h.-3", "E3:h.-1", "C3:h-2 D3:q-1", "G2:h.-5",
+            "G2:h.", "D3:h.-1", "A2:h.-4", "D3:h.-1",
+            "G2:h.-5", "B2:h.-3", "C3:h-2 D3:q-1", "G2+D3:h-51",
+        ],
+    },
 ]
 
 STEP_ALTER = {"#": 1, "b": -1, "": 0}
@@ -104,15 +156,22 @@ def parse_pitch(p):
     return step, STEP_ALTER[alter], int(rest)
 
 
+def key_alter(step, fifths):
+    if fifths >= 0:
+        return 1 if step in "FCGDAEB"[:fifths] else 0
+    return -1 if step in "BEADGCF"[:-fifths] else 0
+
+
 def parse_token(tok):
     pitches, dur = tok.split(":")
+    dur, _, fingers = dur.partition("-")
     dotted = dur.endswith(".")
     base = dur.rstrip(".")
     length = DUR[base] * 3 // 2 if dotted else DUR[base]
-    return pitches, base, dotted, length
+    return pitches, base, dotted, length, fingers
 
 
-def note_xml(pitch, base, dotted, length, staff, chord):
+def note_xml(pitch, base, dotted, length, staff, chord, finger, accidental):
     out = ["      <note>"]
     if chord:
         out.append("        <chord/>")
@@ -131,20 +190,31 @@ def note_xml(pitch, base, dotted, length, staff, chord):
     out.append(f"        <type>{TYPE[base]}</type>")
     if dotted:
         out.append("        <dot/>")
-    if pitch != "r" and parse_pitch(pitch)[1]:
+    if accidental:
         out.append(f"        <accidental>{'sharp' if parse_pitch(pitch)[1] > 0 else 'flat'}</accidental>")
     out.append(f"        <staff>{staff}</staff>")
+    if finger:
+        place = ' placement="below"' if staff == 2 else ""
+        out.append(f"        <notations><technical><fingering{place}>{finger}</fingering></technical></notations>")
     out.append("      </note>")
     return out
 
 
-def staff_xml(tokens, staff):
+def staff_xml(tokens, staff, piece):
     out = []
     total = 0
     for tok in tokens.split():
-        pitches, base, dotted, length = parse_token(tok)
-        for i, p in enumerate(pitches.split("+")):
-            out += note_xml(p, base, dotted, length, staff, chord=i > 0)
+        pitches, base, dotted, length, fingers = parse_token(tok)
+        pitches = pitches.split("+")
+        assert len(fingers) in (0, len(pitches)), tok
+        for i, p in enumerate(pitches):
+            accidental = False
+            if p != "r":
+                step, alter, _ = parse_pitch(p)
+                in_key = alter == key_alter(step, piece["fifths"])
+                assert in_key or alter, (tok, "naturals against the key are not supported")
+                accidental = alter and (not in_key or piece.get("mark_key_accidentals"))
+            out += note_xml(p, base, dotted, length, staff, i > 0, fingers[i:i + 1], accidental)
         total += length
     return out, total
 
@@ -167,8 +237,12 @@ def build(piece):
         "  </part-list>",
         '  <part id="P1">',
     ]
+    pickup = piece.get("pickup", 0) * DIVISIONS
     for i, (rh, lh) in enumerate(zip(piece["rh"], piece["lh"])):
-        lines.append(f'    <measure number="{i + 1}">')
+        if pickup:
+            lines.append(f'    <measure number="{i}"' + (' implicit="yes">' if i == 0 else ">"))
+        else:
+            lines.append(f'    <measure number="{i + 1}">')
         if i == 0:
             lines += [
                 "      <attributes>",
@@ -183,10 +257,15 @@ def build(piece):
                 f'<metronome><beat-unit>quarter</beat-unit><per-minute>{piece["bpm"]}</per-minute></metronome>'
                 f'</direction-type><sound tempo="{piece["bpm"]}"/></direction>',
             ]
-        rh_xml, rh_len = staff_xml(rh, 1)
-        lh_xml, lh_len = staff_xml(lh, 2)
-        assert rh_len == measure_len, (piece["id"], i + 1, "rh", rh_len)
-        assert lh_len == measure_len, (piece["id"], i + 1, "lh", lh_len)
+        rh_xml, rh_len = staff_xml(rh, 1, piece)
+        lh_xml, lh_len = staff_xml(lh, 2, piece)
+        want = measure_len
+        if pickup and i == 0:
+            want = pickup
+        elif pickup and i == len(piece["rh"]) - 1:
+            want = measure_len - pickup
+        assert rh_len == want, (piece["id"], i + 1, "rh", rh_len)
+        assert lh_len == want, (piece["id"], i + 1, "lh", lh_len)
         lines += rh_xml
         lines.append(f"      <backup><duration>{rh_len}</duration></backup>")
         lines += lh_xml
@@ -207,7 +286,13 @@ def main():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
             f.write(build(piece))
         index.append({"file": name, "title": piece["title"], "zh": piece["zh"], "bpm": piece["bpm"]})
-    with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as f:
+    index_path = os.path.join(out_dir, "index.json")
+    # Keep the order of what is there, with other tools' entries (The Entertainer); new pieces go last.
+    with open(index_path, encoding="utf-8") as f:
+        old = json.load(f)
+    ours = {e["file"]: e for e in index}
+    index = [ours.pop(e["file"], e) for e in old] + list(ours.values())
+    with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
         f.write("\n")
 

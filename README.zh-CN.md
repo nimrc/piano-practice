@@ -112,7 +112,7 @@ uv run tools/piano/sf2_to_samples.py <file.sf2> app/src/main/assets/piano
 
 ### 内置曲目
 
-`tools/gen_scores.py` 生成 `app/src/main/assets/scores/`：小星星、玛丽有只小羊羔、欢乐颂、佩措尔德《G 大调小步舞曲》（左手简化）和一首 C 大调热身练习。修改脚本中的音符列表后重新运行 `python3 tools/gen_scores.py`。
+`tools/gen_scores.py` 生成 `app/src/main/assets/scores/`：小星星、玛丽有只小羊羔、欢乐颂、佩措尔德《G 大调小步舞曲》（左手简化）、一首 C 大调热身练习、铃儿响叮当（副歌）和祝你圣诞快乐。修改脚本中的音符列表后重新运行 `python3 tools/gen_scores.py`。
 
 《The Entertainer》（简化版）由 `tools/entertainer/the_entertainer.mid` 经 music21 转换：`uv run tools/entertainer/convert.py`，记谱上的取舍写在脚本的 docstring 里。
 
