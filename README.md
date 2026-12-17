@@ -114,7 +114,7 @@ It mixes each note to mono, evens out levels along the keyboard, unrolls the bas
 
 ### Bundled scores
 
-`tools/gen_scores.py` writes `app/src/main/assets/scores/`: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, Petzold's Minuet in G (simplified left hand) and a C major warm-up. Edit the token lists there and rerun `python3 tools/gen_scores.py`.
+`tools/gen_scores.py` writes `app/src/main/assets/scores/`: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, Petzold's Minuet in G (simplified left hand), a C major warm-up, Jingle Bells (chorus) and We Wish You a Merry Christmas. Edit the token lists there and rerun `python3 tools/gen_scores.py`.
 
 The Entertainer (simplified) is converted from `tools/entertainer/the_entertainer.mid` with music21: `uv run tools/entertainer/convert.py`. The script's docstring lists the notation choices.
 
