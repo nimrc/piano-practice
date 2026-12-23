@@ -359,7 +359,7 @@ class CourseTest {
         assertEquals(listOf("beyer", "thompson1", "thompson2"), packs.list().map { it.id })
         assertEquals(Book.THOMPSON2, packs.list().first { it.id == "thompson2" }.builtin)
         assertTrue(packDir.isDirectory)
-        assertEquals("imported", org.json.JSONObject(java.io.File(packDir, "pack.json").readText()).getString("zh"))
+        assertEquals("imported", org.json.JSONObject(java.io.File(packDir, "pack.json").readText()).getString("title"))
 
         val imported = packs.importZip(
             "thompson2.zip",
