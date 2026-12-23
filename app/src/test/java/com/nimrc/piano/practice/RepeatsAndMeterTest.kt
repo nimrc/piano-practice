@@ -80,7 +80,7 @@ class RepeatsAndMeterTest {
         repeat(8) {
             played += f.position
             val e = f.onNoteOn(f.remaining.single())
-            if (it == 7) assertEquals(FollowEvent.Advanced(23, 16, wrapped = true), e)
+            if (it == 7) assertEquals(listOf(FollowEvent.Advanced(23, 16, wrapped = true)), e)
         }
         assertEquals((16..23).toList(), played)
     }

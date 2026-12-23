@@ -407,8 +407,7 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                     SwitchPreference(
                         s.checkDuration,
                         { v -> state.updateSettings { it.copy(checkDuration = v) } },
-                        "长音时值检测",
-                        summary = "按速度模式下检测长音是否按够拍数",
+                        "按足拍数",
                     )
                 }
             }

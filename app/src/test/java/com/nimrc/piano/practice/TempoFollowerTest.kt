@@ -88,10 +88,10 @@ class TempoFollowerTest {
         assertEquals(1, f.hesitations)
         assertTrue(f.stalled)
         // Wrong key while stalled records Wrong against step 0.
-        assertEquals(TempoEvent.Wrong(0, 70), f.onNoteOn(70))
+        assertEquals(listOf(TempoEvent.Wrong(0, 70)), f.onNoteOn(70))
         assertEquals(1, f.wrongs)
         // Playing the expected note clears the stall with capped hesitation deviation (85% of toleranceMs).
-        val hit = f.onNoteOn(60) as TempoEvent.Hit
+        val hit = f.onNoteOn(60).single() as TempoEvent.Hit
         assertEquals(0, hit.step)
         assertEquals(85.0, hit.deviationMs, 1e-6)
         assertEquals(false, f.stalled)
@@ -101,7 +101,7 @@ class TempoFollowerTest {
         assertEquals(listOf(TempoEvent.Moved(1)), resumed)
         assertEquals(ms(520.0), f.virtualElapsed, 1e-9)
         // Playing step 1 on time gives actual signed deviation (+20ms).
-        val hit1 = f.onNoteOn(61) as TempoEvent.Hit
+        val hit1 = f.onNoteOn(61).single() as TempoEvent.Hit
         assertEquals(1, hit1.step)
         assertEquals(20.0, hit1.deviationMs, 1e-6)
     }
@@ -119,23 +119,23 @@ class TempoFollowerTest {
         f.advanceBy(ms(200.0))
         assertTrue(f.stalled)
         assertEquals(1, f.hesitations)
-        val h1 = f.onNoteOn(60) as TempoEvent.Hit
+        val h1 = f.onNoteOn(60).single() as TempoEvent.Hit
         assertEquals(85.0, h1.deviationMs, 1e-6)
         assertTrue(f.stalled) // Still waiting for 64
         f.advanceBy(ms(100.0))
         assertEquals(1, f.hesitations)
-        val h2 = f.onNoteOn(64) as TempoEvent.Hit
+        val h2 = f.onNoteOn(64).single() as TempoEvent.Hit
         assertEquals(85.0, h2.deviationMs, 1e-6)
         assertEquals(false, f.stalled)
         // Advance to step 1 and play it.
         f.advanceBy(ms(900.0)) // virtualElapsed = 100 + 900 = 1000ms = 0.5 whole
-        val h3 = f.onNoteOn(67) as TempoEvent.Hit
+        val h3 = f.onNoteOn(67).single() as TempoEvent.Hit
         assertEquals(0.0, h3.deviationMs, 1e-6)
         assertEquals(false, f.finished)
         // Advance past regionLength + tolerance (2000 + 100 = 2100ms).
         f.advanceBy(ms(1200.0))
         assertTrue(f.finished)
-        assertEquals(null, f.onNoteOn(67))
+        assertEquals(emptyList<TempoEvent>(), f.onNoteOn(67))
     }
 
     @Test

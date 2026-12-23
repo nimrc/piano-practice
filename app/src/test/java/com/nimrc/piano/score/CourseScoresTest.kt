@@ -100,8 +100,8 @@ class CourseScoresTest {
             check(guard++ < 100_000) { "follower does not finish" }
             val want = f.remaining
             check(want.isNotEmpty()) { "stuck at step ${f.position}" }
-            val event = f.onNoteOn(want.first())
-            check(event !is FollowEvent.Wrong) { "expected key rejected at step ${f.position}" }
+            val events = f.onNoteOn(want.first())
+            check(events.none { it is FollowEvent.Wrong }) { "expected key rejected at step ${f.position}" }
         }
     }
 

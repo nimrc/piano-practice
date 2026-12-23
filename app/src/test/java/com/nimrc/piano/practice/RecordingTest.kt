@@ -73,6 +73,35 @@ class RecordingTest {
     }
 
     @Test
+    fun cutAppNotesEndsAccompanimentAtTheCut() {
+        val r = Recorder(0)
+        r.on(0, 60, 90)
+        r.on(0, 48, 70, Channel.TEACHER)
+        r.off(800 * ms, 48, Channel.TEACHER)
+        r.cutAppNotes(200 * ms)
+        r.off(300 * ms, 60)
+        val events = r.finish(400 * ms)
+        assertTrue(events.contains(RecEvent.Off(200, 48, Channel.TEACHER)))
+        assertTrue(events.none { it == RecEvent.Off(800, 48, Channel.TEACHER) })
+        assertTrue(events.contains(RecEvent.Off(300, 60, Channel.STUDENT)))
+    }
+
+    @Test
+    fun cutAppNotesRemovesLaterAppOnsAndEndsNotesSoundingAtTheCut() {
+        val r = Recorder(0)
+        r.on(0, 48, 70, Channel.TEACHER)
+        r.off(2000 * ms, 48, Channel.TEACHER)
+        r.on(1500 * ms, 50, 70, Channel.TEACHER)
+        r.off(2000 * ms, 50, Channel.TEACHER)
+        r.cutAppNotes(600 * ms)
+        val events = r.finish(800 * ms)
+        assertTrue(events.contains(RecEvent.Off(600, 48, Channel.TEACHER)))
+        assertTrue(events.none { it == RecEvent.On(1500, 50, 70, Channel.TEACHER) })
+        assertTrue(events.none { it == RecEvent.Off(2000, 50, Channel.TEACHER) })
+        assertTrue(events.none { it == RecEvent.Off(2000, 48, Channel.TEACHER) })
+    }
+
+    @Test
     fun varLenEncoding() {
         fun enc(v: Long) = ByteArrayOutputStream().also { SmfWriter.writeVarLen(it, v) }.toByteArray()
         assertArrayEquals(byteArrayOf(0), enc(0))

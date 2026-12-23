@@ -35,6 +35,34 @@ class Recorder(private val startNanos: Long) {
         events += RecEvent.Cursor(ms(nanos), step)
     }
 
+    /** Cuts the app's notes at [nanos]: drops later app events, ends notes sounding at the cut. */
+    fun cutAppNotes(nanos: Long) {
+        val t = ms(nanos)
+        val started = mutableListOf<Pair<Int, Channel>>()
+        val ended = mutableSetOf<Pair<Int, Channel>>()
+        for (e in events) {
+            when (e) {
+                is RecEvent.On -> if (e.channel != Channel.STUDENT && e.timeMs <= t) started += e.midi to e.channel
+                is RecEvent.Off -> if (e.channel != Channel.STUDENT && e.timeMs < t) ended += e.midi to e.channel
+                is RecEvent.Cursor -> Unit
+            }
+        }
+        events.removeAll { e ->
+            when (e) {
+                is RecEvent.On -> e.channel != Channel.STUDENT && e.timeMs > t
+                is RecEvent.Off -> e.channel != Channel.STUDENT && e.timeMs >= t
+                is RecEvent.Cursor -> false
+            }
+        }
+        val seen = mutableSetOf<Pair<Int, Channel>>()
+        for (k in started) {
+            if (k in ended || !seen.add(k)) continue
+            events += RecEvent.Off(t, k.first, k.second)
+            down.remove(k)
+        }
+        down.keys.filter { it.second != Channel.STUDENT }.forEach { down.remove(it) }
+    }
+
     /** Closes notes still held at [nanos] and returns the events in time order. */
     fun finish(nanos: Long): List<RecEvent> {
         down.keys.toList().forEach { (m, c) -> off(nanos, m, c) }

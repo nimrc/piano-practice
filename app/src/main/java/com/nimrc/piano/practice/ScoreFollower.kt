@@ -29,6 +29,7 @@ data class ScoreNote(
     val finger: Int = 0,
     val slur: Boolean = false,
     val grace: Boolean = false,
+    val staccato: Boolean = false,
 )
 
 enum class FollowMode(val zh: String) {
@@ -146,77 +147,442 @@ sealed interface FollowEvent {
     data class Finished(val from: Int) : FollowEvent
     /** A key that was already counted for this step, or a grace note. */
     data object Ignored : FollowEvent
+    /** The step's keys landed together; wait mode is holding them for their beats. */
+    data class Holding(val step: Int) : FollowEvent
+    /** Chord keys were not together, or one was already up. The step still passes. */
+    data class Apart(val step: Int) : FollowEvent
+    /** A key was released too soon, or the next step was struck too early. The step still passes. */
+    data class Short(val step: Int, val midi: Int) : FollowEvent
+    /** A spanning note from an earlier step was released too soon. The current hold continues. */
+    data class SpanShort(val step: Int, val midi: Int) : FollowEvent
+    /** The cursor walked a rest (or other skipped) step at tempo. */
+    data class Walked(val step: Int) : FollowEvent
+    /** A hold ended early, by release or by a next-step key. Accompaniment of [step] stops. */
+    data class Cut(val step: Int) : FollowEvent
+}
+
+/** Chord keys that landed within [toleranceMs] of each other and are still down. */
+class TogetherGate(var toleranceMs: Double) {
+    private val struckAt = mutableMapOf<Int, Double>()
+    private val down = mutableSetOf<Int>()
+
+    fun press(midi: Int, at: Double) {
+        struckAt[midi] = at
+        down += midi
+    }
+
+    fun release(midi: Int) {
+        down -= midi
+    }
+
+    fun reset() {
+        struckAt.clear()
+        down.clear()
+    }
+
+    val played: Set<Int> get() = struckAt.keys.toSet()
+    val held: Set<Int> get() = played.intersect(down)
+
+    fun allStruck(expected: Set<Int>): Boolean = expected.all { it in struckAt }
+
+    /** Every expected key has been struck, all are still down, and the strikes span at most the tolerance. */
+    fun together(expected: Set<Int>): Boolean {
+        if (expected.isEmpty() || !expected.all { it in struckAt } || !expected.all { it in down }) return false
+        val times = expected.map { struckAt.getValue(it) }
+        return times.max() - times.min() <= toleranceMs + 1e-9
+    }
 }
 
 /**
  * 等待模式: the cursor waits on each step until every expected key of the chosen hands
- * has been pressed (a chord may be rolled), then moves on. Steps without notes for the
- * chosen hands are skipped. With [loop] (inclusive measures) it wraps around.
+ * has been struck. Timing mistakes are counted, but the step still passes. When
+ * [holdFullBeats] is on and every key is still down, the step is held for its beats.
+ * Steps without notes for the chosen hands are skipped, or walked at tempo during a hold.
+ * With [loop] (inclusive measures) it wraps around. Times are milliseconds, passed in.
  */
 class WaitFollower(
     private val score: Score,
     private val hands: HandSelection,
     private val loop: IntRange? = null,
+    toleranceMs: Double = TimingTolerance.STANDARD.toleranceMs,
+    holdFullBeats: Boolean = false,
+    msPerWhole: Double = 2000.0,
 ) {
     private val range = score.stepRange(loop)
+    var toleranceMs: Double = toleranceMs
+        private set
+    var holdFullBeats: Boolean = holdFullBeats
+        private set
+    private var pendingToleranceMs: Double? = null
+    private var pendingHoldFullBeats: Boolean? = null
+    var msPerWhole: Double = msPerWhole
+        private set
     var position: Int = -1
+        private set
+    /** Display cursor: walks rest steps during a hold; otherwise [position]. */
+    var walkPosition: Int = -1
         private set
     var finished = false
         private set
-    private val played = mutableSetOf<Int>()
-    val mistakes = mutableListOf<FollowEvent.Wrong>()
+    var holding = false
+        private set
+    private val together = TogetherGate(toleranceMs)
+    private val down = mutableSetOf<Int>()
+    val mistakes = mutableListOf<FollowEvent>()
     var correctSteps = 0
         private set
     private val missedSteps = mutableSetOf<Int>()
+    private val timingMistakes = mutableSetOf<Int>()
+    private var lateIgnore = emptySet<Int>()
+    private var lateIgnoreUntil = -1.0
+    private var holdStartedAt = 0.0
+    private var holdMsPerWhole = 2000.0
+    private var gateMs = 0.0
+    private val keyNeedMs = mutableMapOf<Int, Double>()
+    private var holdOriginTime = 0.0
+    private var walkTarget = -1
+    /** Notes that outlast this step: midi → (origin step, score time they end). */
+    private val spanning = mutableMapOf<Int, Pair<Int, Double>>()
 
-    val remaining: Set<Int> get() = if (position < 0) emptySet() else expected(position) - played
+    val cursor: Int get() = if (holding && walkPosition >= 0) walkPosition else position
+
+    val remaining: Set<Int>
+        get() = if (position < 0 || holding) emptySet() else expected(position) - together.played
 
     init {
         position = firstPlayable() ?: -1
+        walkPosition = position
         finished = position < 0
     }
 
-    fun expected(index: Int): Set<Int> = score.expected(score.steps[index], hands)
+    fun setMsPerWhole(v: Double) {
+        msPerWhole = v
+    }
 
-    fun onNoteOn(midi: Int): FollowEvent {
-        if (finished) return FollowEvent.Ignored
+    fun setHoldFullBeats(v: Boolean) {
+        if (holding) pendingHoldFullBeats = v else holdFullBeats = v
+    }
+
+    fun setToleranceMs(v: Double) {
+        if (holding) pendingToleranceMs = v else {
+            toleranceMs = v
+            together.toleranceMs = v
+        }
+    }
+
+    fun expected(index: Int): Set<Int> =
+        if (index !in score.steps.indices) emptySet() else score.expected(score.steps[index], hands)
+
+    fun nextStudentStep(): Int? = nextPlayable(position + 1)
+
+    fun onNoteOn(midi: Int, at: Double = 0.0): List<FollowEvent> {
+        down += midi
+        if (finished) return listOf(FollowEvent.Ignored)
+        if (at > lateIgnoreUntil + 1e-9) lateIgnore = emptySet()
+        if (midi in lateIgnore && at <= lateIgnoreUntil + 1e-9) return listOf(FollowEvent.Ignored)
+        if (holding) return onHoldNoteOn(midi, at)
+        return acceptKey(midi, at)
+    }
+
+    fun onNoteOff(midi: Int, at: Double = 0.0): List<FollowEvent> {
+        down -= midi
+        together.release(midi)
+        if (finished) return listOf(checkSpanning(midi, at))
+        if (holding) {
+            val need = keyNeedMs[midi]
+            if (need != null && at + 1e-9 < holdStartedAt + need && !isStaccato(position, midi)) {
+                return failShort(midi, at, feedNext = false)
+            }
+            return listOf(checkSpanning(midi, at))
+        }
+        return listOf(checkSpanning(midi, at))
+    }
+
+    /** Advances a hold and walks rest steps at tempo. Empty when nothing changed. */
+    fun tick(at: Double): List<FollowEvent> {
+        if (finished || !holding) return emptyList()
+        val out = mutableListOf<FollowEvent>()
+        val nowTime = holdOriginTime + maxOf(0.0, at - holdStartedAt) / holdMsPerWhole
+        val target = walkTarget
+        var walk = walkPosition
+        while (target >= 0 && walk + 1 < target && walk + 1 in score.steps.indices &&
+            score.steps[walk + 1].time <= nowTime + 1e-9
+        ) {
+            walk += 1
+            walkPosition = walk
+            out += FollowEvent.Walked(walk)
+        }
+        if (at + 1e-9 >= holdStartedAt + gateMs) out += finishHold()
+        return out
+    }
+
+    /** A hold cut off from outside: wait again on the struck step. */
+    fun cancelHold() {
+        if (!holding) return
+        holding = false
+        walkPosition = position
+        walkTarget = -1
+        keyNeedMs.clear()
+        together.reset()
+        applyPendingSettings()
+    }
+
+    /** Moves to the next step as if it had been played; for a 跳过 button. */
+    fun skip(): FollowEvent {
+        holding = false
+        walkPosition = position
+        together.reset()
+        keyNeedMs.clear()
+        lateIgnore = emptySet()
+        spanning.clear()
+        applyPendingSettings()
+        if (!finished) missedSteps += position
+        return if (finished) FollowEvent.Ignored else advance()
+    }
+
+    private fun applyPendingSettings() {
+        pendingHoldFullBeats?.let { holdFullBeats = it; pendingHoldFullBeats = null }
+        pendingToleranceMs?.let {
+            toleranceMs = it
+            together.toleranceMs = it
+            pendingToleranceMs = null
+        }
+    }
+
+    private fun acceptKey(midi: Int, at: Double): List<FollowEvent> {
         val want = expected(position)
-        if (midi !in want && midi in score.graces(score.steps[position], hands)) return FollowEvent.Ignored
+        if (midi !in want && midi in score.graces(score.steps[position], hands)) return listOf(FollowEvent.Ignored)
         if (midi !in want) {
             val e = FollowEvent.Wrong(position, midi)
             mistakes += e
             missedSteps += position
-            return e
+            return listOf(e)
         }
-        if (!played.add(midi)) return FollowEvent.Ignored
-        if (!played.containsAll(want)) return FollowEvent.Partial(position, want - played)
-        if (position !in missedSteps) correctSteps++
-        return advance()
+        together.press(midi, at)
+        if (!together.allStruck(want)) return listOf(FollowEvent.Partial(position, remaining))
+        return decide(want, at)
     }
 
-    /** Moves to the next step as if it had been played; for a 跳过 button. */
-    fun skip(): FollowEvent = if (finished) FollowEvent.Ignored else advance()
+    /** Every expected key has been struck: judge togetherness once and pass the step. */
+    private fun decide(want: Set<Int>, at: Double): List<FollowEvent> {
+        val out = mutableListOf<FollowEvent>()
+        val ok = together.together(want)
+        val allDown = want.all { it in together.held }
+        if (!ok) {
+            missedSteps += position
+            if (timingMistakes.add(position)) {
+                val e = FollowEvent.Apart(position)
+                mistakes += e
+                out += e
+            }
+        }
+        if (holdFullBeats && allDown) {
+            out += beginHold(at)
+            return out
+        }
+        if (!ok) {
+            lateIgnore = want - together.held
+            lateIgnoreUntil = at + toleranceMs
+        }
+        out += advance()
+        return out
+    }
 
-    private fun advance(): FollowEvent {
+    private fun failShort(midi: Int, at: Double, feedNext: Boolean): List<FollowEvent> {
+        holding = false
+        walkPosition = position
+        walkTarget = -1
+        together.reset()
+        keyNeedMs.clear()
+        spanning.entries.removeAll { it.value.first == position }
+        missedSteps += position
+        applyPendingSettings()
+        val out = mutableListOf<FollowEvent>(FollowEvent.Cut(position))
+        if (timingMistakes.add(position)) {
+            val e = FollowEvent.Short(position, midi)
+            mistakes += e
+            out += e
+        }
+        out += advance()
+        if (feedNext) out += onNoteOn(midi, at)
+        return out
+    }
+
+    private fun beginHold(at: Double): FollowEvent {
+        holding = true
+        holdStartedAt = at
+        holdMsPerWhole = msPerWhole
+        holdOriginTime = score.steps[position].time
+        walkPosition = position
+        walkTarget = nextPlayable(position + 1) ?: -1
+        val gate = gateWhole()
+        gateMs = gate * holdMsPerWhole
+        keyNeedMs.clear()
+        val dur = mutableMapOf<Int, Double>()
+        val stac = mutableMapOf<Int, Boolean>()
+        for (n in score.steps[position].notes) {
+            if (!hands.includes(n.hand) || n.tieContinuation || n.grace) continue
+            dur[n.midi] = maxOf(dur[n.midi] ?: 0.0, n.duration)
+            stac[n.midi] = (stac[n.midi] ?: true) && n.staccato
+        }
+        for ((midi, duration) in dur) {
+            val span = minOf(duration, gate)
+            val spanMs = span * holdMsPerWhole
+            keyNeedMs[midi] = if (stac[midi] == true) 0.0 else maxOf(spanMs / 2, spanMs - toleranceMs)
+            if (duration > gate + 1e-9) spanning[midi] = position to (score.steps[position].time + duration)
+        }
+        together.reset()
+        return FollowEvent.Holding(position)
+    }
+
+    private fun onHoldNoteOn(midi: Int, at: Double): List<FollowEvent> {
+        val nextKeys = nextExpected()
+        if (midi in nextKeys) {
+            val open = maxOf(gateMs / 2, gateMs - toleranceMs)
+            if (at + 1e-9 >= holdStartedAt + open) {
+                val events = finishHold().toMutableList()
+                events += onNoteOn(midi, at)
+                return events
+            }
+            return failShort(midi, at, feedNext = true)
+        }
+        if (midi in expected(position)) return listOf(FollowEvent.Ignored)
+        if (midi in score.graces(score.steps[position], hands)) return listOf(FollowEvent.Ignored)
+        val next = nextPlayable(position + 1) ?: if (loop != null) firstPlayable() else null
+        if (next != null && midi in score.graces(score.steps[next], hands)) return listOf(FollowEvent.Ignored)
+        val e = FollowEvent.Wrong(position, midi)
+        mistakes += e
+        missedSteps += position
+        return listOf(e)
+    }
+
+    private fun finishHold(): List<FollowEvent> {
+        holding = false
+        keyNeedMs.clear()
+        walkTarget = -1
+        applyPendingSettings()
         val from = position
-        played.clear()
+        countCorrect(from)
         val next = nextPlayable(from + 1)
         if (next != null) {
             position = next
+            walkPosition = next
+            return listOf(FollowEvent.Advanced(from, next, wrapped = false))
+        }
+        if (loop != null) {
+            val first = firstPlayable()
+            if (first == null) {
+                finished = true
+                spanning.clear()
+                walkPosition = from
+                return listOf(FollowEvent.Finished(from))
+            }
+            position = first
+            walkPosition = first
+            missedSteps.clear()
+            timingMistakes.clear()
+            lateIgnore = emptySet()
+            spanning.clear()
+            return listOf(FollowEvent.Advanced(from, position, wrapped = true))
+        }
+        finished = true
+        spanning.clear()
+        walkPosition = from
+        return listOf(FollowEvent.Finished(from))
+    }
+
+    private fun countCorrect(from: Int) {
+        if (from !in missedSteps) correctSteps++
+    }
+
+    private fun checkSpanning(midi: Int, at: Double): FollowEvent {
+        val span = spanning[midi] ?: return FollowEvent.Ignored
+        if (midi in down) return FollowEvent.Ignored
+        if (restrikeAllowed(midi, at)) {
+            spanning.remove(midi)
+            return FollowEvent.Ignored
+        }
+        val need = span.second - toleranceMs / maxOf(msPerWhole, 1.0)
+        if (scoreTime(at) + 1e-9 < need) {
+            spanning.remove(midi)
+            missedSteps += span.first
+            val e = if (holding) FollowEvent.SpanShort(span.first, midi) else FollowEvent.Short(span.first, midi)
+            mistakes += e
+            return e
+        }
+        spanning.remove(midi)
+        return FollowEvent.Ignored
+    }
+
+    private fun restrikeAllowed(midi: Int, at: Double): Boolean {
+        if (!holding) return midi in expected(position)
+        if (midi !in nextExpected()) return false
+        val open = maxOf(gateMs / 2, gateMs - toleranceMs)
+        return at + 1e-9 >= holdStartedAt + open
+    }
+
+    private fun scoreTime(at: Double): Double {
+        if (holding) return holdOriginTime + maxOf(0.0, at - holdStartedAt) / holdMsPerWhole
+        if (position < 0 || position !in score.steps.indices) return 0.0
+        return score.steps[position].time
+    }
+
+    private fun isStaccato(step: Int, midi: Int): Boolean =
+        score.steps[step].notes.any { it.midi == midi && it.staccato && hands.includes(it.hand) }
+
+    private fun nextExpected(): Set<Int> {
+        val n = nextPlayable(position + 1)
+        if (n != null) return expected(n)
+        if (loop != null) firstPlayable()?.let { return expected(it) }
+        return emptySet()
+    }
+
+    /** Whole notes from this step until the next student step, the region end, or this step's own notes. */
+    private fun gateWhole(): Double {
+        val t0 = score.steps[position].time
+        nextPlayable(position + 1)?.let { return maxOf(0.0, score.steps[it].time - t0) }
+        if (loop != null) return maxOf(0.0, score.span(loop).endInclusive - t0)
+        val durs = score.steps[position].notes.filter { hands.includes(it.hand) && !it.tieContinuation && !it.grace }.map { it.duration }
+        return durs.maxOrNull() ?: 0.0
+    }
+
+    private fun advance(): FollowEvent {
+        val from = position
+        together.reset()
+        applyPendingSettings()
+        countCorrect(from)
+        val next = nextPlayable(from + 1)
+        if (next != null) {
+            position = next
+            walkPosition = next
             return FollowEvent.Advanced(from, next, wrapped = false)
         }
         if (loop != null) {
-            position = firstPlayable() ?: return FollowEvent.Finished(from).also { finished = true }
+            val first = firstPlayable()
+            if (first == null) {
+                finished = true
+                spanning.clear()
+                return FollowEvent.Finished(from)
+            }
+            position = first
+            walkPosition = first
             missedSteps.clear()
+            timingMistakes.clear()
+            spanning.clear()
             return FollowEvent.Advanced(from, position, wrapped = true)
         }
         finished = true
+        spanning.clear()
         return FollowEvent.Finished(from)
     }
 
     private fun firstPlayable(): Int? = nextPlayable(range.first)
 
-    private fun nextPlayable(from: Int): Int? = (maxOf(from, range.first)..range.last).firstOrNull { expected(it).isNotEmpty() }
+    private fun nextPlayable(from: Int): Int? {
+        val lo = maxOf(from, range.first)
+        if (lo > range.last) return null
+        return (lo..range.last).firstOrNull { expected(it).isNotEmpty() }
+    }
 }
 
 sealed interface TempoEvent {
@@ -224,6 +590,7 @@ sealed interface TempoEvent {
     data class Wrong(val step: Int, val midi: Int) : TempoEvent
     data class Missed(val step: Int, val midis: Set<Int>) : TempoEvent
     data class Moved(val step: Int) : TempoEvent
+    data class Apart(val step: Int) : TempoEvent
 }
 
 /**
@@ -332,6 +699,8 @@ class ElasticFollower(
     private val pending = steps.map { score.expected(it, hands).toMutableSet() }
     private val stalledSteps = mutableSetOf<Int>()
     private var stalledAt: Int = -1
+    /** Strike times stay with the step they were played for. */
+    private val stepTogether = steps.map { TogetherGate(toleranceMs) }
 
     var virtualElapsed: Double = 0.0
         private set
@@ -373,14 +742,15 @@ class ElasticFollower(
         return out
     }
 
-    fun onNoteOn(midi: Int): TempoEvent? {
-        if (steps.isEmpty() || finished) return null
+    fun onNoteOff(midi: Int) {
+        for (g in stepTogether) g.release(midi)
+    }
+
+    fun onNoteOn(midi: Int, at: Double = 0.0): List<TempoEvent> {
+        if (steps.isEmpty() || finished) return emptyList()
         val activeStall = if (stalled) stalledAt else -1
-        if (activeStall >= 0 && midi in pending[activeStall]) {
-            pending[activeStall].remove(midi)
-            hits++
-            if (pending[activeStall].isEmpty()) stalledAt = -1
-            return TempoEvent.Hit(steps[activeStall].index, midi, toleranceMs * 0.85)
+        if (activeStall >= 0 && midi in score.expected(steps[activeStall], hands)) {
+            return strikeStalled(midi, at, activeStall, toleranceMs * 0.85)
         }
         var best = -1
         var bestDist = Double.MAX_VALUE
@@ -392,17 +762,46 @@ class ElasticFollower(
             }
         }
         if (best >= 0) {
+            stepTogether[best].press(midi, at)
             pending[best].remove(midi)
             hits++
-            if (best == stalledAt && pending[best].isEmpty()) stalledAt = -1
+            if (pending[best].isEmpty()) {
+                stepTogether[best].reset()
+                if (best == stalledAt) stalledAt = -1
+            }
             val dev = (virtualElapsed - (steps[best].time - regionStart)) * msPerWhole
-            return TempoEvent.Hit(steps[best].index, midi, dev)
+            return listOf(TempoEvent.Hit(steps[best].index, midi, dev))
+        }
+        // Already counted for the open step: renew the strike, do not count again.
+        val earliest = pending.indexOfFirst { it.isNotEmpty() }
+        if (earliest >= 0 && midi in score.expected(steps[earliest], hands) && midi !in pending[earliest]) {
+            stepTogether[earliest].press(midi, at)
+            return emptyList()
         }
         val graceNear = steps.any { s -> kotlin.math.abs(s.time - regionStart - virtualElapsed) <= tolerance + 1e-9 && midi in score.graces(s, hands) }
-        if (graceNear) return null
+        if (graceNear) return emptyList()
         val near = if (activeStall >= 0) activeStall else steps.indexOfLast { it.time - regionStart <= virtualElapsed + tolerance }.coerceAtLeast(0)
         wrongs++
-        return TempoEvent.Wrong(steps[near].index, midi)
+        return listOf(TempoEvent.Wrong(steps[near].index, midi))
+    }
+
+    private fun strikeStalled(midi: Int, at: Double, step: Int, deviationMs: Double): List<TempoEvent> {
+        val want = score.expected(steps[step], hands)
+        stepTogether[step].press(midi, at)
+        val out = mutableListOf<TempoEvent>()
+        if (midi in pending[step]) {
+            pending[step].remove(midi)
+            hits++
+            out += TempoEvent.Hit(steps[step].index, midi, deviationMs)
+        }
+        if (pending[step].isNotEmpty()) return out
+        if (!stepTogether[step].together(want)) {
+            wrongs++
+            out += TempoEvent.Apart(steps[step].index)
+        }
+        stalledAt = -1
+        stepTogether[step].reset()
+        return out
     }
 }
 

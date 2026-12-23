@@ -149,6 +149,7 @@ class ScoreWeb(
                             finger = n.optInt("fing"),
                             slur = n.optBoolean("slur"),
                             grace = n.optBoolean("grace"),
+                            staccato = n.optBoolean("stac"),
                         )
                     },
                 )
