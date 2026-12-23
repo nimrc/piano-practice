@@ -498,8 +498,10 @@ fun ScoreScreen(state: AppState) {
 
     LaunchedEffect(follower, holdGen) {
         val f = follower ?: return@LaunchedEffect
-        while (f.holding) {
+        // A hold exists only in 等待 while idle. Stop before a tick if demo or replay has started.
+        while (f.holding && activity == Activity.IDLE) {
             withFrameNanos { }
+            if (activity != Activity.IDLE || !f.holding) break
             val now = System.nanoTime()
             for (e in f.tick(now / 1e6)) onFollow(e, null, now)
         }
@@ -530,6 +532,12 @@ fun ScoreScreen(state: AppState) {
 
     // Stopping anything silences the app's notes and the metronome.
     LaunchedEffect(activity) {
+        if (activity != Activity.IDLE && follower?.holding == true) {
+            follower.cancelHold()
+            haltAccompaniment(System.nanoTime())
+            tracker.holdAccompanied = false
+            holdGen++
+        }
         if (activity == Activity.IDLE) {
             state.audio.stopMetronome()
             state.player.stopAll()
