@@ -39,6 +39,23 @@ class CourseScoresTest {
     }
 
     @Test
+    fun thompson2IndexListsEveryScoreOnce() {
+        val book = Book.THOMPSON2
+        val rows = CourseIndex.parse(book, File(dir, book.indexPath.removePrefix("scores/")).readText())
+        assertEquals(91, rows.size)
+        assertEquals(rows.size, rows.map { it.id }.toSet().size)
+        val listed = rows.map { it.file.substringAfter('/') }.toSet()
+        val onDisk = File(dir, book.id).listFiles { f -> f.name.endsWith(".musicxml") }!!.map { it.name }.toSet()
+        assertEquals(listed, onDisk)
+        for (e in rows) {
+            assertTrue(e.file, File(dir, e.file).isFile)
+            assertEquals("thompson2:${e.id}", e.storeKey)
+        }
+        assertEquals(13, rows.count { it.teacherPart })
+        assertEquals(45, rows.count { it.hand != null })
+    }
+
+    @Test
     fun everyEntryDecodesAndFollows() {
         val failures = mutableListOf<String>()
         for (e in entries) {

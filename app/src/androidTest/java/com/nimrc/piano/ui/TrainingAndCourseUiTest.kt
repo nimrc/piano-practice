@@ -55,6 +55,7 @@ class TrainingAndCourseUiTest {
             state.selectBook(Book.BEYER)
             state.store.saveCourse(Book.BEYER.id, CourseState())
             state.store.saveCourse(Book.THOMPSON1.id, CourseState())
+            state.store.saveCourse(Book.THOMPSON2.id, CourseState())
         }
         rule.waitForIdle()
     }

@@ -17,4 +17,12 @@ BOOKS = {
         "license": "© 1955 The Willis Music Co. (private use)",
         "common_time": False,
     },
+    "thompson2": {
+        "short": "小汤2",
+        "composer": "John Thompson",
+        "source": "John Thompson's Easiest Piano Course, Part Two（中文版）",
+        "edition": "The Willis Music Co. (1955); Chinese edition 上海音乐出版社, owner's copy",
+        "license": "© 1955 The Willis Music Co.；中文版 上海音乐出版社 (private use)",
+        "common_time": False,
+    },
 }

@@ -118,7 +118,11 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
     val builtinBook by state.book.collectAsStateWithLifecycle()
     val coursePrefs = remember { context.getSharedPreferences("course_prefs", Context.MODE_PRIVATE) }
     var selectedPackId by remember { mutableStateOf(coursePrefs.getString("selected_pack_id", null)) }
-    val activeBook = allBooks.firstOrNull { it.id == selectedPackId } ?: builtinBook.toCourseBook()
+    // A stored pack id that is now a built-in book (e.g. thompson2 imported before it shipped) opens the built-in.
+    val storedBuiltin = Book.of(selectedPackId)
+    val activeBook = storedBuiltin?.toCourseBook()
+        ?: allBooks.firstOrNull { it.id == selectedPackId }
+        ?: builtinBook.toCourseBook()
 
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -208,14 +212,14 @@ fun CourseScreen(state: AppState, onOpen: () -> Unit) {
         }
     }
 
-    TopBarActions(keepTitle = true) {
+    TopBarActions {
         val compact = LocalCompact.current
         if (activeBook.builtin != null) {
             Segments(
                 Book.entries.map { it.zh },
                 activeBook.builtin.ordinal,
                 { selectBook(Book.entries[it].toCourseBook()) },
-                Modifier.width(if (compact) 150.dp else 176.dp),
+                Modifier.width(if (compact) 225.dp else 264.dp),
             )
         } else {
             SoftPill("${activeBook.zh} ▾", { showPacks = true })
