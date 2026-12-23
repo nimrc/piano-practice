@@ -684,6 +684,9 @@ def build_book(name):
     global BOOK
     BOOK = BOOKS[name]
     SRC = os.path.join(ROOT, "tools", name, "src")
+    if not os.path.isdir(SRC):
+        print(f"{name}: no sources in tools/{name}/src, skip")
+        return
     OUT = os.path.join(ROOT, "app", "src", "main", "assets", "scores", name)
     os.makedirs(OUT, exist_ok=True)
     entries = []

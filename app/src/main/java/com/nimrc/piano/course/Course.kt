@@ -17,6 +17,7 @@ import java.util.zip.ZipInputStream
 enum class Book(val id: String, val zh: String, val title: String, val unit: String) {
     BEYER("beyer", "拜厄", "拜厄钢琴基本教程 Op.101", "条练习"),
     THOMPSON1("thompson1", "小汤1", "约翰·汤普森简易钢琴教程 第一册", "首曲子"),
+    THOMPSON2("thompson2", "小汤2", "约翰·汤普森简易钢琴教程 第二册", "首曲子"),
     ;
 
     val indexPath: String get() = "scores/$id/index.json"
@@ -407,6 +408,7 @@ class CoursePacks(private val dir: File) {
                     CourseBook(id = id, zh = zh, title = title, unit = unit, builtin = null)
                 }.getOrNull()
             }
+            ?.filter { Book.of(it.id) == null }
             ?.sortedWith(compareBy<CourseBook>({ it.id }, { it.zh }))
             .orEmpty()
         return builtins + imported

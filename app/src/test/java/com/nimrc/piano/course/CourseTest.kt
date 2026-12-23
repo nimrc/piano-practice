@@ -257,7 +257,7 @@ class CourseTest {
     fun coursePacksImportListReadAndDelete() {
         val packs = CoursePacks(tmp.newFolder())
         // Built-ins always listed first.
-        assertEquals(listOf("beyer", "thompson1"), packs.list().map { it.id })
+        assertEquals(listOf("beyer", "thompson1", "thompson2"), packs.list().map { it.id })
         assertEquals(Book.BEYER, packs.list()[0].builtin)
 
         // Built-in entries and score bytes delegate to asset callbacks.
@@ -302,7 +302,7 @@ class CourseTest {
         assertEquals("AlbumPack", pack2.zh)
 
         // list() has built-ins followed by imported packs sorted by id.
-        assertEquals(listOf("beyer", "thompson1", "albumpack", "czerny599"), packs.list().map { it.id })
+        assertEquals(listOf("beyer", "thompson1", "thompson2", "albumpack", "czerny599"), packs.list().map { it.id })
 
         val loaded1 = packs.entries(pack1) { null }
         assertEquals(1, loaded1.size)
@@ -317,7 +317,7 @@ class CourseTest {
         // Delete removes imported pack, ignores built-in ids.
         packs.delete("beyer")
         packs.delete("czerny599")
-        assertEquals(listOf("beyer", "thompson1", "albumpack"), packs.list().map { it.id })
+        assertEquals(listOf("beyer", "thompson1", "thompson2", "albumpack"), packs.list().map { it.id })
     }
 
     @Test
@@ -340,6 +340,36 @@ class CourseTest {
         // Empty entries
         assertRejected(makeZip("index.json" to "[]".toByteArray()))
         // No partial packs left behind
-        assertEquals(listOf("beyer", "thompson1"), packs.list().map { it.id })
+        assertEquals(listOf("beyer", "thompson1", "thompson2"), packs.list().map { it.id })
+    }
+
+    @Test
+    fun preImportedThompson2YieldsToTheBuiltInBook() {
+        val dir = tmp.newFolder()
+        val packs = CoursePacks(dir)
+        val packDir = java.io.File(dir, "thompson2").apply { mkdirs() }
+        java.io.File(packDir, "pack.json").writeText(
+            """{"id":"thompson2","zh":"小汤2","title":"imported","unit":"首曲子"}""",
+        )
+        java.io.File(packDir, "index.json").writeText(
+            """[{"id":"th2-01","number":null,"label":"imported","file":"01.musicxml"}]""",
+        )
+        java.io.File(packDir, "01.musicxml").writeText("<score-partwise>imported</score-partwise>")
+
+        assertEquals(listOf("beyer", "thompson1", "thompson2"), packs.list().map { it.id })
+        assertEquals(Book.THOMPSON2, packs.list().first { it.id == "thompson2" }.builtin)
+        assertTrue(packDir.isDirectory)
+        assertEquals("imported", org.json.JSONObject(java.io.File(packDir, "pack.json").readText()).getString("title"))
+
+        val imported = packs.importZip(
+            "thompson2.zip",
+            makeZip(
+                "index.json" to """{"id":"thompson2","zh":"小汤2","entries":[{"id":"x1","number":null,"label":"X","file":"x.musicxml"}]}""".toByteArray(),
+                "x.musicxml" to "<score-partwise>new</score-partwise>".toByteArray(),
+            ),
+        )
+        assertEquals("pack-thompson2", imported.id)
+        assertEquals(listOf("beyer", "thompson1", "thompson2", "pack-thompson2"), packs.list().map { it.id })
+        assertTrue(packDir.isDirectory)
     }
 }
