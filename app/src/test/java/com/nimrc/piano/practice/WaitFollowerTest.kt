@@ -28,27 +28,55 @@ class WaitFollowerTest {
     fun advancesOnlyWhenEveryKeyOfTheStepIsPlayed() {
         val f = WaitFollower(score, HandSelection.BOTH)
         assertEquals(0, f.position)
-        assertEquals(FollowEvent.Partial(0, setOf(48)), f.onNoteOn(60))
+        assertEquals(listOf(FollowEvent.Partial(0, setOf(48))), f.onNoteOn(60))
         assertEquals(0, f.position)
-        assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.onNoteOn(48))
-        assertEquals(FollowEvent.Advanced(1, 2, wrapped = false), f.onNoteOn(64))
+        assertEquals(listOf(FollowEvent.Advanced(0, 1, wrapped = false)), f.onNoteOn(48))
+        assertEquals(listOf(FollowEvent.Advanced(1, 2, wrapped = false)), f.onNoteOn(64))
     }
 
     @Test
-    fun chordsMayBeRolledInAnyOrder() {
-        val f = WaitFollower(score, HandSelection.RIGHT)
+    fun chordsMustLandTogetherAndStayDown() {
+        val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0)
         f.onNoteOn(60)
         f.onNoteOn(64)
-        assertEquals(FollowEvent.Partial(2, setOf(67)), f.onNoteOn(72))
-        assertEquals(FollowEvent.Ignored, f.onNoteOn(72))
-        // The empty step 3 is skipped.
-        assertEquals(FollowEvent.Advanced(2, 4, wrapped = false), f.onNoteOn(67))
+        assertEquals(listOf(FollowEvent.Partial(2, setOf(67))), f.onNoteOn(72, at = 0.0))
+        assertEquals(listOf(FollowEvent.Partial(2, setOf(67))), f.onNoteOn(72, at = 10.0))
+        assertEquals(listOf(FollowEvent.Advanced(2, 4, wrapped = false)), f.onNoteOn(67, at = 50.0))
+    }
+
+    @Test
+    fun chordOutsideToleranceIsApartAndStillPasses() {
+        val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0)
+        f.onNoteOn(60)
+        f.onNoteOn(64)
+        assertEquals(listOf(FollowEvent.Partial(2, setOf(67))), f.onNoteOn(72, at = 0.0))
+        assertEquals(
+            listOf(FollowEvent.Apart(2), FollowEvent.Advanced(2, 4, wrapped = false)),
+            f.onNoteOn(67, at = 200.0),
+        )
+        assertEquals(4, f.position)
+        assertEquals(1, f.mistakes.size)
+    }
+
+    @Test
+    fun firstChordKeyReleasedBeforeTheSecondIsApartAndStillPasses() {
+        val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0)
+        f.onNoteOn(60)
+        f.onNoteOn(64)
+        f.onNoteOn(72, at = 0.0)
+        f.onNoteOff(72, at = 20.0)
+        assertEquals(
+            listOf(FollowEvent.Apart(2), FollowEvent.Advanced(2, 4, wrapped = false)),
+            f.onNoteOn(67, at = 40.0),
+        )
+        assertEquals(4, f.position)
+        assertEquals(1, f.mistakes.size)
     }
 
     @Test
     fun wrongKeysAreRecordedAndDoNotAdvance() {
         val f = WaitFollower(score, HandSelection.RIGHT)
-        assertEquals(FollowEvent.Wrong(0, 62), f.onNoteOn(62))
+        assertEquals(listOf(FollowEvent.Wrong(0, 62)), f.onNoteOn(62))
         assertEquals(0, f.position)
         assertEquals(1, f.mistakes.size)
         f.onNoteOn(60)
@@ -64,9 +92,9 @@ class WaitFollowerTest {
         assertEquals(0, f.position)
         assertEquals(setOf(48), f.remaining)
         // The right hand's C4 is not wanted now.
-        assertTrue(f.onNoteOn(60) is FollowEvent.Wrong)
-        assertEquals(FollowEvent.Advanced(0, 6, wrapped = false), f.onNoteOn(48))
-        assertEquals(FollowEvent.Finished(6), f.onNoteOn(43))
+        assertTrue(f.onNoteOn(60).contains(FollowEvent.Wrong(0, 60)))
+        assertEquals(listOf(FollowEvent.Advanced(0, 6, wrapped = false)), f.onNoteOn(48))
+        assertEquals(listOf(FollowEvent.Finished(6)), f.onNoteOn(43))
         assertTrue(f.finished)
     }
 
@@ -76,14 +104,14 @@ class WaitFollowerTest {
         listOf(60, 64, 67, 72).forEach(f::onNoteOn)
         assertEquals(4, f.position)
         // Step 5 only continues the tied D4, so the right hand is done after step 4.
-        assertEquals(FollowEvent.Finished(4), f.onNoteOn(62))
+        assertEquals(listOf(FollowEvent.Finished(4)), f.onNoteOn(62))
     }
 
     @Test
     fun loopWrapsToTheFirstMeasureOfTheRange() {
         val f = WaitFollower(score, HandSelection.RIGHT, loop = 0..0)
         listOf(60, 64, 67).forEach(f::onNoteOn)
-        assertEquals(FollowEvent.Advanced(2, 0, wrapped = true), f.onNoteOn(72))
+        assertEquals(listOf(FollowEvent.Advanced(2, 0, wrapped = true)), f.onNoteOn(72))
         assertEquals(0, f.position)
     }
 
@@ -91,8 +119,8 @@ class WaitFollowerTest {
     fun loopStartingMidScore() {
         val f = WaitFollower(score, HandSelection.BOTH, loop = 1..1)
         assertEquals(4, f.position)
-        assertEquals(FollowEvent.Advanced(4, 6, wrapped = false), f.onNoteOn(62))
-        assertEquals(FollowEvent.Advanced(6, 4, wrapped = true), f.onNoteOn(43))
+        assertEquals(listOf(FollowEvent.Advanced(4, 6, wrapped = false)), f.onNoteOn(62))
+        assertEquals(listOf(FollowEvent.Advanced(6, 4, wrapped = true)), f.onNoteOn(43))
     }
 
     @Test
@@ -116,8 +144,8 @@ class WaitFollowerTest {
         assertTrue(left.steps[0].notes.single().slur)
         assertEquals(Hand.LEFT, left.steps[0].notes.single().hand)
         val f = WaitFollower(left, HandSelection.LEFT)
-        assertEquals(FollowEvent.Advanced(0, 1, wrapped = false), f.onNoteOn(60))
-        assertEquals(FollowEvent.Finished(1), f.onNoteOn(62))
+        assertEquals(listOf(FollowEvent.Advanced(0, 1, wrapped = false)), f.onNoteOn(60))
+        assertEquals(listOf(FollowEvent.Finished(1)), f.onNoteOn(62))
     }
 
     // RH: C4 half tied over beat 2, then a D4 grace before E4 on beat 3, F4 on beat 4.
@@ -135,10 +163,10 @@ class WaitFollowerTest {
     fun tiedNoteIsHeldAndGraceNoteIsNeitherRequiredNorAMistake() {
         val f = WaitFollower(tieGrace, HandSelection.BOTH)
         // the tie continuation (step 1) is not waited on
-        assertEquals(FollowEvent.Advanced(0, 2, wrapped = false), f.onNoteOn(60))
+        assertEquals(listOf(FollowEvent.Advanced(0, 2, wrapped = false)), f.onNoteOn(60))
         assertEquals(setOf(64), f.remaining)
-        assertEquals(FollowEvent.Ignored, f.onNoteOn(62))
-        assertEquals(FollowEvent.Advanced(2, 3, wrapped = false), f.onNoteOn(64))
+        assertEquals(listOf(FollowEvent.Ignored), f.onNoteOn(62))
+        assertEquals(listOf(FollowEvent.Advanced(2, 3, wrapped = false)), f.onNoteOn(64))
         assertTrue(f.mistakes.isEmpty())
         assertEquals(2, f.correctSteps)
     }
@@ -147,7 +175,7 @@ class WaitFollowerTest {
     fun graceNoteMayBeLeftOut() {
         val f = WaitFollower(tieGrace, HandSelection.BOTH)
         f.onNoteOn(60)
-        assertEquals(FollowEvent.Advanced(2, 3, wrapped = false), f.onNoteOn(64))
+        assertEquals(listOf(FollowEvent.Advanced(2, 3, wrapped = false)), f.onNoteOn(64))
         assertTrue(f.mistakes.isEmpty())
     }
 }

@@ -72,22 +72,69 @@ data class Settings(
     val otherHandVolume: Int = 80,
     val otherHandMuted: Boolean = false,
     val teacherVolume: Int = 70,
-    val teacherMuted: Boolean = false,
-    val showTeacher: Boolean = true,
+    val teacherSound: Boolean = false,
+    val teacherShown: Boolean = false,
     /** The robot hands in a corner of 跟弹 during the demo. */
     val showHands: Boolean = true,
     val handsPlace: HandsPlace = HandsPlace(),
     val pass: PassCriteria = PassCriteria(),
     val scoreZoom: Int = 100,
     val timingTolerance: TimingTolerance = TimingTolerance.STANDARD,
-    val checkDuration: Boolean = false,
+    val checkDuration: Boolean = true,
 ) {
     val mix: Mix
         get() = Mix(
             student = 1f,
             otherHand = if (otherHandMuted) 0f else otherHandVolume / 100f,
-            teacher = if (teacherMuted) 0f else teacherVolume / 100f,
+            teacher = if (teacherSound) teacherVolume / 100f else 0f,
         )
+}
+
+/** Preference keys and defaults. Old teacher/duration keys are ignored so existing installs get the new defaults. */
+object SettingsPrefs {
+    fun load(
+        string: (String) -> String?,
+        bool: (String, Boolean) -> Boolean,
+        int: (String, Int) -> Int,
+        float: (String, Float) -> Float,
+        has: (String) -> Boolean,
+    ): Settings {
+        val d = Settings()
+        fun b(k: String, v: Boolean) = if (has(k)) bool(k, v) else v
+        fun i(k: String, v: Int) = if (has(k)) int(k, v) else v
+        fun f(k: String, v: Float) = if (has(k)) float(k, v) else v
+        return Settings(
+            naming = runCatching { NoteNaming.valueOf(string("naming")!!) }.getOrDefault(NoteNaming.LETTER),
+            appearance = runCatching { Appearance.valueOf(string("appearance")!!) }.getOrDefault(d.appearance),
+            preferFlat = b("preferFlat", d.preferFlat),
+            monitorInput = b("monitorInput", d.monitorInput),
+            showLandmarks = b("showLandmarks", d.showLandmarks),
+            autoSpeedUp = b("autoSpeedUp", d.autoSpeedUp),
+            ladder = Ladder(
+                startBpm = i("ladderStartBpm", d.ladder.startBpm),
+                passScore = i("ladderPassScore", d.ladder.passScore),
+            ),
+            otherHandVolume = i("otherHandVolume", d.otherHandVolume),
+            otherHandMuted = b("otherHandMuted", d.otherHandMuted),
+            teacherVolume = i("teacherVolume", d.teacherVolume),
+            teacherSound = b("teacherSound", d.teacherSound),
+            teacherShown = b("teacherShown", d.teacherShown),
+            showHands = b("showHands", d.showHands),
+            handsPlace = HandsPlace(
+                f("handsX", d.handsPlace.x),
+                f("handsY", d.handsPlace.y),
+                i("handsDock", d.handsPlace.dock),
+            ),
+            pass = PassCriteria(
+                requireBothHands = b("passBothHands", d.pass.requireBothHands),
+                percent = i("passPercent", d.pass.percent),
+                score = i("passScore", d.pass.score),
+            ),
+            scoreZoom = i("scoreZoom", d.scoreZoom).coerceIn(80, 140),
+            timingTolerance = runCatching { TimingTolerance.valueOf(string("timingTolerance")!!) }.getOrDefault(d.timingTolerance),
+            checkDuration = b("holdFullBeats", d.checkDuration),
+        )
+    }
 }
 
 /**
@@ -223,7 +270,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             onMeasureTap = onMeasureTap,
             onMeasureLongPress = onMeasureLongPress,
         ).also {
-            it.setTeacherVisible(_settings.value.showTeacher)
+            it.setTeacherVisible(_settings.value.teacherShown)
             it.setZoom(_settings.value.scoreZoom / 100.0)
             retainedScoreWeb = it
         }
@@ -379,8 +426,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putInt("otherHandVolume", s.otherHandVolume)
             .putBoolean("otherHandMuted", s.otherHandMuted)
             .putInt("teacherVolume", s.teacherVolume)
-            .putBoolean("teacherMuted", s.teacherMuted)
-            .putBoolean("showTeacher", s.showTeacher)
+            .putBoolean("teacherSound", s.teacherSound)
+            .putBoolean("teacherShown", s.teacherShown)
             .putBoolean("showHands", s.showHands)
             .putFloat("handsX", s.handsPlace.x)
             .putFloat("handsY", s.handsPlace.y)
@@ -390,44 +437,17 @@ class AppState(app: Application) : AndroidViewModel(app) {
             .putInt("passScore", s.pass.score)
             .putInt("scoreZoom", s.scoreZoom)
             .putString("timingTolerance", s.timingTolerance.name)
-            .putBoolean("checkDuration", s.checkDuration)
+            .putBoolean("holdFullBeats", s.checkDuration)
             .apply()
     }
 
-    private fun loadSettings(): Settings {
-        val d = Settings()
-        return Settings(
-            naming = runCatching { NoteNaming.valueOf(prefs.getString("naming", null)!!) }.getOrDefault(NoteNaming.LETTER),
-            appearance = runCatching { Appearance.valueOf(prefs.getString("appearance", null)!!) }.getOrDefault(d.appearance),
-            preferFlat = prefs.getBoolean("preferFlat", d.preferFlat),
-            monitorInput = prefs.getBoolean("monitorInput", d.monitorInput),
-            showLandmarks = prefs.getBoolean("showLandmarks", d.showLandmarks),
-            autoSpeedUp = prefs.getBoolean("autoSpeedUp", d.autoSpeedUp),
-            ladder = Ladder(
-                startBpm = prefs.getInt("ladderStartBpm", d.ladder.startBpm),
-                passScore = prefs.getInt("ladderPassScore", d.ladder.passScore),
-            ),
-            otherHandVolume = prefs.getInt("otherHandVolume", d.otherHandVolume),
-            otherHandMuted = prefs.getBoolean("otherHandMuted", d.otherHandMuted),
-            teacherVolume = prefs.getInt("teacherVolume", d.teacherVolume),
-            teacherMuted = prefs.getBoolean("teacherMuted", d.teacherMuted),
-            showTeacher = prefs.getBoolean("showTeacher", d.showTeacher),
-            showHands = prefs.getBoolean("showHands", d.showHands),
-            handsPlace = HandsPlace(
-                prefs.getFloat("handsX", d.handsPlace.x),
-                prefs.getFloat("handsY", d.handsPlace.y),
-                prefs.getInt("handsDock", d.handsPlace.dock),
-            ),
-            pass = PassCriteria(
-                requireBothHands = prefs.getBoolean("passBothHands", d.pass.requireBothHands),
-                percent = prefs.getInt("passPercent", d.pass.percent),
-                score = prefs.getInt("passScore", d.pass.score),
-            ),
-            scoreZoom = prefs.getInt("scoreZoom", d.scoreZoom).coerceIn(80, 140),
-            timingTolerance = runCatching { TimingTolerance.valueOf(prefs.getString("timingTolerance", null)!!) }.getOrDefault(d.timingTolerance),
-            checkDuration = prefs.getBoolean("checkDuration", d.checkDuration),
-        )
-    }
+    private fun loadSettings(): Settings = SettingsPrefs.load(
+        string = { prefs.getString(it, null) },
+        bool = { k, d -> prefs.getBoolean(k, d) },
+        int = { k, d -> prefs.getInt(k, d) },
+        float = { k, d -> prefs.getFloat(k, d) },
+        has = { prefs.contains(it) },
+    )
 
     override fun onCleared() {
         onBackground()

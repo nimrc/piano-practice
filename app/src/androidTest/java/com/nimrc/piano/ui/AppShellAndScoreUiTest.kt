@@ -93,7 +93,7 @@ class AppShellAndScoreUiTest {
         rule.onNodeWithText("拜厄过关标准").assertDoesNotExist()
         rule.onNodeWithText("谱面大小 %").assertExists()
         rule.onNodeWithText("判定松紧度").assertExists()
-        rule.onNodeWithText("长音时值检测").assertExists()
+        rule.onNodeWithText("按足拍数").assertExists()
         rule.onNodeWithText("练琴统计").assertExists()
 
         dismissSheet()

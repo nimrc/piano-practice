@@ -138,6 +138,10 @@ private class PassTracker {
     var scorer: PassScorer? = null
     var recorder: Recorder? = null
     var holdChecker: HoldChecker? = null
+    val scoredSteps = mutableSetOf<Int>()
+    var holdAccompanied = false
+    var timingStatusStep: Int? = null
+    var skipping = false
 }
 
 @Composable
@@ -191,6 +195,9 @@ fun ScoreScreen(state: AppState) {
     LaunchedEffect(settings.scoreZoom) {
         val z = settings.scoreZoom / 100.0
         if (abs(web.zoom - z) > 1e-4) web.setZoom(z)
+    }
+    LaunchedEffect(settings.teacherShown) {
+        web.setTeacherVisible(settings.teacherShown)
     }
     LaunchedEffect(piece) {
         val p = piece ?: return@LaunchedEffect
@@ -287,7 +294,12 @@ fun ScoreScreen(state: AppState) {
     var jumpMeasure by remember(loaded) { mutableStateOf<Int?>(null) }
     val follower = remember(loaded, hands, loop, followMode, restart, jumpMeasure) {
         loaded?.let { l ->
-            WaitFollower(l.score, hands, loop).also { wf ->
+            WaitFollower(
+                l.score, hands, loop,
+                toleranceMs = settings.timingTolerance.toleranceMs,
+                holdFullBeats = settings.checkDuration,
+                msPerWhole = msPerWhole,
+            ).also { wf ->
                 val jm = jumpMeasure
                 if (jm != null && followMode == FollowMode.WAIT && (loop == null || jm in loop)) {
                     var guard = 0
@@ -303,8 +315,15 @@ fun ScoreScreen(state: AppState) {
     var tempo by remember { mutableStateOf<TempoFollower?>(null) }
     var elastic by remember { mutableStateOf<ElasticFollower?>(null) }
     val tracker = remember { PassTracker() }
+    var holdGen by remember { mutableIntStateOf(0) }
 
     fun label(m: Int) = midiLabel(m, settings.naming, settings.preferFlat)
+
+    LaunchedEffect(follower, msPerWhole) { follower?.setMsPerWhole(msPerWhole) }
+    LaunchedEffect(follower, settings.checkDuration, settings.timingTolerance) {
+        follower?.setHoldFullBeats(settings.checkDuration)
+        follower?.setToleranceMs(settings.timingTolerance.toleranceMs)
+    }
 
     /** Saves the pass, applies the speed ladder and reports the result. */
     fun finishPass(strictTempo: Boolean, nanos: Long) {
@@ -359,41 +378,116 @@ fun ScoreScreen(state: AppState) {
         tracker.scorer = if (followMode == FollowMode.WAIT) PassScorer(l.score, hands, loop, timed = false) else null
         tracker.recorder = null
         tracker.holdChecker = null
+        tracker.scoredSteps.clear()
+        tracker.holdAccompanied = false
+        tracker.timingStatusStep = null
     }
 
-    fun onFollow(r: FollowEvent, midiNote: Int?, nanos: Long) {
+    fun scoreStepOnce(step: Int) {
+        val f = follower ?: return
+        if (!tracker.scoredSteps.add(step)) return
+        repeat(f.expected(step).size) { tracker.scorer?.hit() }
+    }
+
+    fun haltAccompaniment(nanos: Long) {
+        state.player.stopAll()
+        tracker.recorder?.cutAppNotes(nanos)
+    }
+
+    fun timingStatusVisible() = status == "短了" || status == "没同时按"
+
+    fun onFollow(r: FollowEvent, midiNote: Int?, nanos: Long, velocity: Int = 0, wrapKeyToNewPass: Boolean = false) {
         val f = follower ?: return
         when (r) {
             is FollowEvent.Partial -> {
                 midiNote?.let { web.color(r.step, listOf(it), colorHit) }
-                tracker.scorer?.hit()
                 wrongKey = null
             }
+            is FollowEvent.Holding -> {
+                web.color(r.step, f.expected(r.step), colorHit)
+                accompanyWait(r.step, f.nextStudentStep(), nanos)
+                tracker.holdAccompanied = true
+                if (!timingStatusVisible()) status = "按住"
+                holdGen++
+                wrongKey = null
+            }
+            is FollowEvent.Cut -> {
+                haltAccompaniment(nanos)
+                tracker.holdAccompanied = false
+            }
             is FollowEvent.Advanced -> {
-                midiNote?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
-                accompanyWait(r.from, if (r.wrapped) null else r.to, nanos)
+                if (!tracker.skipping) web.color(r.from, f.expected(r.from), colorHit)
+                scoreStepOnce(r.from)
+                if (!tracker.holdAccompanied && !f.holdFullBeats) {
+                    accompanyWait(r.from, if (r.wrapped) null else r.to, nanos)
+                }
+                tracker.holdAccompanied = false
                 web.gotoStep(r.to)
-                tracker.recorder?.cursor(nanos, r.to)
+                if (!r.wrapped) tracker.recorder?.cursor(nanos, r.to)
+                if (f.holding) holdGen++
+                if (tracker.timingStatusStep == r.from) {
+                    // Keep 短了 / 没同时按 until the next step passes.
+                } else if (timingStatusVisible()) {
+                    tracker.timingStatusStep = null
+                    status = ""
+                } else {
+                    status = ""
+                }
                 if (r.wrapped) {
                     finishPass(strictTempo = false, nanos)
                     newWaitPass()
+                    tracker.scoredSteps.clear()
                     web.clearMarks()
+                    if (wrapKeyToNewPass) {
+                        tracker.recorder = Recorder(nanos - 300_000_000L).also { rec ->
+                            rec.cursor(nanos - 300_000_000L, r.to)
+                            midiNote?.let { rec.on(nanos, it, velocity) }
+                        }
+                    }
                     status += "\n从第 ${(loop?.first ?: 0) + 1} 小节再来一遍"
-                } else if (midiNote != null) {
-                    status = ""
                 }
                 wrongKey = null
+            }
+            is FollowEvent.Walked -> {
+                web.gotoStep(r.step)
+                tracker.recorder?.cursor(nanos, r.step)
             }
             is FollowEvent.Wrong -> {
                 web.color(r.step, f.expected(r.step), colorWrong)
                 web.tag(r.step, "wrong", "✗" + label(r.midi))
                 tracker.scorer?.wrong(r.step)
                 wrongKey = r.midi
-                status = "错音 ${label(r.midi)}，应弹 ${f.remaining.sorted().joinToString(" ") { label(it) }}"
+                val want = f.remaining.sorted().joinToString(" ") { label(it) }
+                status = if (want.isEmpty()) "错音 ${label(r.midi)}" else "错音 ${label(r.midi)}，应弹 $want"
+            }
+            is FollowEvent.Apart -> {
+                web.color(r.step, f.expected(r.step), colorHit)
+                web.tag(r.step, "wrong", "没同时按")
+                tracker.scorer?.wrong(r.step)
+                status = "没同时按"
+                tracker.timingStatusStep = r.step
+                wrongKey = null
+            }
+            is FollowEvent.Short -> {
+                web.color(r.step, f.expected(r.step), colorHit)
+                web.tag(r.step, "wrong", "短了")
+                tracker.scorer?.wrong(r.step)
+                status = "短了"
+                tracker.timingStatusStep = r.step
+                wrongKey = r.midi
+            }
+            is FollowEvent.SpanShort -> {
+                web.tag(r.step, "wrong", "短了")
+                tracker.scorer?.wrong(r.step)
+                status = "短了"
+                tracker.timingStatusStep = r.step
+                wrongKey = r.midi
             }
             is FollowEvent.Finished -> {
-                midiNote?.let { web.color(r.from, listOf(it), colorHit); tracker.scorer?.hit() }
-                accompanyWait(r.from, null, nanos)
+                if (!tracker.skipping) web.color(r.from, f.expected(r.from), colorHit)
+                scoreStepOnce(r.from)
+                if (!tracker.holdAccompanied && !f.holdFullBeats) accompanyWait(r.from, null, nanos)
+                tracker.holdAccompanied = false
                 finishPass(strictTempo = false, nanos)
                 wrongKey = null
             }
@@ -402,7 +496,17 @@ fun ScoreScreen(state: AppState) {
         version++
     }
 
+    LaunchedEffect(follower, holdGen) {
+        val f = follower ?: return@LaunchedEffect
+        while (f.holding) {
+            withFrameNanos { }
+            val now = System.nanoTime()
+            for (e in f.tick(now / 1e6)) onFollow(e, null, now)
+        }
+    }
+
     LaunchedEffect(follower) {
+        follower?.cancelHold()
         activity = Activity.IDLE
         tempo = null
         elastic = null
@@ -410,7 +514,7 @@ fun ScoreScreen(state: AppState) {
         wrongKey = null
         newWaitPass()
         val f = follower ?: return@LaunchedEffect
-        if (f.position >= 0) web.gotoStep(f.position)
+        if (f.cursor >= 0) web.gotoStep(f.cursor)
         status = nextStatus ?: if (f.finished) {
             "所选的手在这段没有音符"
         } else {
@@ -643,6 +747,13 @@ fun ScoreScreen(state: AppState) {
         if (activity == Activity.DEMO || activity == Activity.REPLAY) return@OnInput
         if (e is InputEvent.NoteOff) {
             tracker.recorder?.off(e.timeNanos, e.midi)
+            if (followMode == FollowMode.WAIT) {
+                follower?.let { f ->
+                    for (ev in f.onNoteOff(e.midi, e.timeNanos / 1e6)) onFollow(ev, e.midi, e.timeNanos)
+                }
+            } else if (followMode == FollowMode.ELASTIC) {
+                elastic?.onNoteOff(e.midi)
+            }
             if (activity == Activity.RUN && followMode != FollowMode.WAIT) {
                 tracker.holdChecker?.onNoteOff(e.midi, e.timeNanos / 1e6)?.let { early ->
                     status = "长音松早了 ${label(early.midi)}"
@@ -652,70 +763,68 @@ fun ScoreScreen(state: AppState) {
             return@OnInput
         }
         if (e !is InputEvent.NoteOn) return@OnInput
-        if (followMode == FollowMode.TEMPO) {
-            val tf = tempo ?: return@OnInput
+        if (followMode != FollowMode.WAIT) {
             if (activity != Activity.RUN) return@OnInput
-            val count = l.score.beatsIn(l.score.firstMeasure(loop))
-            val pos = state.audio.beatPositionAt(e.timeNanos) ?: return@OnInput
-            val beats = pos - count
-            if (beats < -0.5) return@OnInput
-            tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
-            when (val r = tf.onNoteOn(e.midi, beats / l.score.beatUnit)) {
-                is TempoEvent.Hit -> {
-                    web.color(r.step, listOf(r.midi), colorHit)
-                    tracker.scorer?.hit(r.deviationMs)
-                    tracker.holdChecker?.onNoteOn(r.step, r.midi, e.timeNanos / 1e6)
-                    wrongKey = null
-                    status = "${label(r.midi)} " + when {
-                        abs(r.deviationMs) <= settings.timingTolerance.fullCreditMs -> "准"
-                        r.deviationMs < 0 -> "快 ${abs(r.deviationMs).roundToInt()} ms"
-                        else -> "慢 ${r.deviationMs.roundToInt()} ms"
-                    }
-                }
-                is TempoEvent.Wrong -> {
-                    web.tag(r.step, "wrong", "✗" + label(r.midi))
-                    tracker.scorer?.wrong(r.step)
-                    wrongKey = r.midi
-                    status = "错音 ${label(r.midi)}"
-                }
-                else -> Unit
+            val events: List<TempoEvent>
+            if (followMode == FollowMode.TEMPO) {
+                val tf = tempo ?: return@OnInput
+                val count = l.score.beatsIn(l.score.firstMeasure(loop))
+                val pos = state.audio.beatPositionAt(e.timeNanos) ?: return@OnInput
+                val beats = pos - count
+                if (beats < -0.5) return@OnInput
+                tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
+                events = listOfNotNull(tf.onNoteOn(e.midi, beats / l.score.beatUnit))
+            } else {
+                val ef = elastic ?: return@OnInput
+                tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
+                events = ef.onNoteOn(e.midi, e.timeNanos / 1e6)
             }
-            version++
-            return@OnInput
-        }
-        if (followMode == FollowMode.ELASTIC) {
-            val ef = elastic ?: return@OnInput
-            if (activity != Activity.RUN) return@OnInput
-            tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
-            when (val r = ef.onNoteOn(e.midi)) {
-                is TempoEvent.Hit -> {
-                    web.color(r.step, listOf(r.midi), colorHit)
-                    tracker.scorer?.hit(r.deviationMs)
-                    tracker.holdChecker?.onNoteOn(r.step, r.midi, e.timeNanos / 1e6)
-                    wrongKey = null
-                    status = "${label(r.midi)} " + when {
-                        abs(r.deviationMs) <= settings.timingTolerance.fullCreditMs -> "准"
-                        r.deviationMs < 0 -> "快 ${abs(r.deviationMs).roundToInt()} ms"
-                        else -> "慢 ${r.deviationMs.roundToInt()} ms"
+            for (r in events) {
+                when (r) {
+                    is TempoEvent.Hit -> {
+                        web.color(r.step, listOf(r.midi), colorHit)
+                        tracker.scorer?.hit(r.deviationMs)
+                        tracker.holdChecker?.onNoteOn(r.step, r.midi, e.timeNanos / 1e6)
+                        wrongKey = null
+                        status = "${label(r.midi)} " + when {
+                            abs(r.deviationMs) <= settings.timingTolerance.fullCreditMs -> "准"
+                            r.deviationMs < 0 -> "快 ${abs(r.deviationMs).roundToInt()} ms"
+                            else -> "慢 ${r.deviationMs.roundToInt()} ms"
+                        }
                     }
+                    is TempoEvent.Wrong -> {
+                        web.tag(r.step, "wrong", "✗" + label(r.midi))
+                        tracker.scorer?.wrong(r.step)
+                        wrongKey = r.midi
+                        status = "错音 ${label(r.midi)}"
+                    }
+                    is TempoEvent.Apart -> {
+                        web.tag(r.step, "wrong", "没同时按")
+                        tracker.scorer?.wrong(r.step)
+                        status = "没同时按"
+                    }
+                    else -> Unit
                 }
-                is TempoEvent.Wrong -> {
-                    web.tag(r.step, "wrong", "✗" + label(r.midi))
-                    tracker.scorer?.wrong(r.step)
-                    wrongKey = r.midi
-                    status = "错音 ${label(r.midi)}"
-                }
-                else -> Unit
             }
             version++
             return@OnInput
         }
         val f = follower ?: return@OnInput
-        if (tracker.recorder == null && !f.finished) {
-            tracker.recorder = Recorder(e.timeNanos - 300_000_000L).also { it.cursor(e.timeNanos - 300_000_000L, f.position) }
+        val startPos = f.position
+        val finishedBefore = f.finished
+        val holdingBefore = f.holding
+        val events = f.onNoteOn(e.midi, e.timeNanos / 1e6)
+        val wrapping = events.any { it is FollowEvent.Advanced && it.wrapped }
+        // Early-window wrap key, or an early wrap key after a short, belongs to the new pass.
+        val wrapKeyToNewPass = wrapping && holdingBefore
+        if (!wrapKeyToNewPass) {
+            val ignored = events.size == 1 && events[0] == FollowEvent.Ignored
+            if (tracker.recorder == null && !finishedBefore && !ignored) {
+                tracker.recorder = Recorder(e.timeNanos - 300_000_000L).also { it.cursor(e.timeNanos - 300_000_000L, startPos) }
+            }
+            if (!ignored || tracker.recorder != null) tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
         }
-        tracker.recorder?.on(e.timeNanos, e.midi, e.velocity)
-        onFollow(f.onNoteOn(e.midi), e.midi, e.timeNanos)
+        for (ev in events) onFollow(ev, e.midi, e.timeNanos, e.velocity, wrapKeyToNewPass)
     }
 
     val f = remember(follower, version) { follower }
@@ -784,8 +893,15 @@ fun ScoreScreen(state: AppState) {
 
     fun skip() {
         val fl = follower ?: return
-        if (!fl.finished) tracker.scorer?.missed(fl.position, fl.remaining.size)
+        fl.cancelHold()
+        if (!fl.finished) {
+            val step = fl.position
+            tracker.scorer?.missed(step, fl.expected(step).size)
+            tracker.scoredSteps += step
+        }
+        tracker.skipping = true
         onFollow(fl.skip(), null, System.nanoTime())
+        tracker.skipping = false
     }
 
     fun hardSpot() {
@@ -863,6 +979,7 @@ fun ScoreScreen(state: AppState) {
                 error != null -> error!! to Mark.WRONG
                 loaded == null -> "正在加载乐谱…" to Mark.INFO
                 wrongKey != null -> status to Mark.WRONG
+                status == "短了" || status == "没同时按" -> status to Mark.WRONG
                 status.startsWith("长音松早了") -> status to Mark.MISSED
                 status.startsWith("这一遍") || status.contains(" 准") -> status to Mark.CORRECT
                 else -> status to Mark.INFO
@@ -1074,12 +1191,19 @@ fun ScoreScreen(state: AppState) {
                         )
                     }
                 }
-                if (hasTeacher) {
+            }
+        }
+        if (hasTeacher) {
+            SheetSection("老师声部")
+            PaperCard(padding = 0.dp) {
+                CardListGroup {
                     item {
-                        SwitchPreference(settings.showTeacher, { v ->
-                            state.updateSettings { it.copy(showTeacher = v) }
-                            web.setTeacherVisible(v)
-                        }, "显示老师声部")
+                        SwitchPreference(settings.teacherShown, { v ->
+                            state.updateSettings { it.copy(teacherShown = v) }
+                        }, "显示")
+                    }
+                    item {
+                        VolumeRow("声音", settings.teacherVolume, settings.teacherSound, { v -> state.updateSettings { it.copy(teacherVolume = v) } }, { on -> state.updateSettings { it.copy(teacherSound = on) } })
                     }
                 }
             }
@@ -1088,7 +1212,6 @@ fun ScoreScreen(state: AppState) {
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item { VolumeRow("另一只手（单手练习时 App 弹）", settings.otherHandVolume, !settings.otherHandMuted, { v -> state.updateSettings { it.copy(otherHandVolume = v) } }, { on -> state.updateSettings { it.copy(otherHandMuted = !on) } }) }
-                item { VolumeRow(if (hasTeacher) "老师伴奏声部" else "老师伴奏声部（这首没有）", settings.teacherVolume, !settings.teacherMuted, { v -> state.updateSettings { it.copy(teacherVolume = v) } }, { on -> state.updateSettings { it.copy(teacherMuted = !on) } }) }
             }
         }
         SheetSection("记录")

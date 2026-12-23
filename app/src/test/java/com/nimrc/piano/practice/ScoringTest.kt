@@ -182,6 +182,17 @@ class ScoringTest {
     }
 
     @Test
+    fun aRepeatedStepIsCountedOnceWhenItPasses() {
+        val s = PassScorer(score, HandSelection.BOTH, null, timed = false)
+        s.wrong(0)
+        s.hit()
+        val r = s.result()
+        assertEquals(1, r.hits)
+        assertEquals(1, r.wrongs)
+        assertEquals(1, r.measureErrors[0])
+    }
+
+    @Test
     fun tieContinuationsAndGraceNotesAreNotExpected() {
         val score = Score(
             steps = listOf(
