@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <!-- Maps the iOS 1024x1024 piano keys into the 72dp safe zone (offset +256 on 1536x1536). -->
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <!-- Key 1 (C): notched top-right for C# black key -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M196,214 H254 V545 A36,36 0 0 0 290,581 H320 V766 A44,44 0 0 1 276,810 H196 A44,44 0 0 1 152,766 V258 A44,44 0 0 1 196,214 Z" />
+        <!-- Key 2 (D): notched top-left for C# and top-right for D# -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M402,214 H438 V545 A36,36 0 0 0 474,581 H504 V766 A44,44 0 0 1 460,810 H380 A44,44 0 0 1 336,766 V581 H366 A36,36 0 0 0 402,545 Z" />
+        <!-- Key 3 (E): notched top-left for D# black key -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M586,214 H644 A44,44 0 0 1 688,258 V766 A44,44 0 0 1 644,810 H564 A44,44 0 0 1 520,766 V581 H550 A36,36 0 0 0 586,545 Z" />
+        <!-- Key 4 (F): full key -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M748,214 H828 A44,44 0 0 1 872,258 V766 A44,44 0 0 1 828,810 H748 A44,44 0 0 1 704,766 V258 A44,44 0 0 1 748,214 Z" />
+    </group>
+</vector>

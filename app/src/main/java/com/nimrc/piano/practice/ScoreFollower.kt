@@ -195,8 +195,9 @@ class TogetherGate(var toleranceMs: Double) {
 
 /**
  * 等待模式: the cursor waits on each step until every expected key of the chosen hands
- * has been struck. Timing mistakes are counted, but the step still passes. When
- * [holdFullBeats] is on and every key is still down, the step is held for its beats.
+ * is down. Keys that landed apart count once as 没同时按 and the step still goes on. When
+ * [holdFullBeats] is on, the step is held for its beats and long notes whose written
+ * duration covers later steps keep a per-key hold gate until their end.
  * Steps without notes for the chosen hands are skipped, or walked at tempo during a hold.
  * With [loop] (inclusive measures) it wraps around. Times are milliseconds, passed in.
  */
@@ -226,8 +227,8 @@ class WaitFollower(
         private set
     var holding = false
         private set
-    private val together = TogetherGate(toleranceMs)
     private val down = mutableSetOf<Int>()
+    private val downAt = mutableMapOf<Int, Double>()
     val mistakes = mutableListOf<FollowEvent>()
     var correctSteps = 0
         private set
@@ -244,10 +245,25 @@ class WaitFollower(
     /** Notes that outlast this step: midi → (origin step, score time they end). */
     private val spanning = mutableMapOf<Int, Pair<Int, Double>>()
 
+    /** A key whose written duration covers later student notes must stay down until its end. */
+    private class HoldGate(
+        val step: Int,
+        val end: Double,
+        var startedAt: Double,
+        var originTime: Double,
+        var broken: Boolean = false,
+    )
+
+    private val gates = mutableMapOf<Int, HoldGate>()
+
+    /** True while a broken gate is waiting for its key to be pressed again. */
+    var gateLocked = false
+        private set
+
     val cursor: Int get() = if (holding && walkPosition >= 0) walkPosition else position
 
     val remaining: Set<Int>
-        get() = if (position < 0 || holding) emptySet() else expected(position) - together.played
+        get() = if (position < 0 || holding) emptySet() else expected(position) - down
 
     init {
         position = firstPlayable() ?: -1
@@ -264,10 +280,7 @@ class WaitFollower(
     }
 
     fun setToleranceMs(v: Double) {
-        if (holding) pendingToleranceMs = v else {
-            toleranceMs = v
-            together.toleranceMs = v
-        }
+        if (holding) pendingToleranceMs = v else toleranceMs = v
     }
 
     fun expected(index: Int): Set<Int> =
@@ -277,7 +290,21 @@ class WaitFollower(
 
     fun onNoteOn(midi: Int, at: Double = 0.0): List<FollowEvent> {
         down += midi
+        downAt[midi] = at
         if (finished) return listOf(FollowEvent.Ignored)
+        checkGates(at)
+        if (gateLocked) {
+            // Re-pressing a broken gate key is how the student resumes; it is never a wrong note.
+            val gate = gates[midi]
+            if (gate != null && gate.broken) {
+                gate.broken = false
+                gate.startedAt = at
+                gate.originTime = scoreTime(at)
+                gateLocked = gates.values.any { it.broken }
+                return listOf(FollowEvent.Ignored)
+            }
+            return listOf(FollowEvent.Ignored)
+        }
         if (at > lateIgnoreUntil + 1e-9) lateIgnore = emptySet()
         if (midi in lateIgnore && at <= lateIgnoreUntil + 1e-9) return listOf(FollowEvent.Ignored)
         if (holding) return onHoldNoteOn(midi, at)
@@ -286,8 +313,66 @@ class WaitFollower(
 
     fun onNoteOff(midi: Int, at: Double = 0.0): List<FollowEvent> {
         down -= midi
-        together.release(midi)
+        downAt.remove(midi)
         if (finished) return listOf(checkSpanning(midi, at))
+        checkGates(at)
+        val gate = gates[midi]
+        if (gate != null) {
+            val need = gate.end - toleranceMs / maxOf(msPerWhole, 1.0)
+            if (gateScoreTime(gate, at) + 1e-9 < need) {
+                // The student is re-striking this key for the current or the next step: the
+                // old written note ends here without a 短了 and without locking.
+                if (midi in expected(position) || midi in nextExpected()) {
+                    gates.remove(midi)
+                    spanning.remove(midi)
+                    return listOf(FollowEvent.Ignored)
+                }
+                // A gate only governs the beats inside its written span. Once every step
+                // in that span has been played, an early release is just a "短了" mark;
+                // it must not lock keys of later steps.
+                if (governedStepsPlayed(gate)) {
+                    gates.remove(midi)
+                    spanning.remove(midi)
+                    missedSteps += gate.step
+                    val out = mutableListOf<FollowEvent>()
+                    if (timingMistakes.add(gate.step)) {
+                        val e = FollowEvent.Short(gate.step, midi)
+                        mistakes += e
+                        out += e
+                    }
+                    return out
+                }
+                gate.broken = true
+                gateLocked = true
+                holding = false
+                walkPosition = position
+                walkTarget = -1
+                keyNeedMs.clear()
+                missedSteps += gate.step
+                applyPendingSettings()
+                val out = mutableListOf<FollowEvent>(FollowEvent.Cut(position))
+                if (timingMistakes.add(gate.step)) {
+                    val e = FollowEvent.Short(gate.step, midi)
+                    mistakes += e
+                    out += e
+                }
+                // The step's own keys were played; move the cursor to the blocked next step
+                // so re-pressing the gate key lets the student continue without replaying them.
+                if (gate.step == position) {
+                    val next = nextPlayable(position + 1)
+                    if (next != null) {
+                        val from = position
+                        position = next
+                        walkPosition = next
+                        out += FollowEvent.Advanced(from, next, wrapped = false)
+                    }
+                }
+                return out
+            }
+            gates.remove(midi)
+            countCorrect(gate.step)
+            return listOf(checkSpanning(midi, at))
+        }
         if (holding) {
             val need = keyNeedMs[midi]
             if (need != null && at + 1e-9 < holdStartedAt + need && !isStaccato(position, midi)) {
@@ -312,7 +397,8 @@ class WaitFollower(
             walkPosition = walk
             out += FollowEvent.Walked(walk)
         }
-        if (at + 1e-9 >= holdStartedAt + gateMs) out += finishHold()
+        checkGates(at)
+        if (at + 1e-9 >= holdStartedAt + gateMs) out += finishHold(at)
         return out
     }
 
@@ -323,7 +409,8 @@ class WaitFollower(
         walkPosition = position
         walkTarget = -1
         keyNeedMs.clear()
-        together.reset()
+        gates.clear()
+        gateLocked = false
         applyPendingSettings()
     }
 
@@ -331,10 +418,11 @@ class WaitFollower(
     fun skip(): FollowEvent {
         holding = false
         walkPosition = position
-        together.reset()
         keyNeedMs.clear()
         lateIgnore = emptySet()
         spanning.clear()
+        gates.clear()
+        gateLocked = false
         applyPendingSettings()
         if (!finished) missedSteps += position
         return if (finished) FollowEvent.Ignored else advance()
@@ -344,7 +432,6 @@ class WaitFollower(
         pendingHoldFullBeats?.let { holdFullBeats = it; pendingHoldFullBeats = null }
         pendingToleranceMs?.let {
             toleranceMs = it
-            together.toleranceMs = it
             pendingToleranceMs = null
         }
     }
@@ -358,17 +445,20 @@ class WaitFollower(
             missedSteps += position
             return listOf(e)
         }
-        together.press(midi, at)
-        if (!together.allStruck(want)) return listOf(FollowEvent.Partial(position, remaining))
+        // A key already held counts as played: only keys physically down make up the chord.
+        if (!want.all { it in down }) return listOf(FollowEvent.Partial(position, remaining))
         return decide(want, at)
     }
 
-    /** Every expected key has been struck: judge togetherness once and pass the step. */
+    /**
+     * Every expected key is down. Keys that landed apart still count once as 没同时按,
+     * but the step goes on: a crude chord must never lock the student in place.
+     */
     private fun decide(want: Set<Int>, at: Double): List<FollowEvent> {
         val out = mutableListOf<FollowEvent>()
-        val ok = together.together(want)
-        val allDown = want.all { it in together.held }
-        if (!ok) {
+        val times = want.mapNotNull { downAt[it] }
+        val spread = (times.maxOrNull() ?: at) - (times.minOrNull() ?: at)
+        if (spread > toleranceMs + 1e-9) {
             missedSteps += position
             if (timingMistakes.add(position)) {
                 val e = FollowEvent.Apart(position)
@@ -376,13 +466,9 @@ class WaitFollower(
                 out += e
             }
         }
-        if (holdFullBeats && allDown) {
+        if (holdFullBeats) {
             out += beginHold(at)
             return out
-        }
-        if (!ok) {
-            lateIgnore = want - together.held
-            lateIgnoreUntil = at + toleranceMs
         }
         out += advance()
         return out
@@ -392,9 +478,12 @@ class WaitFollower(
         holding = false
         walkPosition = position
         walkTarget = -1
-        together.reset()
         keyNeedMs.clear()
         spanning.entries.removeAll { it.value.first == position }
+        // The failed step's gates end with it: a long note of an abandoned step must not
+        // lock a later release.
+        gates.entries.removeAll { it.value.step == position }
+        gateLocked = gates.values.any { it.broken }
         missedSteps += position
         applyPendingSettings()
         val out = mutableListOf<FollowEvent>(FollowEvent.Cut(position))
@@ -425,44 +514,59 @@ class WaitFollower(
             dur[n.midi] = maxOf(dur[n.midi] ?: 0.0, n.duration)
             stac[n.midi] = (stac[n.midi] ?: true) && n.staccato
         }
+        val nextKeys = nextExpected()
         for ((midi, duration) in dur) {
             val span = minOf(duration, gate)
             val spanMs = span * holdMsPerWhole
             keyNeedMs[midi] = if (stac[midi] == true) 0.0 else maxOf(spanMs / 2, spanMs - toleranceMs)
-            if (duration > gate + 1e-9) spanning[midi] = position to (score.steps[position].time + duration)
+            if (duration > gate + 1e-9) {
+                val end = score.steps[position].time + duration
+                spanning[midi] = position to end
+                // Only a genuine long note that covers other keys becomes a gate. A same-key
+                // restrike inside the note is handled by spanning/restrikeAllowed instead.
+                if (midi !in nextKeys) {
+                    gates[midi] = HoldGate(position, end, startedAt = at, originTime = score.steps[position].time)
+                }
+            }
         }
-        together.reset()
+        lateIgnore = emptySet()
+        lateIgnoreUntil = -1.0
         return FollowEvent.Holding(position)
     }
 
     private fun onHoldNoteOn(midi: Int, at: Double): List<FollowEvent> {
         val nextKeys = nextExpected()
         if (midi in nextKeys) {
-            val open = maxOf(gateMs / 2, gateMs - toleranceMs)
-            if (at + 1e-9 >= holdStartedAt + open) {
-                val events = finishHold().toMutableList()
-                events += onNoteOn(midi, at)
-                return events
-            }
-            return failShort(midi, at, feedNext = true)
+            // While the gate key is still down, the next step's key is accepted at any time.
+            val events = finishHold(at).toMutableList()
+            events += onNoteOn(midi, at)
+            return events
         }
         if (midi in expected(position)) return listOf(FollowEvent.Ignored)
         if (midi in score.graces(score.steps[position], hands)) return listOf(FollowEvent.Ignored)
         val next = nextPlayable(position + 1) ?: if (loop != null) firstPlayable() else null
         if (next != null && midi in score.graces(score.steps[next], hands)) return listOf(FollowEvent.Ignored)
-        val e = FollowEvent.Wrong(position, midi)
+        // While holding a step the student is already reaching for the next one: a stray key
+        // belongs to that next step, not to the note still being held.
+        val target = next ?: position
+        val e = FollowEvent.Wrong(target, midi)
         mistakes += e
-        missedSteps += position
+        missedSteps += target
         return listOf(e)
     }
 
-    private fun finishHold(): List<FollowEvent> {
+    private fun finishHold(at: Double): List<FollowEvent> {
         holding = false
+        lateIgnore = emptySet()
+        lateIgnoreUntil = -1.0
         keyNeedMs.clear()
         walkTarget = -1
         applyPendingSettings()
         val from = position
-        countCorrect(from)
+        // A step whose gate key is still held is only credited once the gate is satisfied.
+        if (gates.values.none { it.step == from && !it.broken }) {
+            countCorrect(from)
+        }
         val next = nextPlayable(from + 1)
         if (next != null) {
             position = next
@@ -474,6 +578,8 @@ class WaitFollower(
             if (first == null) {
                 finished = true
                 spanning.clear()
+                gates.clear()
+                gateLocked = false
                 walkPosition = from
                 return listOf(FollowEvent.Finished(from))
             }
@@ -483,16 +589,49 @@ class WaitFollower(
             timingMistakes.clear()
             lateIgnore = emptySet()
             spanning.clear()
+            gates.clear()
+            gateLocked = false
             return listOf(FollowEvent.Advanced(from, position, wrapped = true))
         }
         finished = true
         spanning.clear()
+        gates.clear()
+        gateLocked = false
         walkPosition = from
         return listOf(FollowEvent.Finished(from))
     }
 
     private fun countCorrect(from: Int) {
         if (from !in missedSteps) correctSteps++
+    }
+
+    /** Satisfies gates whose written duration has elapsed, and drops their "short" mark. */
+    private fun checkGates(at: Double) {
+        if (gates.isEmpty()) return
+        for ((midi, gate) in gates.entries.toList()) {
+            if (gate.broken) continue
+            val need = gate.end - toleranceMs / maxOf(msPerWhole, 1.0)
+            if (gateScoreTime(gate, at) + 1e-9 >= need) {
+                gates.remove(midi)
+                countCorrect(gate.step)
+            }
+        }
+    }
+
+    private fun gateScoreTime(gate: HoldGate, at: Double): Double =
+        gate.originTime + maxOf(0.0, at - gate.startedAt) / maxOf(msPerWhole, 1.0)
+
+    /**
+     * Whether every student step inside [gate]'s written span has been played.
+     * The step currently being held counts as played once its keys are all down.
+     */
+    private fun governedStepsPlayed(gate: HoldGate): Boolean {
+        if (gate.step !in score.steps.indices) return true
+        var last = gate.step
+        while (last + 1 <= range.last && score.steps[last + 1].time + 1e-9 < gate.end) {
+            last += 1
+        }
+        return if (holding) last <= position else last < position
     }
 
     private fun checkSpanning(midi: Int, at: Double): FollowEvent {
@@ -548,7 +687,8 @@ class WaitFollower(
 
     private fun advance(): FollowEvent {
         val from = position
-        together.reset()
+        lateIgnore = emptySet()
+        lateIgnoreUntil = -1.0
         applyPendingSettings()
         countCorrect(from)
         val next = nextPlayable(from + 1)
@@ -562,6 +702,8 @@ class WaitFollower(
             if (first == null) {
                 finished = true
                 spanning.clear()
+                gates.clear()
+                gateLocked = false
                 return FollowEvent.Finished(from)
             }
             position = first
@@ -569,10 +711,14 @@ class WaitFollower(
             missedSteps.clear()
             timingMistakes.clear()
             spanning.clear()
+            gates.clear()
+            gateLocked = false
             return FollowEvent.Advanced(from, position, wrapped = true)
         }
         finished = true
         spanning.clear()
+        gates.clear()
+        gateLocked = false
         return FollowEvent.Finished(from)
     }
 

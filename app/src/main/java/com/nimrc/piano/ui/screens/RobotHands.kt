@@ -27,12 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.HandsPlace
+import com.nimrc.piano.R
 import com.nimrc.piano.score.HandsWeb
 import com.nimrc.piano.score.PlanState
 import com.nimrc.piano.ui.TestTags
@@ -104,7 +106,7 @@ fun BoxWithConstraintsScope.RobotHandsWindow(robot: HandsWeb, shown: Boolean, co
                         .background(Color.Black.copy(alpha = 0.65f))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
-                    Text("指法规划中…", color = Color.White, fontSize = 12.sp)
+                    Text(stringResource(R.string.robot_hands_planning), color = Color.White, fontSize = 12.sp)
                 }
             }
             // Tuck into the nearer edge.
@@ -115,7 +117,7 @@ fun BoxWithConstraintsScope.RobotHandsWindow(robot: HandsWeb, shown: Boolean, co
                     .pointerInput(toLeft) { detectTapGestures { onPlace(place.copy(dock = if (toLeft) -1 else 1)) } },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (toLeft) COUIIcons.ChevronBackward else COUIIcons.ChevronForward, "收起机器手", Modifier.size(20.dp), tint = Color.White)
+                Icon(if (toLeft) COUIIcons.ChevronBackward else COUIIcons.ChevronForward, stringResource(R.string.robot_hands_collapse), Modifier.size(20.dp), tint = Color.White)
             }
         }
     }
@@ -143,7 +145,7 @@ fun BoxWithConstraintsScope.RobotHandsWindow(robot: HandsWeb, shown: Boolean, co
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (left) COUIIcons.ChevronForward else COUIIcons.ChevronBackward, "展开机器手", Modifier.size(22.dp), tint = t.canvas)
+            Icon(if (left) COUIIcons.ChevronForward else COUIIcons.ChevronBackward, stringResource(R.string.robot_hands_expand), Modifier.size(22.dp), tint = t.canvas)
         }
     }
 }

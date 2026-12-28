@@ -96,12 +96,20 @@ class CourseScoresTest {
     private fun checkPlaysThrough(score: Score) {
         val f = WaitFollower(score, HandSelection.BOTH)
         var guard = 0
+        val struck = mutableSetOf<Int>()
         while (!f.finished) {
             check(guard++ < 100_000) { "follower does not finish" }
-            val want = f.remaining
-            check(want.isNotEmpty()) { "stuck at step ${f.position}" }
-            val events = f.onNoteOn(want.first())
+            val want = f.remaining.firstOrNull()
+            check(want != null) { "stuck at step ${f.position}" }
+            val events = f.onNoteOn(want)
             check(events.none { it is FollowEvent.Wrong }) { "expected key rejected at step ${f.position}" }
+            struck += want
+            if (f.remaining.isEmpty()) {
+                // The step passed: release the struck keys so a repeated note in the next
+                // step is struck fresh — remaining now excludes keys still physically down.
+                for (midi in struck) f.onNoteOff(midi)
+                struck.clear()
+            }
         }
     }
 

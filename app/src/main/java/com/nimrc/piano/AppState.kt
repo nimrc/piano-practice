@@ -21,6 +21,8 @@ import com.nimrc.piano.practice.TimingTolerance
 import com.nimrc.piano.score.LoadedScore
 import com.nimrc.piano.score.MusicXml
 import com.nimrc.piano.score.ScoreWeb
+import com.nimrc.piano.ui.isChineseLocale
+import com.nimrc.piano.ui.localizedLabel
 import com.nimrc.piano.update.UpdateChecker
 import java.io.File
 import kotlin.concurrent.thread
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class Source { MIDI, SCREEN }
 
@@ -88,6 +91,17 @@ data class Settings(
             otherHand = if (otherHandMuted) 0f else otherHandVolume / 100f,
             teacher = if (teacherSound) teacherVolume / 100f else 0f,
         )
+
+    companion object {
+        /**
+         * The line under 谱面大小 when the score page draws smaller than [asked] because a whole
+         * system of the piece would not fit this screen at that size; null when it draws at [asked].
+         */
+        fun zoomNote(asked: Int, shown: Int?): String? {
+            if (shown == null || shown >= asked) return null
+            return "屏幕放不下 ${asked}% 的一整行谱，已自动缩小到 ${shown}%"
+        }
+    }
 }
 
 /** Preference keys and defaults. Old teacher/duration keys are ignored so existing installs get the new defaults. */
@@ -130,7 +144,7 @@ object SettingsPrefs {
                 percent = i("passPercent", d.pass.percent),
                 score = i("passScore", d.pass.score),
             ),
-            scoreZoom = i("scoreZoom", d.scoreZoom).coerceIn(80, 140),
+            scoreZoom = i("scoreZoom", d.scoreZoom).coerceIn(80, 180),
             timingTolerance = runCatching { TimingTolerance.valueOf(string("timingTolerance")!!) }.getOrDefault(d.timingTolerance),
             checkDuration = b("holdFullBeats", d.checkDuration),
         )
@@ -208,11 +222,13 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     /** Restores the last opened piece from [PracticeStore.lastOpenedPieceKey], or null if missing. */
     fun loadSavedPiece(builtInLoader: (String) -> Piece?): Piece? {
+        val app = getApplication<Application>()
+        val isZh = app.isChineseLocale()
         val key = store.lastOpenedPieceKey ?: return null
         if (key.startsWith("import:")) {
             val xml = store.loadImportedXml(key) ?: return null
             val meta = store.listImports().firstOrNull { it.key == key }
-            return Piece(key, meta?.name ?: "已导入曲谱", xml, meta?.quarterBpm)
+            return Piece(key, meta?.name ?: app.getString(R.string.imported_score_default_name), xml, meta?.quarterBpm)
         }
         if (key.startsWith("builtin:")) {
             return builtInLoader(key)
@@ -227,16 +243,16 @@ class AppState(app: Application) : AndroidViewModel(app) {
             if (idx >= 0) {
                 val e = entries[idx]
                 val xml = runCatching {
-                    MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
+                    MusicXml.decode(app.assets.open("scores/${e.file}").use { it.readBytes() })
                 }.getOrNull() ?: return null
-                return Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(b, idx))
+                return Piece(e.storeKey, e.localizedLabel(isZh), xml, e.bpm, e.studentHand, CourseRef(b, idx))
             }
         }
         val customBook = coursePacks.list().firstOrNull { it.id == bookId && it.builtin == null } ?: return null
         val entry = coursePacks.entries(customBook) { null }.firstOrNull { it.id == entryId } ?: return null
         val bytes = coursePacks.readScoreBytes(customBook, entry.file) { null } ?: return null
         val xml = runCatching { MusicXml.decode(bytes) }.getOrNull() ?: return null
-        return Piece(entry.storeKey, entry.label, xml, entry.bpm, entry.studentHand, null)
+        return Piece(entry.storeKey, entry.localizedLabel(isZh), xml, entry.bpm, entry.studentHand, null)
     }
 
     // Retained ScoreWeb across tab switches so OSMD does not reload on tab re-entry.
@@ -248,11 +264,17 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var lastLoadedScore: LoadedScore? = null
         private set
 
+    /**
+     * The score size (%) the score page last drew at: `settings.scoreZoom`, or less where a whole
+     * system of the piece would not fit the page's height (a landscape phone). Null until a score is drawn.
+     */
+    private val _scoreZoomShown = MutableStateFlow<Int?>(null)
+    val scoreZoomShown: StateFlow<Int?> = _scoreZoomShown.asStateFlow()
+
     fun acquireScoreWeb(
         onLoaded: (LoadedScore) -> Unit,
         onError: (String) -> Unit,
         onMeasureTap: (Int) -> Unit = {},
-        onMeasureLongPress: (Int) -> Unit = {},
     ): ScoreWeb {
         scoreOnLoaded = onLoaded
         scoreOnError = onError
@@ -268,14 +290,13 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 scoreOnError(err)
             },
             onMeasureTap = onMeasureTap,
-            onMeasureLongPress = onMeasureLongPress,
+            onShownZoom = { z -> _scoreZoomShown.value = (z * 100.0).roundToInt() },
         ).also {
             it.setTeacherVisible(_settings.value.teacherShown)
             it.setZoom(_settings.value.scoreZoom / 100.0)
             retainedScoreWeb = it
         }
         web.onMeasureTap = onMeasureTap
-        web.onMeasureLongPress = onMeasureLongPress
         return web
     }
 
@@ -284,7 +305,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
         scoreOnError = {}
         retainedScoreWeb?.let {
             it.onMeasureTap = {}
-            it.onMeasureLongPress = {}
         }
     }
 
@@ -317,11 +337,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     /** Opens entry [index] of [book] in 跟弹; false when its file is missing. */
     fun openCourse(book: Book, index: Int): Boolean {
+        val app = getApplication<Application>()
         val e = course(book).getOrNull(index) ?: return false
         val xml = runCatching {
-            MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
+            MusicXml.decode(app.assets.open("scores/${e.file}").use { it.readBytes() })
         }.getOrNull() ?: return false
-        setPiece(Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(book, index)))
+        setPiece(Piece(e.storeKey, e.localizedLabel(app.isChineseLocale()), xml, e.bpm, e.studentHand, CourseRef(book, index)))
         store.saveCourse(book.id, store.course(book.id).copy(lastOpened = e.id))
         return true
     }
@@ -412,7 +433,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     // ---- Settings ----
 
     fun updateSettings(f: (Settings) -> Settings) {
-        val s = f(_settings.value)
+        val raw = f(_settings.value)
+        val s = raw.copy(scoreZoom = raw.scoreZoom.coerceIn(80, 180))
         _settings.value = s
         prefs.edit()
             .putString("naming", s.naming.name)

@@ -1,6 +1,7 @@
 package com.nimrc.piano.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nimrc.piano.AppState
 import com.nimrc.piano.MainActivity
+import com.nimrc.piano.R
 import com.nimrc.piano.course.Book
 import com.nimrc.piano.course.CourseIndex
 import com.nimrc.piano.music.NoteNaming
@@ -42,6 +44,8 @@ class TrainingAndCourseUiTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun str(@StringRes id: Int, vararg args: Any): String = rule.activity.getString(id, *args)
 
     @Before
     fun resetState() {
@@ -64,6 +68,9 @@ class TrainingAndCourseUiTest {
     fun liveScreenChordOnsetAndPedal() {
         navigateTo(Tab.LIVE)
         val state = requireNotNull(AppState.current) { "AppState.current should be initialized" }
+        val expectedChord = "C ${str(R.string.chord_major)}"
+        val pedalDown = str(R.string.live_pedal_down)
+        val pedalUp = str(R.string.live_pedal_up)
 
         // Inject C major chord (C4=60, E4=64, G4=67) and sustain pedal CC64=127.
         state.injectMidi(
@@ -75,7 +82,7 @@ class TrainingAndCourseUiTest {
             ),
         )
         rule.waitUntil(3_000) {
-            rule.onAllNodesWithText("C 大三和弦").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText(expectedChord).fetchSemanticsNodes().isNotEmpty()
         }
 
         rule.onNodeWithTag(TestTags.LIVE_NOTE_TITLE)
@@ -83,10 +90,10 @@ class TrainingAndCourseUiTest {
             .assertTextContains("C4", substring = true)
             .assertTextContains("E4", substring = true)
             .assertTextContains("G4", substring = true)
-        rule.onNodeWithText("C 大三和弦").assertIsDisplayed()
+        rule.onNodeWithText(expectedChord).assertIsDisplayed()
         rule.onNodeWithTag(TestTags.LIVE_PEDAL)
             .assertIsDisplayed()
-            .assertTextContains("● 延音踏板")
+            .assertTextContains(pedalDown)
 
         // Release notes and sustain pedal CC64=0.
         state.injectMidi(
@@ -98,28 +105,33 @@ class TrainingAndCourseUiTest {
             ),
         )
         rule.waitUntil(3_000) {
-            rule.onAllNodesWithText("○ 延音踏板").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText(pedalUp).fetchSemanticsNodes().isNotEmpty()
         }
 
         rule.onNodeWithTag(TestTags.LIVE_PEDAL)
             .assertIsDisplayed()
-            .assertTextContains("○ 延音踏板")
+            .assertTextContains(pedalUp)
     }
 
     @Test
     fun sightReadingKeySignatureChordAndPersistence() {
         navigateTo(Tab.SIGHT)
         val state = requireNotNull(AppState.current) { "AppState.current should be initialized" }
+        val sightOptions = str(R.string.sight_options_title)
+        val gMajor = str(R.string.key_sig_g)
+        val dyad = str(R.string.sight_mode_interval)
+        val wrongMsg = str(R.string.sight_feedback_wrong, "C2")
+        val wrongStat = str(R.string.stat_wrong)
 
-        rule.onNodeWithContentDescription("识谱选项").performClick()
+        rule.onNodeWithContentDescription(sightOptions).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("G 大调").performClick()
-        rule.onNodeWithText("双音").performClick()
-        closeSheet("识谱选项")
+        rule.onNodeWithText(gMajor).performClick()
+        rule.onNodeWithText(dyad).performClick()
+        closeSheet(sightOptions)
 
         rule.onNodeWithTag(TestTags.GRAND_STAFF)
             .assertIsDisplayed()
-            .assertContentDescriptionContains("G 大调", substring = true)
+            .assertContentDescriptionContains(gMajor, substring = true)
         val initialDesc = rule.onNodeWithTag(TestTags.GRAND_STAFF)
             .fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription]
@@ -132,7 +144,7 @@ class TrainingAndCourseUiTest {
 
         rule.onNodeWithTag(TestTags.GRAND_STAFF)
             .assertIsDisplayed()
-            .assertContentDescriptionContains("G 大调", substring = true)
+            .assertContentDescriptionContains(gMajor, substring = true)
         val persistedDesc = rule.onNodeWithTag(TestTags.GRAND_STAFF)
             .fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription]
@@ -142,13 +154,13 @@ class TrainingAndCourseUiTest {
         // Inject C2 (MIDI 36), guaranteed outside treble default range C4..A5.
         state.injectMidi(byteArrayOf(0x90.toByte(), 36, 90, 0x80.toByte(), 36, 0))
         rule.waitUntil(3_000) {
-            rule.onAllNodesWithText("错音：", substring = true).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText(wrongMsg).fetchSemanticsNodes().isNotEmpty()
         }
 
-        rule.onNodeWithText("错音：", substring = true).assertIsDisplayed()
-        val compactErrors = rule.onAllNodesWithText("✗ 错误 1", substring = true).fetchSemanticsNodes().isNotEmpty()
+        rule.onNodeWithText(wrongMsg).assertIsDisplayed()
+        val compactErrors = rule.onAllNodesWithText("$wrongStat 1", substring = true).fetchSemanticsNodes().isNotEmpty()
         val figureErrors = rule.onAllNodesWithText("1").fetchSemanticsNodes().isNotEmpty() &&
-            rule.onAllNodesWithText("✗ 错误").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText(wrongStat).fetchSemanticsNodes().isNotEmpty()
         assertTrue("Expected sight-reading error count to increment to 1", compactErrors || figureErrors)
     }
 
@@ -156,34 +168,39 @@ class TrainingAndCourseUiTest {
     fun courseScreenSwitchJumpAndReviewWhenAllPassed() {
         navigateTo(Tab.COURSE)
         val state = requireNotNull(AppState.current) { "AppState.current should be initialized" }
+        val isZh = rule.activity.isChineseLocale()
+        val beyerShort = str(Book.BEYER.shortNameRes)
+        val beyerTitle = str(Book.BEYER.titleRes)
+        val thompson1Short = str(Book.THOMPSON1.shortNameRes)
+        val thompson1Title = str(Book.THOMPSON1.titleRes)
 
-        // Switch 拜厄 -> 小汤1 -> 拜厄 -> 小汤1.
-        rule.onNodeWithText("小汤1").performClick()
+        // Switch Beyer -> Thompson 1 -> Beyer -> Thompson 1.
+        rule.onNodeWithText(thompson1Short).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(Book.THOMPSON1.title).assertIsDisplayed()
+        rule.onNodeWithText(thompson1Title).assertIsDisplayed()
 
-        rule.onNodeWithText("拜厄").performClick()
+        rule.onNodeWithText(beyerShort).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(Book.BEYER.title).assertIsDisplayed()
+        rule.onNodeWithText(beyerTitle).assertIsDisplayed()
 
-        rule.onNodeWithText("小汤1").performClick()
+        rule.onNodeWithText(thompson1Short).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(Book.THOMPSON1.title).assertIsDisplayed()
+        rule.onNodeWithText(thompson1Title).assertIsDisplayed()
 
         // Open directory jump sheet and verify tiles show, then tap first tile to close.
         val thompsonEntries = state.course(Book.THOMPSON1)
         assertTrue(thompsonEntries.isNotEmpty())
-        val firstGroupTitle = CourseIndex.groups(thompsonEntries).first().title
+        val firstGroupTitle = CourseIndex.groups(thompsonEntries).first().localizedTitle(rule.activity)
 
         rule.onNodeWithTag(TestTags.COURSE_JUMP).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("跳到").assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.course_jump_title)).assertIsDisplayed()
         rule.onAllNodes(hasText(firstGroupTitle) and hasClickAction()).onLast().assertIsDisplayed().performClick()
         rule.waitForIdle()
 
-        // Mark "已学到…" to the last entry so every entry is passed.
-        val lastLabel = thompsonEntries.last().label
-        rule.onNodeWithText("已学到…").performClick()
+        // Mark "Learned up to…" to the last entry so every entry is passed.
+        val lastLabel = thompsonEntries.last().localizedLabel(isZh)
+        rule.onNodeWithText(str(R.string.course_learned_through)).performClick()
         rule.waitForIdle()
         rule.onAllNodesWithText(lastLabel).onLast().performScrollTo().performClick()
         rule.waitForIdle()
@@ -192,12 +209,12 @@ class TrainingAndCourseUiTest {
         rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
         rule.waitForIdle()
 
-        // Verify "复习" button is enabled and clicking it navigates to 跟弹.
-        rule.onNodeWithText("全部过关").assertIsDisplayed()
+        // Verify "Review" button is enabled and clicking it navigates to Play Along.
+        rule.onNodeWithText(str(R.string.course_hero_all_passed)).assertIsDisplayed()
         rule.onNodeWithTag(TestTags.COURSE_CONTINUE)
             .assertIsDisplayed()
             .assertIsEnabled()
-            .assertTextContains("复习")
+            .assertTextContains(str(R.string.course_review))
             .performClick()
 
         rule.waitUntil(5_000) {
@@ -210,16 +227,20 @@ class TrainingAndCourseUiTest {
 
     @Test
     fun intervalAndMetronomePersistAcrossTabSwitches() {
+        val intervalOptions = str(R.string.interval_options_title)
+        val namePrompt = str(R.string.interval_prompt_name)
+        val downLabel = str(R.string.direction_down)
+
         // Configure IntervalScreen mode & direction option.
         navigateTo(Tab.INTERVAL)
-        rule.onNodeWithText("识别谱上音程").performClick()
+        rule.onNodeWithText(str(R.string.interval_mode_name_shown)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("谱上是什么音程？选出名称，或在键盘上弹出这两个音").assertIsDisplayed()
+        rule.onNodeWithText(namePrompt).assertIsDisplayed()
 
-        rule.onNodeWithContentDescription("音程选项").performClick()
+        rule.onNodeWithContentDescription(intervalOptions).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("下行").performClick()
-        closeSheet("音程选项")
+        rule.onNodeWithText(downLabel).performClick()
+        closeSheet(intervalOptions)
 
         // Configure MetronomeScreen BPM preset (120) and time signature (3/4).
         navigateTo(Tab.METRONOME)
@@ -231,7 +252,7 @@ class TrainingAndCourseUiTest {
             .assertTextContains("120", substring = true)
             .assertTextContains("3/4", substring = true)
 
-        // Switch away to 实时, then verify 节拍器 and 音程 preserved their settings.
+        // Switch away to Live, then verify Metronome and Intervals preserved their settings.
         navigateTo(Tab.LIVE)
 
         navigateTo(Tab.METRONOME)
@@ -240,11 +261,11 @@ class TrainingAndCourseUiTest {
             .assertTextContains("3/4", substring = true)
 
         navigateTo(Tab.INTERVAL)
-        rule.onNodeWithText("谱上是什么音程？选出名称，或在键盘上弹出这两个音").assertIsDisplayed()
-        rule.onNodeWithContentDescription("音程选项").performClick()
+        rule.onNodeWithText(namePrompt).assertIsDisplayed()
+        rule.onNodeWithContentDescription(intervalOptions).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("✓ 下行").assertIsDisplayed()
-        closeSheet("音程选项")
+        rule.onNodeWithText("✓ $downLabel").assertIsDisplayed()
+        closeSheet(intervalOptions)
     }
 
     private fun navigateTo(tab: Tab) {
@@ -252,11 +273,12 @@ class TrainingAndCourseUiTest {
         if (byTag.fetchSemanticsNodes().isNotEmpty()) {
             byTag.onFirst().performClick()
         } else {
-            val byDesc = rule.onAllNodesWithContentDescription(tab.zh)
+            val label = str(tab.labelRes)
+            val byDesc = rule.onAllNodesWithContentDescription(label)
             if (byDesc.fetchSemanticsNodes().isNotEmpty()) {
                 byDesc.onFirst().performClick()
             } else {
-                rule.onAllNodesWithText(tab.zh).onFirst().performClick()
+                rule.onAllNodesWithText(label).onFirst().performClick()
             }
         }
         rule.waitForIdle()

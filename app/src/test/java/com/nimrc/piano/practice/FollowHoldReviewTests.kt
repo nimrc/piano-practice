@@ -46,7 +46,7 @@ class FollowHoldReviewTests {
     }
 
     @Test
-    fun earlyNextKeyWhileARestIsWalkedIsShortOnTheStruckStep() {
+    fun earlyNextKeyWhileARestIsWalkedAdvancesWithoutAShort() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.25))),
@@ -60,9 +60,12 @@ class FollowHoldReviewTests {
         f.tick(500.0)
         assertEquals(0, f.position)
         val early = f.onNoteOn(62, at = 500.0)
-        assertTrue(early.contains(FollowEvent.Short(0, 62)))
+        // The hold gate accepts the next step's key at any time while the held key is
+        // still down; nothing was released early, so no 短了 is recorded.
         assertTrue(early.contains(FollowEvent.Advanced(0, 2, wrapped = false)))
+        assertTrue(early.contains(FollowEvent.Holding(2)))
         assertEquals(2, f.position)
+        assertTrue(early.none { it is FollowEvent.Short })
     }
 
     @Test
@@ -103,7 +106,7 @@ class FollowHoldReviewTests {
     }
 
     @Test
-    fun earlyWindowOpensAtHalfTheGateWhenToleranceWouldOpenSooner() {
+    fun earlyNextKeyIsAcceptedAtAnyTimeWhileTheGateKeyIsDown() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.125))),
@@ -114,14 +117,10 @@ class FollowHoldReviewTests {
         val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0, holdFullBeats = true, msPerWhole = 2000.0)
         f.onNoteOn(60, at = 0.0)
         val early = f.onNoteOn(62, at = 70.0)
-        assertTrue(early.contains(FollowEvent.Short(0, 62)))
+        assertTrue(early.contains(FollowEvent.Advanced(0, 1, wrapped = false)))
         assertTrue(early.contains(FollowEvent.Holding(1)))
         assertEquals(1, f.position)
-        val clean = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0, holdFullBeats = true, msPerWhole = 2000.0)
-        clean.onNoteOn(60, at = 0.0)
-        val ok = clean.onNoteOn(62, at = 125.0)
-        assertTrue(ok.contains(FollowEvent.Holding(1)))
-        assertEquals(1, clean.position)
+        assertTrue(early.none { it is FollowEvent.Short })
     }
 
     @Test
@@ -227,7 +226,7 @@ class FollowHoldReviewTests {
         f.tick(1000.0)
         assertEquals(2, f.position)
         f.onNoteOn(69, at = 1000.0)
-        assertTrue(f.onNoteOff(65, at = 1100.0).contains(FollowEvent.SpanShort(0, 65)))
+        assertTrue(f.onNoteOff(65, at = 1100.0).contains(FollowEvent.Short(0, 65)))
         val again = hold(score, hands = HandSelection.BOTH)
         again.onNoteOn(65, at = 0.0)
         again.tick(500.0)
@@ -281,7 +280,7 @@ class FollowHoldReviewTests {
     }
 
     @Test
-    fun earlyReleaseOfASpanningNoteDoesNotEndTheCurrentHold() {
+    fun earlyReleaseOfAGateKeyLocksUntilTheGatedBeatsArePlayed() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(48, Hand.LEFT, duration = 1.0), ScoreNote(60, Hand.RIGHT, duration = 0.25))),
@@ -297,16 +296,21 @@ class FollowHoldReviewTests {
         assertEquals(1, f.position)
         f.onNoteOn(62, at = 500.0)
         assertTrue(f.holding)
+        // Step 2 still sits inside the gate's written span: an early release locks the
+        // follower; re-pressing resumes.
         val released = f.onNoteOff(48, at = 600.0)
-        assertFalse(released.contains(FollowEvent.Short(1, 48)))
-        assertTrue(released.contains(FollowEvent.SpanShort(0, 48)))
-        assertTrue(f.holding)
+        assertTrue(released.contains(FollowEvent.Cut(1)))
+        assertTrue(released.contains(FollowEvent.Short(0, 48)))
+        assertTrue(f.gateLocked)
+        assertFalse(f.holding)
         assertEquals(1, f.position)
-        assertTrue(f.tick(1000.0).contains(FollowEvent.Advanced(1, 2, wrapped = false)))
+        val resumed = f.onNoteOn(48, at = 700.0)
+        assertEquals(listOf(FollowEvent.Ignored), resumed)
+        assertFalse(f.gateLocked)
     }
 
     @Test
-    fun releasedKeyStillCountsAndTheSecondKeyPassesTheStepApart() {
+    fun aReleasedKeyWaitsAndTheFreshPairHolds() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.25), ScoreNote(48, Hand.LEFT, duration = 0.25))),
@@ -316,16 +320,22 @@ class FollowHoldReviewTests {
         val f = WaitFollower(score, HandSelection.BOTH, toleranceMs = tol, holdFullBeats = true, msPerWhole = msPerWhole)
         f.onNoteOn(60, at = 0.0)
         f.onNoteOff(60, at = 10.0)
+        // A released key no longer counts: the chord waits for it instead of going apart.
         val done = f.onNoteOn(48, at = 100.0)
-        assertTrue(done.contains(FollowEvent.Apart(0)))
-        assertTrue(done.contains(FollowEvent.Finished(0)))
-        assertTrue(f.finished)
-        assertEquals(1, f.mistakes.size)
+        assertTrue(done.contains(FollowEvent.Partial(0, setOf(60))))
+        assertFalse(done.contains(FollowEvent.Finished(0)))
+        assertFalse(f.finished)
+        assertEquals(0, f.position)
+        assertTrue(f.mistakes.isEmpty())
         assertFalse(f.holding)
+        f.onNoteOff(48, at = 110.0)
+        f.onNoteOn(60, at = 120.0)
+        assertTrue(f.onNoteOn(48, at = 130.0).contains(FollowEvent.Holding(0)))
+        assertTrue(f.holding)
     }
 
     @Test
-    fun aStaleSecondKeyPassesApartWithoutASecondMistake() {
+    fun aStaleSecondKeyIsMarkedApartOnceAndTheStepGoesOn() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(67, Hand.RIGHT, duration = 0.25), ScoreNote(72, Hand.RIGHT, duration = 0.25))),
@@ -336,9 +346,16 @@ class FollowHoldReviewTests {
         val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = tol)
         f.onNoteOn(72, at = 0.0)
         assertTrue(f.onNoteOn(67, at = 200.0).contains(FollowEvent.Apart(0)))
-        assertEquals(1, f.position)
         assertEquals(1, f.mistakes.size)
-        assertTrue(f.onNoteOn(64, at = 220.0).contains(FollowEvent.Finished(1)) || f.finished)
+        assertEquals(1, f.position)
+        f.onNoteOff(72, at = 210.0)
+        f.onNoteOff(67, at = 210.0)
+        val stale = f.onNoteOn(72, at = 220.0)
+        assertTrue(stale.contains(FollowEvent.Wrong(1, 72)))
+        assertTrue(stale.none { it is FollowEvent.Apart })
+        assertEquals(2, f.mistakes.size)
+        assertTrue(f.onNoteOn(64, at = 230.0).contains(FollowEvent.Finished(1)))
+        assertTrue(f.finished)
     }
 
     @Test
@@ -349,6 +366,10 @@ class FollowHoldReviewTests {
         f.cancelHold()
         assertFalse(f.holding)
         assertEquals(0, f.position)
+        // The struck key is still physically down, so remaining lists it again only
+        // once it is released.
+        assertTrue(f.remaining.isEmpty())
+        f.onNoteOff(60, at = 10.0)
         assertEquals(setOf(60), f.remaining)
         assertEquals(listOf(FollowEvent.Holding(0)), f.onNoteOn(60, at = 50.0))
     }

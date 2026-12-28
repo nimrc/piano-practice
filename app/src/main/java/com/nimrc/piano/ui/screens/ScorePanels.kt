@@ -20,17 +20,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nimrc.piano.R
 import com.nimrc.piano.practice.Attempt
-import com.nimrc.piano.practice.PassResult
 import com.nimrc.piano.practice.heatLevel
+import com.nimrc.piano.score.MeasureNumbers
 import com.nimrc.piano.ui.GlassSheet
 import com.nimrc.piano.ui.PaperCard
 import com.nimrc.piano.ui.SoftPill
 import com.nimrc.piano.ui.TestTags
+import com.nimrc.piano.ui.labelRes
+import com.nimrc.piano.ui.localizedLabel
+import com.nimrc.piano.ui.localizedLine
+import com.nimrc.piano.ui.localizedSpan
 import com.nimrc.piano.ui.theme.LocalTokens
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Slider
@@ -41,24 +48,20 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** One line of a pass result: the two scores and how far off the beat. */
-fun resultLine(r: PassResult): String = buildString {
-    append("音准 ${r.pitch}")
-    r.rhythm?.let { append(" · 节奏 $it") }
-    r.holdAccuracy?.let { append(" · 保持 $it%") }
-    append(" · 总分 ${r.overall}")
-    append("（漏 ${r.misses} 错 ${r.wrongs}")
-    r.meanAbsDeviationMs?.let { append("，平均偏差 $it ms") }
-    append("）")
-}
-
 /**
  * Errors per measure; tapping one loops that measure. The ramp runs from paper to the wrong colour in one hue,
  * and every cell prints its count, so it reads without telling colours apart.
  */
 @Composable
-fun Heatmap(errors: List<Int>, loop: IntRange?, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Heatmap(
+    errors: List<Int>,
+    loop: IntRange?,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    numbers: MeasureNumbers = MeasureNumbers(),
+) {
     val t = LocalTokens.current
+    val context = LocalContext.current
     Row(
         modifier.testTag(TestTags.HEATMAP).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -80,7 +83,7 @@ fun Heatmap(errors: List<Int>, loop: IntRange?, onPick: (Int) -> Unit, modifier:
                 verticalArrangement = Arrangement.Center,
             ) {
                 val ink = if (level >= 2) Color.White else t.ink
-                Text("${m + 1}", fontSize = 11.sp, lineHeight = 12.sp, color = ink.copy(alpha = 0.75f))
+                Text(numbers.localizedLabel(context, m), fontSize = 11.sp, lineHeight = 12.sp, color = ink.copy(alpha = 0.75f))
                 Text(if (e > 0) "$e" else "·", fontSize = 16.sp, lineHeight = 17.sp, color = ink, fontWeight = FontWeight.Bold)
             }
         }
@@ -94,7 +97,7 @@ fun VolumeRow(title: String, volume: Int, on: Boolean, onVolume: (Int) -> Unit, 
     BasicComponent(
         title = title,
         endActions = {
-            Text(if (on) "$volume" else "静音", Modifier.width(44.dp), color = t.secondary, fontSize = 15.sp)
+            Text(if (on) "$volume" else stringResource(R.string.score_volume_muted), Modifier.width(52.dp), color = t.secondary, fontSize = 15.sp)
             Switch(on, onToggle)
         },
         bottomAction = {
@@ -109,39 +112,41 @@ fun HistorySheet(
     show: Boolean,
     attempts: List<Attempt>,
     measures: Int,
+    numbers: MeasureNumbers = MeasureNumbers(),
     onReplay: (Attempt) -> Unit,
     onExport: (Attempt) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val t = LocalTokens.current
+    val context = LocalContext.current
     val fmt = remember { SimpleDateFormat("M/d HH:mm", Locale.getDefault()) }
-    GlassSheet(show, "练习记录（${attempts.size} 遍）", onDismiss) {
+    GlassSheet(show, stringResource(R.string.history_sheet_title, attempts.size), onDismiss) {
         if (attempts.isEmpty()) {
-            Text("还没有记录。弹完一遍后会自动保存。", Modifier.padding(16.dp), color = t.secondary, fontSize = 16.sp)
+            Text(stringResource(R.string.history_empty), Modifier.padding(16.dp), color = t.secondary, fontSize = 16.sp)
         }
         for (a in attempts.asReversed().take(60)) {
             PaperCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         val modeText = when {
-                            a.tempoMode -> "按速度 ${a.percent}%"
-                            a.result.rhythm != null -> "弹性 ${a.percent}%"
-                            else -> "等待模式"
+                            a.tempoMode -> stringResource(R.string.history_mode_tempo, a.percent)
+                            a.result.rhythm != null -> stringResource(R.string.history_mode_elastic, a.percent)
+                            else -> stringResource(R.string.history_mode_wait)
                         }
                         Text(
-                            "${fmt.format(Date(a.at))} · $modeText · ${a.hands.zh}" +
-                                (a.loop?.let { " · 第 ${it.first + 1}–${it.last + 1} 小节" } ?: ""),
+                            "${fmt.format(Date(a.at))} · $modeText · ${stringResource(a.hands.labelRes)}" +
+                                (a.loop?.let { " · ${numbers.localizedSpan(context, it.first, it.last)}" } ?: ""),
                             color = t.secondary,
                             fontSize = 13.sp,
                         )
-                        Text(resultLine(a.result), color = t.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(a.result.localizedLine(context), color = t.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (a.recording != null) {
-                        SoftPill("回放", { onReplay(a) })
+                        SoftPill(stringResource(R.string.action_replay), { onReplay(a) })
                         SoftPill(".mid", { onExport(a) }, Modifier.padding(start = 6.dp))
                     }
                 }
-                Heatmap(a.result.measureErrors.take(measures), a.loop, onPick = {}, Modifier.padding(top = 8.dp))
+                Heatmap(a.result.measureErrors.take(measures), a.loop, onPick = {}, Modifier.padding(top = 8.dp), numbers = numbers)
             }
         }
     }

@@ -2,6 +2,7 @@ package com.nimrc.piano.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,8 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -51,6 +54,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.Appearance
 import com.nimrc.piano.AppState
+import com.nimrc.piano.R
+import com.nimrc.piano.Settings
 import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.ConnectionStatus
 import com.nimrc.piano.midi.MidiState
@@ -89,13 +94,18 @@ import io.github.suqi8.coui.kmp.preference.StepperPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
 
 /** [scrollsUnder]: the page is a list that scrolls beneath the glass bars, so it is recorded for the blur. */
-enum class Tab(val zh: String, val icon: ImageVector, val scrollsUnder: Boolean = false) {
-    LIVE("实时", COUIIcons.Music),
-    SIGHT("识谱", COUIIcons.Notes),
-    SCORE("跟弹", COUIIcons.Playlist),
-    COURSE("教程", COUIIcons.ListView, scrollsUnder = true),
-    INTERVAL("音程", COUIIcons.Tune),
-    METRONOME("节拍器", COUIIcons.Timer),
+enum class Tab(
+    @StringRes val labelRes: Int,
+    @StringRes val titleRes: Int,
+    val icon: ImageVector,
+    val scrollsUnder: Boolean = false,
+) {
+    LIVE(R.string.tab_live, R.string.tab_live, COUIIcons.Music),
+    SIGHT(R.string.tab_sight, R.string.tab_sight_title, COUIIcons.Notes),
+    SCORE(R.string.tab_score, R.string.tab_score_title, COUIIcons.Playlist),
+    COURSE(R.string.tab_course, R.string.tab_course, COUIIcons.ListView, scrollsUnder = true),
+    INTERVAL(R.string.tab_interval, R.string.tab_interval, COUIIcons.Tune),
+    METRONOME(R.string.tab_metronome, R.string.tab_metronome, COUIIcons.Timer),
 }
 
 /** Page chrome geometry plus the slot a page fills with its own top-bar controls. */
@@ -141,12 +151,13 @@ fun PianoApp(state: AppState, initialTab: Tab = Tab.LIVE) {
     var showSettings by remember { mutableStateOf(false) }
     val midi by state.midi.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val t = LocalTokens.current
 
     LaunchedEffect(midi.status, midi.connected?.id) {
         when (midi.status) {
-            ConnectionStatus.LOST -> snackbar.showSnackbar("${midi.lost} 已断开，插回后会自动重连")
-            ConnectionStatus.CONNECTED -> snackbar.showSnackbar("已连接 ${midi.connected?.name}")
+            ConnectionStatus.LOST -> snackbar.showSnackbar(context.getString(R.string.midi_disconnected_snackbar, midi.lost.orEmpty()))
+            ConnectionStatus.CONNECTED -> snackbar.showSnackbar(context.getString(R.string.midi_connected_snackbar, midi.connected?.name.orEmpty()))
             else -> Unit
         }
     }
@@ -225,7 +236,7 @@ private fun Rail(tab: Tab, chrome: Chrome, onTab: (Tab) -> Unit) {
                     selected = tab == x,
                     onClick = { onTab(x) },
                     icon = x.icon,
-                    label = x.zh,
+                    label = stringResource(x.labelRes),
                     modifier = Modifier.testTag(TestTags.railTab(x.name)),
                     colors = NavigationRailDefaults.itemColors(selectedColor = t.accent, unselectedColor = t.secondary, pressedColor = t.ink),
                 )
@@ -250,13 +261,13 @@ private fun TopBar(tab: Tab, chrome: Chrome, midi: MidiState, onStatus: () -> Un
         horizontalArrangement = Arrangement.spacedBy(if (chrome.compact) 6.dp else 10.dp),
     ) {
         val actions = chrome.actions
-        if (!chrome.compact || actions == null || !chrome.titleYields) Title(tab.zh, Modifier.padding(end = 8.dp), size = if (chrome.compact) 22.sp else 26.sp)
+        if (!chrome.compact || actions == null || !chrome.titleYields) Title(stringResource(tab.titleRes), Modifier.padding(end = 8.dp), size = if (chrome.compact) 22.sp else 26.sp)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (chrome.compact) 6.dp else 10.dp)) {
             actions?.invoke(this)
         }
         MidiStatus(midi, chrome.compact, onStatus)
         IconButton(onClick = onSettings, modifier = Modifier.testTag(TestTags.SETTINGS_BTN), minWidth = Touch, minHeight = Touch, material = false) {
-            Icon(COUIIcons.Settings, "设置", Modifier.size(24.dp), tint = t.ink)
+            Icon(COUIIcons.Settings, stringResource(R.string.settings), Modifier.size(24.dp), tint = t.ink)
         }
     }
 }
@@ -266,11 +277,11 @@ private fun TopBar(tab: Tab, chrome: Chrome, midi: MidiState, onStatus: () -> Un
 fun MidiStatus(midi: MidiState, compact: Boolean, onClick: () -> Unit) {
     val t = LocalTokens.current
     val (mark, color, text) = when {
-        !midi.supported -> Triple("○", t.tertiary, "屏幕键盘")
+        !midi.supported -> Triple("○", t.tertiary, stringResource(R.string.midi_status_screen_keyboard))
         midi.status == ConnectionStatus.CONNECTED -> Triple("●", t.correct, midi.connected?.short ?: "MIDI")
-        midi.status == ConnectionStatus.CONNECTING -> Triple("◌", t.missed, "正在连接…")
-        midi.status == ConnectionStatus.LOST -> Triple("✗", t.wrong, "已断开")
-        else -> Triple("○", t.secondary, "未连接 MIDI")
+        midi.status == ConnectionStatus.CONNECTING -> Triple("◌", t.missed, stringResource(R.string.midi_status_connecting))
+        midi.status == ConnectionStatus.LOST -> Triple("✗", t.wrong, stringResource(R.string.midi_status_disconnected))
+        else -> Triple("○", t.secondary, stringResource(R.string.midi_status_none))
     }
     // Kept short so the page's own controls keep their room; the full name is in the devices sheet.
     SoftPillContent(onClick, Modifier.testTag(TestTags.MIDI_STATUS).widthIn(max = 170.dp)) {
@@ -305,33 +316,34 @@ private fun DevicesSheet(show: Boolean, state: AppState, midi: MidiState, onDism
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) state.ble.start()
     }
-    GlassSheet(show, "MIDI 设备", onDismiss = { state.ble.stop(); onDismiss() }) {
-        if (!midi.supported) Text("这台设备没有 MIDI 支持，只能用屏幕键盘。", color = t.secondary, fontSize = 15.sp)
+    GlassSheet(show, stringResource(R.string.midi_devices_title), onDismiss = { state.ble.stop(); onDismiss() }) {
+        if (!midi.supported) Text(stringResource(R.string.midi_unsupported_message), color = t.secondary, fontSize = 15.sp)
         midi.error?.let { FeedbackLine(it, Mark.WRONG, size = 15.sp, maxLines = 3) }
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 if (midi.devices.isEmpty()) {
-                    item { BasicComponent(title = "没有发现 MIDI 设备", summary = "用 USB OTG 线接上键盘后会自动连接") }
+                    item { BasicComponent(title = stringResource(R.string.midi_no_devices_title), summary = stringResource(R.string.midi_no_devices_summary)) }
                 }
                 for (d in midi.devices) {
                     val current = midi.connected?.id == d.id
                     item {
                         BasicComponent(
                             title = d.name,
-                            summary = "${d.transport.zh} · 输出 ${d.outputs} · 输入 ${d.inputs}" + if (d.outputs == 0) " · 不能作为输入" else "",
-                            endActions = { if (current) Text("● 已连接", color = t.correct, fontSize = 15.sp) },
+                            summary = stringResource(R.string.midi_device_summary, stringResource(d.transport.labelRes), d.outputs, d.inputs) +
+                                if (d.outputs == 0) stringResource(R.string.midi_device_no_input_suffix) else "",
+                            endActions = { if (current) Text(stringResource(R.string.midi_connected_badge), color = t.correct, fontSize = 15.sp) },
                             onClick = { state.midi.connect(d.id) },
                         )
                     }
                 }
             }
         }
-        SheetSection("蓝牙 MIDI")
+        SheetSection(stringResource(R.string.midi_ble_section))
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item {
                     BasicComponent(
-                        title = if (ble.scanning) "扫描中…" else "扫描蓝牙 MIDI 键盘",
+                        title = stringResource(if (ble.scanning) R.string.midi_ble_scanning else R.string.midi_ble_scan),
                         summary = ble.error,
                         enabled = !ble.scanning,
                         onClick = { permissions.launch(BleMidiScanner.permissions) },
@@ -347,21 +359,23 @@ private fun DevicesSheet(show: Boolean, state: AppState, midi: MidiState, onDism
 
 @Composable
 private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val s by state.settings.collectAsStateWithLifecycle()
+    val scoreZoomShown by state.scoreZoomShown.collectAsStateWithLifecycle()
     val storeVersion by state.store.version.collectAsStateWithLifecycle()
     val stats = remember(show, storeVersion) { state.store.stats() }
     val t = LocalTokens.current
-    GlassSheet(show, "设置", onDismiss) {
-        SheetSection("显示")
+    GlassSheet(show, stringResource(R.string.settings), onDismiss) {
+        SheetSection(stringResource(R.string.settings_section_display))
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item {
-                    BasicComponent(title = "外观", endActions = {
-                        Segments(Appearance.entries.map { it.zh }, s.appearance.ordinal, { i -> state.updateSettings { it.copy(appearance = Appearance.entries[i]) } }, Modifier.width(240.dp))
+                    BasicComponent(title = stringResource(R.string.settings_appearance), endActions = {
+                        Segments(Appearance.entries.map { stringResource(it.labelRes) }, s.appearance.ordinal, { i -> state.updateSettings { it.copy(appearance = Appearance.entries[i]) } }, Modifier.width(240.dp))
                     })
                 }
                 item {
-                    BasicComponent(title = "音名", endActions = {
+                    BasicComponent(title = stringResource(R.string.settings_note_naming), endActions = {
                         Segments(listOf("C D E", "do re mi"), s.naming.ordinal, { i -> state.updateSettings { it.copy(naming = NoteNaming.entries[i]) } }, Modifier.width(200.dp))
                     })
                 }
@@ -369,36 +383,37 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                     StepperPreference(
                         s.scoreZoom,
                         { v -> state.updateSettings { it.copy(scoreZoom = v) } },
-                        "谱面大小 %",
+                        stringResource(R.string.settings_score_zoom),
+                        summary = localizedZoomNote(context, s.scoreZoom, scoreZoomShown),
                         minValue = 80,
-                        maxValue = 140,
+                        maxValue = 180,
                         step = 10,
                     )
                 }
-                item { SwitchPreference(s.preferFlat, { v -> state.updateSettings { it.copy(preferFlat = v) } }, "黑键用降号拼写", summary = "D♭ 而不是 C♯") }
-                item { SwitchPreference(s.showLandmarks, { v -> state.updateSettings { it.copy(showLandmarks = v) } }, "锚点辅助线", summary = "C3 · F3 · C4 · G4 · C5") }
+                item { SwitchPreference(s.preferFlat, { v -> state.updateSettings { it.copy(preferFlat = v) } }, stringResource(R.string.settings_prefer_flat), summary = stringResource(R.string.settings_prefer_flat_summary)) }
+                item { SwitchPreference(s.showLandmarks, { v -> state.updateSettings { it.copy(showLandmarks = v) } }, stringResource(R.string.settings_landmarks), summary = "C3 · F3 · C4 · G4 · C5") }
                 item {
-                    SwitchPreference(s.showHands, { v -> state.updateSettings { it.copy(showHands = v) } }, "示范时显示机器手",
-                        summary = "跟弹示范时谱面上俯视的双手动画，标出指法")
+                    SwitchPreference(s.showHands, { v -> state.updateSettings { it.copy(showHands = v) } }, stringResource(R.string.settings_show_hands),
+                        summary = stringResource(R.string.settings_show_hands_summary))
                 }
-                item { SwitchPreference(s.monitorInput, { v -> state.updateSettings { it.copy(monitorInput = v) } }, "App 跟随 MIDI 输入发声", summary = "键盘没有喇叭时打开") }
+                item { SwitchPreference(s.monitorInput, { v -> state.updateSettings { it.copy(monitorInput = v) } }, stringResource(R.string.settings_monitor_input), summary = stringResource(R.string.settings_monitor_input_summary)) }
             }
         }
-        SheetSection("跟弹与判定")
+        SheetSection(stringResource(R.string.settings_section_follow))
         PaperCard(padding = 0.dp) {
             CardListGroup {
-                item { StepperPreference(s.ladder.startBpm, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(startBpm = v)) } }, "起始速度 ♩/分", minValue = 30, maxValue = 200, step = 5) }
-                item { StepperPreference(s.ladder.passScore, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }, "提速需要的分数", minValue = 50, maxValue = 100, step = 5) }
+                item { StepperPreference(s.ladder.startBpm, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(startBpm = v)) } }, stringResource(R.string.settings_ladder_start_bpm), minValue = 30, maxValue = 200, step = 5) }
+                item { StepperPreference(s.ladder.passScore, { v -> state.updateSettings { it.copy(ladder = it.ladder.copy(passScore = v)) } }, stringResource(R.string.settings_ladder_pass_score), minValue = 50, maxValue = 100, step = 5) }
                 item {
                     BasicComponent(
-                        title = "判定松紧度",
-                        summary = "误差容限 ±${s.timingTolerance.toleranceMs.toInt()} ms · 满分 ±${s.timingTolerance.fullCreditMs.toInt()} ms",
+                        title = stringResource(R.string.settings_timing_tolerance),
+                        summary = stringResource(R.string.settings_timing_tolerance_summary, s.timingTolerance.toleranceMs.toInt(), s.timingTolerance.fullCreditMs.toInt()),
                         endActions = {
                             Segments(
-                                TimingTolerance.entries.map { it.zh },
+                                TimingTolerance.entries.map { stringResource(it.labelRes) },
                                 s.timingTolerance.ordinal,
                                 { i -> state.updateSettings { it.copy(timingTolerance = TimingTolerance.entries[i]) } },
-                                Modifier.width(220.dp),
+                                Modifier.width(260.dp),
                             )
                         },
                     )
@@ -407,39 +422,39 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                     SwitchPreference(
                         s.checkDuration,
                         { v -> state.updateSettings { it.copy(checkDuration = v) } },
-                        "按足拍数",
+                        stringResource(R.string.settings_check_duration),
                     )
                 }
             }
         }
-        SheetSection("教程过关标准")
+        SheetSection(stringResource(R.string.settings_section_pass))
         PaperCard(padding = 0.dp) {
             CardListGroup {
-                item { SwitchPreference(s.pass.requireBothHands, { v -> state.updateSettings { it.copy(pass = it.pass.copy(requireBothHands = v)) } }, "必须双手") }
-                item { StepperPreference(s.pass.percent, { v -> state.updateSettings { it.copy(pass = it.pass.copy(percent = v)) } }, "速度至少 %", minValue = 50, maxValue = 120, step = 5) }
-                item { StepperPreference(s.pass.score, { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }, "总分至少", minValue = 50, maxValue = 100, step = 5) }
+                item { SwitchPreference(s.pass.requireBothHands, { v -> state.updateSettings { it.copy(pass = it.pass.copy(requireBothHands = v)) } }, stringResource(R.string.settings_pass_both_hands)) }
+                item { StepperPreference(s.pass.percent, { v -> state.updateSettings { it.copy(pass = it.pass.copy(percent = v)) } }, stringResource(R.string.settings_pass_min_speed), minValue = 50, maxValue = 120, step = 5) }
+                item { StepperPreference(s.pass.score, { v -> state.updateSettings { it.copy(pass = it.pass.copy(score = v)) } }, stringResource(R.string.settings_pass_min_score), minValue = 50, maxValue = 100, step = 5) }
             }
         }
-        SheetSection("练琴统计")
+        SheetSection(stringResource(R.string.settings_section_stats))
         PaperCard(padding = 0.dp) {
             CardListGroup {
                 item {
                     BasicComponent(
-                        title = "今日练习",
-                        endActions = { Text("${stats.todayAttempts} 遍 · ${stats.todayMinutes} 分钟", color = t.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                        title = stringResource(R.string.settings_stats_today),
+                        endActions = { Text(stringResource(R.string.settings_stats_today_value, stats.todayAttempts, stats.todayMinutes), color = t.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
                     )
                 }
                 item {
                     BasicComponent(
-                        title = "连续打卡",
-                        summary = "累计练习 ${stats.totalDays} 天",
-                        endActions = { Text("${stats.streakDays} 天", color = t.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
+                        title = stringResource(R.string.settings_stats_streak),
+                        summary = stringResource(R.string.settings_stats_total_days, stats.totalDays),
+                        endActions = { Text(stringResource(R.string.settings_stats_streak_value, stats.streakDays), color = t.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
                     )
                 }
                 item {
                     BasicComponent(
-                        title = "累计命中音符",
-                        endActions = { Text("${stats.totalHits} 个", color = t.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                        title = stringResource(R.string.settings_stats_total_hits),
+                        endActions = { Text(stringResource(R.string.settings_stats_total_hits_value, stats.totalHits), color = t.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
                     )
                 }
             }

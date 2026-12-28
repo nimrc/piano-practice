@@ -193,13 +193,21 @@ fun PaperCard(modifier: Modifier = Modifier, padding: Dp = 16.dp, onClick: (() -
 
 /** Bottom sheet on liquid glass: everything that is not needed while playing lives in one of these. */
 @Composable
-fun GlassSheet(show: Boolean, title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun GlassSheet(
+    show: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    scrollable: Boolean = true,
+    endAction: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val t = LocalTokens.current
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     OverlayBottomSheet(
         show = show,
         title = title,
+        endAction = endAction,
         backgroundModifier = if (backdrop != null) {
             Modifier.textureBlur(backdrop, shape, blurRadius = 40f, colors = BlurColors(listOf(BlendColorEntry(t.glass.copy(alpha = 0.86f)))))
         } else {
@@ -210,7 +218,12 @@ fun GlassSheet(show: Boolean, title: String, onDismiss: () -> Unit, content: @Co
         onDismissRequest = onDismiss,
         materialStroke = backdrop != null,
     ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+        val bodyModifier = if (scrollable) {
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)
+        } else {
+            Modifier.fillMaxWidth().padding(bottom = 16.dp)
+        }
+        Column(bodyModifier, verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
 
