@@ -29,12 +29,15 @@ import androidx.compose.ui.unit.sp
 import com.nimrc.piano.R
 import com.nimrc.piano.practice.Attempt
 import com.nimrc.piano.practice.heatLevel
+import com.nimrc.piano.score.MeasureNumbers
 import com.nimrc.piano.ui.GlassSheet
 import com.nimrc.piano.ui.PaperCard
 import com.nimrc.piano.ui.SoftPill
 import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.labelRes
+import com.nimrc.piano.ui.localizedLabel
 import com.nimrc.piano.ui.localizedLine
+import com.nimrc.piano.ui.localizedSpan
 import com.nimrc.piano.ui.theme.LocalTokens
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Slider
@@ -50,8 +53,15 @@ import kotlin.math.roundToInt
  * and every cell prints its count, so it reads without telling colours apart.
  */
 @Composable
-fun Heatmap(errors: List<Int>, loop: IntRange?, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Heatmap(
+    errors: List<Int>,
+    loop: IntRange?,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    numbers: MeasureNumbers = MeasureNumbers(),
+) {
     val t = LocalTokens.current
+    val context = LocalContext.current
     Row(
         modifier.testTag(TestTags.HEATMAP).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -73,7 +83,7 @@ fun Heatmap(errors: List<Int>, loop: IntRange?, onPick: (Int) -> Unit, modifier:
                 verticalArrangement = Arrangement.Center,
             ) {
                 val ink = if (level >= 2) Color.White else t.ink
-                Text("${m + 1}", fontSize = 11.sp, lineHeight = 12.sp, color = ink.copy(alpha = 0.75f))
+                Text(numbers.localizedLabel(context, m), fontSize = 11.sp, lineHeight = 12.sp, color = ink.copy(alpha = 0.75f))
                 Text(if (e > 0) "$e" else "·", fontSize = 16.sp, lineHeight = 17.sp, color = ink, fontWeight = FontWeight.Bold)
             }
         }
@@ -102,6 +112,7 @@ fun HistorySheet(
     show: Boolean,
     attempts: List<Attempt>,
     measures: Int,
+    numbers: MeasureNumbers = MeasureNumbers(),
     onReplay: (Attempt) -> Unit,
     onExport: (Attempt) -> Unit,
     onDismiss: () -> Unit,
@@ -124,7 +135,7 @@ fun HistorySheet(
                         }
                         Text(
                             "${fmt.format(Date(a.at))} · $modeText · ${stringResource(a.hands.labelRes)}" +
-                                (a.loop?.let { stringResource(R.string.history_loop_bars, it.first + 1, it.last + 1) } ?: ""),
+                                (a.loop?.let { " · ${numbers.localizedSpan(context, it.first, it.last)}" } ?: ""),
                             color = t.secondary,
                             fontSize = 13.sp,
                         )
@@ -135,7 +146,7 @@ fun HistorySheet(
                         SoftPill(".mid", { onExport(a) }, Modifier.padding(start = 6.dp))
                     }
                 }
-                Heatmap(a.result.measureErrors.take(measures), a.loop, onPick = {}, Modifier.padding(top = 8.dp))
+                Heatmap(a.result.measureErrors.take(measures), a.loop, onPick = {}, Modifier.padding(top = 8.dp), numbers = numbers)
             }
         }
     }

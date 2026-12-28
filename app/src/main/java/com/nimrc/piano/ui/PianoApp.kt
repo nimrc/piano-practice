@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.Appearance
 import com.nimrc.piano.AppState
 import com.nimrc.piano.R
+import com.nimrc.piano.Settings
 import com.nimrc.piano.midi.BleMidiScanner
 import com.nimrc.piano.midi.ConnectionStatus
 import com.nimrc.piano.midi.MidiState
@@ -358,7 +359,9 @@ private fun DevicesSheet(show: Boolean, state: AppState, midi: MidiState, onDism
 
 @Composable
 private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val s by state.settings.collectAsStateWithLifecycle()
+    val scoreZoomShown by state.scoreZoomShown.collectAsStateWithLifecycle()
     val storeVersion by state.store.version.collectAsStateWithLifecycle()
     val stats = remember(show, storeVersion) { state.store.stats() }
     val t = LocalTokens.current
@@ -381,8 +384,9 @@ private fun SettingsSheet(show: Boolean, state: AppState, onDismiss: () -> Unit)
                         s.scoreZoom,
                         { v -> state.updateSettings { it.copy(scoreZoom = v) } },
                         stringResource(R.string.settings_score_zoom),
+                        summary = localizedZoomNote(context, s.scoreZoom, scoreZoomShown),
                         minValue = 80,
-                        maxValue = 140,
+                        maxValue = 180,
                         step = 10,
                     )
                 }

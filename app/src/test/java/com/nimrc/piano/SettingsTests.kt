@@ -2,6 +2,7 @@ package com.nimrc.piano
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,6 +20,26 @@ class SettingsTests {
             float = { k, d -> floats[k] ?: d },
             has = { strings.containsKey(it) || bools.containsKey(it) || ints.containsKey(it) || floats.containsKey(it) },
         )
+    }
+
+    @Test
+    fun zoomNoteOnlyWhenTheScoreIsDrawnSmaller() {
+        assertNull(Settings.zoomNote(asked = 180, shown = null))
+        assertNull(Settings.zoomNote(asked = 180, shown = 180))
+        assertNull(Settings.zoomNote(asked = 100, shown = 100))
+        assertEquals("屏幕放不下 180% 的一整行谱，已自动缩小到 70%", Settings.zoomNote(asked = 180, shown = 70))
+        assertEquals("屏幕放不下 100% 的一整行谱，已自动缩小到 90%", Settings.zoomNote(asked = 100, shown = 90))
+    }
+
+    @Test
+    fun scoreZoomClampsUpTo180() {
+        val m = Mem()
+        m.ints["scoreZoom"] = 180
+        assertEquals(180, m.load().scoreZoom)
+        m.ints["scoreZoom"] = 220
+        assertEquals(180, m.load().scoreZoom)
+        m.ints["scoreZoom"] = 50
+        assertEquals(80, m.load().scoreZoom)
     }
 
     @Test

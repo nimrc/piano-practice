@@ -32,6 +32,7 @@ import com.nimrc.piano.practice.Rhythm
 import com.nimrc.piano.practice.RhythmHit
 import com.nimrc.piano.practice.SightMode
 import com.nimrc.piano.practice.TimingTolerance
+import com.nimrc.piano.score.MeasureNumbers
 import com.nimrc.piano.score.MusicXmlException
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -287,3 +288,42 @@ fun Throwable.localizedMusicXmlMessage(context: Context): String = when (this) {
     }
     else -> message ?: ""
 }
+
+fun localizedZoomNote(context: Context, asked: Int, shown: Int?): String? {
+    if (shown == null || shown >= asked) return null
+    return context.getString(R.string.settings_score_zoom_clamped, asked, shown)
+}
+
+fun MeasureNumbers.localizedLabel(context: Context, index: Int): String =
+    if (isPickup(index)) context.getString(R.string.measure_pickup) else number(index).toString()
+
+fun MeasureNumbers.localizedPhrase(context: Context, index: Int): String =
+    if (isPickup(index)) context.getString(R.string.measure_pickup_bar) else context.getString(R.string.measure_bar_n, number(index))
+
+fun MeasureNumbers.localizedSpan(context: Context, lo: Int, hi: Int, dash: String = "–"): String {
+    if (isPickup(lo)) {
+        return if (isPickup(hi)) {
+            context.getString(R.string.measure_pickup_bar)
+        } else {
+            context.getString(R.string.measure_span_pickup_to, dash, number(hi))
+        }
+    }
+    return context.getString(R.string.measure_span_bars, number(lo), dash, number(hi))
+}
+
+fun MeasureNumbers.localizedProgress(context: Context, index: Int, of: Int): String =
+    if (isPickup(index)) {
+        context.getString(R.string.measure_progress_pickup, total(of))
+    } else {
+        context.getString(R.string.measure_progress_bar, number(index), total(of))
+    }
+
+fun MeasureNumbers.localizedProgressSpoken(context: Context, index: Int, of: Int): String =
+    context.getString(R.string.measure_progress_spoken, localizedPhrase(context, index), total(of))
+
+fun MeasureNumbers.localizedLoopPill(context: Context, lo: Int, hi: Int): String =
+    if (isPickup(lo) && isPickup(hi)) {
+        context.getString(R.string.measure_loop_pill_pickup)
+    } else {
+        context.getString(R.string.measure_loop_pill_span, localizedLabel(context, lo), localizedLabel(context, hi))
+    }

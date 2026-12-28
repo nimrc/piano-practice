@@ -6,21 +6,36 @@ import android.provider.OpenableColumns
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.nimrc.piano.ui.FeedbackLine
 import com.nimrc.piano.ui.Figure
@@ -101,12 +116,20 @@ import com.nimrc.piano.practice.hardestMeasure
 import com.nimrc.piano.practice.playNotes
 import com.nimrc.piano.practice.waitAccompaniment
 import com.nimrc.piano.score.LoadedScore
+import com.nimrc.piano.score.MeasureNumbers
 import com.nimrc.piano.score.MusicXml
 import com.nimrc.piano.score.HandsWeb
 import com.nimrc.piano.ui.isChineseLocale
 import com.nimrc.piano.ui.labelRes
+import com.nimrc.piano.ui.localizedLabel
 import com.nimrc.piano.ui.localizedLine
+import com.nimrc.piano.ui.localizedLoopPill
 import com.nimrc.piano.ui.localizedMusicXmlMessage
+import com.nimrc.piano.ui.localizedPhrase
+import com.nimrc.piano.ui.localizedProgress
+import com.nimrc.piano.ui.localizedProgressSpoken
+import com.nimrc.piano.ui.localizedSpan
+import com.nimrc.piano.ui.shortNameRes
 import org.json.JSONArray
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -150,6 +173,14 @@ private class PassTracker {
     var holdAccompanied = false
     var timingStatusStep: Int? = null
     var skipping = false
+    /** First measure tapped for a loop; the next tap on another measure sets the range. */
+    var rangeStart: Int? = null
+    /** True after two taps have set a range. The next tap then clears that range. */
+    var tapRangeSet = false
+    /** A cancelled loop leaves the cursor where it is and keeps the pass's marks. */
+    var keepMarksNextRebuild = false
+    /** Consumed once when constructing the next WaitFollower. */
+    var pendingJumpMeasure: Int? = null
 }
 
 @Composable
@@ -204,8 +235,14 @@ fun ScoreScreen(state: AppState) {
         val z = settings.scoreZoom / 100.0
         if (abs(web.zoom - z) > 1e-4) web.setZoom(z)
     }
+    val compact = LocalCompact.current
+    val activeBook by state.book.collectAsStateWithLifecycle()
     LaunchedEffect(settings.teacherShown) {
         web.setTeacherVisible(settings.teacherShown)
+    }
+    LaunchedEffect(compact) {
+        // A landscape phone has no room for the score's own title; the top bar names the piece.
+        web.setTitleShown(!compact)
     }
     LaunchedEffect(piece) {
         val p = piece ?: return@LaunchedEffect
@@ -265,11 +302,19 @@ fun ScoreScreen(state: AppState) {
 
     // ---- Practice options ----
 
+    val tracker = remember { PassTracker() }
     var handsChoice by rememberSaveable { mutableStateOf(HandSelection.BOTH) }
     val hands = if (oneHand) HandSelection.BOTH else handsChoice
-    var loopOn by rememberSaveable { mutableStateOf(false) }
+    var loopOn by rememberSaveable(key) { mutableStateOf(false) }
     val measures = loaded?.score?.measureCount ?: 1
-    var loopRange by remember(loaded) { mutableStateOf(0 to minOf(3, measures - 1)) }
+    val numbers = loaded?.numbers ?: MeasureNumbers()
+    var loopRange by remember(loaded) {
+        tracker.rangeStart = null
+        tracker.tapRangeSet = false
+        tracker.keepMarksNextRebuild = false
+        tracker.pendingJumpMeasure = null
+        mutableStateOf(0 to minOf(3, measures - 1))
+    }
     var followMode by rememberSaveable { mutableStateOf(FollowMode.WAIT) }
     var keyHint by rememberSaveable { mutableStateOf(true) }
     var previewHands by rememberSaveable { mutableStateOf(false) }
@@ -310,8 +355,10 @@ fun ScoreScreen(state: AppState) {
 
     val loop = if (loopOn && measures > 1) loopRange.first..loopRange.second else null
     var restart by remember { mutableIntStateOf(0) }
-    var jumpMeasure by remember(loaded) { mutableStateOf<Int?>(null) }
-    val follower = remember(loaded, hands, loop, followMode, restart, jumpMeasure) {
+    val follower = remember(loaded, hands, loop, followMode, restart) {
+        // A jump is for this rebuild only; later rebuilds go back to the range start.
+        val jm = tracker.pendingJumpMeasure
+        tracker.pendingJumpMeasure = null
         loaded?.let { l ->
             WaitFollower(
                 l.score, hands, loop,
@@ -319,8 +366,7 @@ fun ScoreScreen(state: AppState) {
                 holdFullBeats = settings.checkDuration,
                 msPerWhole = msPerWhole,
             ).also { wf ->
-                val jm = jumpMeasure
-                if (jm != null && followMode == FollowMode.WAIT && (loop == null || jm in loop)) {
+                if (jm != null && (loop == null || jm in loop)) {
                     var guard = 0
                     while (!wf.finished && l.score.steps[wf.position].measure < jm && guard++ < l.score.steps.size) {
                         val prev = wf.position
@@ -333,7 +379,6 @@ fun ScoreScreen(state: AppState) {
     }
     var tempo by remember { mutableStateOf<TempoFollower?>(null) }
     var elastic by remember { mutableStateOf<ElasticFollower?>(null) }
-    val tracker = remember { PassTracker() }
     var holdGen by remember { mutableIntStateOf(0) }
 
     fun label(m: Int) = midiLabel(m, settings.naming, settings.preferFlat)
@@ -432,7 +477,8 @@ fun ScoreScreen(state: AppState) {
                 web.color(r.step, f.expected(r.step), colorHit)
                 accompanyWait(r.step, f.nextStudentStep(), nanos)
                 tracker.holdAccompanied = true
-                if (!timingStatusVisible()) setStatus(context.getString(R.string.score_hold))
+                tracker.timingStatusStep = null
+                setStatus(context.getString(R.string.score_hold))
                 holdGen++
                 wrongKey = null
             }
@@ -443,6 +489,11 @@ fun ScoreScreen(state: AppState) {
             is FollowEvent.Advanced -> {
                 if (!tracker.skipping) web.color(r.from, f.expected(r.from), colorHit)
                 scoreStepOnce(r.from)
+                // The step is over: stop what its hold started sounding — an early next key
+                // or wrap key ends the hold before the written duration.
+                if (tracker.holdAccompanied) {
+                    haltAccompaniment(nanos)
+                }
                 if (!tracker.holdAccompanied && !f.holdFullBeats) {
                     accompanyWait(r.from, if (r.wrapped) null else r.to, nanos)
                 }
@@ -450,7 +501,10 @@ fun ScoreScreen(state: AppState) {
                 web.gotoStep(r.to)
                 if (!r.wrapped) tracker.recorder?.cursor(nanos, r.to)
                 if (f.holding) holdGen++
-                if (tracker.timingStatusStep == r.from) {
+                if (f.gateLocked) {
+                    // A broken hold gate blocks later keys; keep 短了 visible until it is re-held.
+                    setStatus(context.getString(R.string.score_short), Mark.WRONG, timingWarning = true)
+                } else if (tracker.timingStatusStep == r.from) {
                     // Keep 短了 / 没同时按 until the next step passes.
                 } else if (timingStatusVisible()) {
                     tracker.timingStatusStep = null
@@ -469,7 +523,7 @@ fun ScoreScreen(state: AppState) {
                             midiNote?.let { rec.on(nanos, it, velocity) }
                         }
                     }
-                    status += "\n" + context.getString(R.string.score_loop_restart, (loop?.first ?: 0) + 1)
+                    status += "\n" + context.getString(R.string.score_loop_restart, numbers.localizedPhrase(context, loop?.first ?: 0))
                 }
                 wrongKey = null
             }
@@ -478,11 +532,13 @@ fun ScoreScreen(state: AppState) {
                 tracker.recorder?.cursor(nanos, r.step)
             }
             is FollowEvent.Wrong -> {
-                web.color(r.step, f.expected(r.step), colorWrong)
+                // Only the keys still owed are marked wrong: keys already struck stay green.
+                val pending = if (r.step == f.position) f.remaining else f.expected(r.step)
+                if (pending.isNotEmpty()) web.color(r.step, pending, colorWrong)
                 web.tag(r.step, "wrong", "✗" + label(r.midi))
                 tracker.scorer?.wrong(r.step)
                 wrongKey = r.midi
-                val want = f.remaining.sorted().joinToString(" ") { label(it) }
+                val want = pending.sorted().joinToString(" ") { label(it) }
                 val msg = if (want.isEmpty()) {
                     context.getString(R.string.score_wrong_note, label(r.midi))
                 } else {
@@ -542,7 +598,11 @@ fun ScoreScreen(state: AppState) {
         activity = Activity.IDLE
         tempo = null
         elastic = null
-        web.clearMarks()
+        if (tracker.keepMarksNextRebuild) {
+            tracker.keepMarksNextRebuild = false
+        } else {
+            web.clearMarks()
+        }
         wrongKey = null
         newWaitPass()
         val f = follower ?: return@LaunchedEffect
@@ -655,6 +715,9 @@ fun ScoreScreen(state: AppState) {
         val downbeats = score.downbeats(loop)
         val queue = NoteQueue(playNotes(score, hands, loop, AUTO_CHANNELS))
         state.audio.startMetronome(bpm.toDouble(), count, accent = true) { b -> if (b < count) b == 0L else (b - count) in downbeats }
+        // Put the cursor on the first step before the count-in, so the score scrolls to the
+        // same readable position as 等待 and 弹性 while the count-in runs.
+        score.stepsIn(loop).firstOrNull()?.index?.let { web.gotoStep(it) }
         fun beatOf(whole: Double) = count + whole * score.beatUnit
         while (true) {
             withFrameNanos { }
@@ -873,6 +936,11 @@ fun ScoreScreen(state: AppState) {
 
     val f = remember(follower, version) { follower }
     val expected = if (followMode == FollowMode.WAIT && f != null && !f.finished && activity == Activity.IDLE) f.remaining else emptySet()
+    val measureNow = if (followMode == FollowMode.WAIT && f != null && loaded != null) {
+        loaded.score.steps.getOrNull(f.cursor)?.measure ?: if (f.finished) loaded.score.steps.lastOrNull()?.measure else null
+    } else null
+    val progressText = if (measureNow != null && measures > 1) numbers.localizedProgress(context, measureNow, measures) else null
+    val loopPillText = if (loopOn && measures > 1) numbers.localizedLoopPill(context, loopRange.first, loopRange.second) else null
     val range = loaded?.score?.steps?.flatMap { s -> s.notes.filter { it.hand != com.nimrc.piano.practice.Hand.TEACHER }.map { it.midi } }?.let { all ->
         if (all.isEmpty()) null else (minOf(48, all.min() / 12 * 12))..(maxOf(84, (all.max() / 12 + 1) * 12))
     } ?: 36..84
@@ -880,7 +948,6 @@ fun ScoreScreen(state: AppState) {
     val hasTeacher = loaded?.score?.hasTeacher == true
     val shownResult = lastResult ?: record.attempts.lastOrNull()?.result
     val lastRecording = record.attempts.lastOrNull { it.recording != null }
-    val compact = LocalCompact.current
     val kbHidden = isKeyboardHidden(compact, midi.connected != null)
     val imports = remember(storeVersion) { state.store.listImports() }
 
@@ -891,45 +958,83 @@ fun ScoreScreen(state: AppState) {
         }
     }
 
-    SideEffect {
-        web.onMeasureTap = { rawM ->
-            if (!busy && loaded != null) {
-                val m = rawM.coerceIn(0, (measures - 1).coerceAtLeast(0))
-                if (followMode == FollowMode.WAIT) {
-                    if (loopOn && m !in loopRange.first..loopRange.second) {
-                        loopOn = false
-                    }
-                    jumpMeasure = m
-                    nextStatus = context.getString(R.string.score_jumped_to_bar, m + 1)
-                    restart++
-                } else if (measures > 1) {
-                    if (loopOn && loopRange == (m to m)) {
-                        loopOn = false
-                        nextStatus = context.getString(R.string.score_loop_cleared)
-                    } else {
-                        loopOn = true
-                        loopRange = m to m
-                        nextStatus = context.getString(R.string.score_loop_set_bar, m + 1)
-                    }
-                }
-            }
+    fun setLoop(lo: Int, hi: Int) {
+        tracker.rangeStart = lo
+        tracker.pendingJumpMeasure = null
+        if (loopRange == (lo to hi)) return
+        loopRange = lo to hi
+    }
+
+    fun cancelLoop(leaveAt: Int) {
+        if (!loopOn) return
+        tracker.rangeStart = null
+        tracker.tapRangeSet = false
+        tracker.pendingJumpMeasure = leaveAt.coerceIn(0, (measures - 1).coerceAtLeast(0))
+        tracker.keepMarksNextRebuild = true
+        loopOn = false
+    }
+
+    fun setLoopOn(on: Boolean) {
+        if (on) {
+            tracker.rangeStart = null
+            tracker.tapRangeSet = false
+            loopOn = true
+        } else if (loopOn) {
+            val at = if (followMode == FollowMode.WAIT) (measureNow ?: loopRange.first) else loopRange.first
+            cancelLoop(at)
         }
-        web.onMeasureLongPress = { rawM ->
-            if (!busy && loaded != null && measures > 1) {
-                val m = rawM.coerceIn(0, measures - 1)
-                jumpMeasure = null
-                if (!loopOn) {
-                    loopOn = true
-                    loopRange = m to m
-                    nextStatus = context.getString(R.string.score_loop_set_bar_hint, m + 1)
+    }
+
+    /**
+     * Tap a measure: the first tap picks the start, the second one loops the span between them.
+     * Any tap once a range is set clears it. The first tap puts the cursor on that measure;
+     * completing a range starts at its first measure regardless of tap order, so the loop
+     * always plays from the beginning. Selection stays silent.
+     */
+    fun measureTap(raw: Int) {
+        // 等待 stays idle, so its taps still land. A running 按速度 or 弹性 pass does not.
+        if (loaded == null || measures <= 1 || activity != Activity.IDLE) return
+        val m = raw.coerceIn(0, measures - 1)
+        setStatus("")
+        nextStatus = ""
+        if (tracker.tapRangeSet && loopOn && loopRange.first < loopRange.second) {
+            cancelLoop(m)
+            return
+        }
+        val a = tracker.rangeStart
+        if (a != null) {
+            if (a == m) {
+                tracker.rangeStart = null
+                if (loopOn) {
+                    cancelLoop(m)
                 } else {
-                    val lo = minOf(loopRange.first, m)
-                    val hi = maxOf(loopRange.second, m)
-                    loopRange = lo to hi
-                    nextStatus = context.getString(R.string.score_loop_range_status, lo + 1, hi + 1)
+                    tracker.pendingJumpMeasure = m
+                    restart++
                 }
+                return
             }
+            val lo = minOf(a, m)
+            val hi = maxOf(a, m)
+            tracker.rangeStart = lo
+            // No jump here: the range's own start is where the loop should begin,
+            // whichever endpoint was tapped first.
+            setLoop(lo, hi)
+            tracker.tapRangeSet = lo < hi
+            if (!loopOn) loopOn = true
+            return
         }
+        // First tap selects that single measure right away: the heatmap outlines it and the
+        // cursor sits on it, so the picked measure is always visible before the second tap.
+        tracker.rangeStart = m
+        tracker.tapRangeSet = false
+        val sameLoop = loopOn && loopRange == (m to m)
+        loopRange = m to m
+        tracker.pendingJumpMeasure = m
+        if (sameLoop) restart++ else loopOn = true
+    }
+
+    SideEffect {
+        web.onMeasureTap = { rawM -> measureTap(rawM) }
     }
 
     var showPieces by remember { mutableStateOf(false) }
@@ -954,9 +1059,13 @@ fun ScoreScreen(state: AppState) {
         if (m == null) {
             setStatus(context.getString(R.string.score_hard_spot_none))
         } else {
-            loopOn = true
+            nextStatus = context.getString(R.string.score_hard_spot_set, numbers.localizedPhrase(context, m))
+            tracker.pendingJumpMeasure = null
+            tracker.rangeStart = m
+            tracker.tapRangeSet = false
+            val sameLoop = loopOn && loopRange == (m to m)
             loopRange = m to m
-            nextStatus = context.getString(R.string.score_hard_spot_set, m + 1)
+            if (sameLoop) restart++ else loopOn = true
         }
     }
 
@@ -996,7 +1105,7 @@ fun ScoreScreen(state: AppState) {
                     } else {
                         PrimaryPill(
                             stringResource(if (tight) R.string.score_restart_short else R.string.score_restart),
-                            { jumpMeasure = null; restart++ },
+                            { tracker.pendingJumpMeasure = null; restart++ },
                             icon = COUIIcons.Refresh,
                             enabled = loaded != null,
                         )
@@ -1020,7 +1129,7 @@ fun ScoreScreen(state: AppState) {
             } else {
                 // Left, both, right: in the order the hands sit on the keyboard.
                 val order = listOf(HandSelection.LEFT, HandSelection.BOTH, HandSelection.RIGHT)
-                Segments(order.map { stringResource(it.labelRes) }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(184.dp), enabled = !busy)
+                Segments(order.map { stringResource(it.labelRes) }, order.indexOf(hands), { handsChoice = order[it] }, Modifier.width(if (compact) 184.dp else 184.dp), enabled = !busy)
             }
             val tf = tempo
             val ef = elastic
@@ -1038,10 +1147,21 @@ fun ScoreScreen(state: AppState) {
                     FeedbackLine(text.lineSequence().first(), mark, size = if (compact) 18.sp else 24.sp)
                 }
             }
-            if (loopOn && measures > 1) {
+            if (measureNow != null && progressText != null) {
+                Text(
+                    progressText,
+                    modifier = Modifier
+                        .testTag(TestTags.SCORE_PROGRESS)
+                        .semantics { contentDescription = numbers.localizedProgressSpoken(context, measureNow, measures) },
+                    color = t.secondary,
+                    fontSize = if (compact) 14.sp else 16.sp,
+                    maxLines = 1,
+                )
+            }
+            if (loopPillText != null) {
                 SoftPill(
-                    stringResource(R.string.score_loop_pill, loopRange.first + 1, loopRange.second + 1),
-                    { loopOn = false },
+                    loopPillText,
+                    { setLoopOn(false) },
                     Modifier.testTag(TestTags.LOOP_PILL),
                     enabled = !busy,
                 )
@@ -1068,15 +1188,17 @@ fun ScoreScreen(state: AppState) {
                     shownResult.rhythm?.let { Figure("$it", stringResource(R.string.score_stat_rhythm), size = 28.sp) }
                 }
                 Figure("${shownResult.overall}", stringResource(R.string.score_stat_overall), size = if (compact) 22.sp else 28.sp, color = t.accent)
-                Heatmap(shownResult.measureErrors.take(measures), loop, onPick = { m ->
-                    if (!busy) {
-                        loopOn = true
-                        loopRange = m to m
-                    }
-                }, Modifier.widthIn(max = if (compact) 240.dp else 360.dp))
+                Heatmap(
+                    shownResult.measureErrors.take(measures),
+                    loop,
+                    onPick = { m -> measureTap(m) },
+                    Modifier.widthIn(max = if (compact) 240.dp else 360.dp),
+                    numbers = numbers,
+                )
             }
         }
         // The score stays sharp: no glass over it, ever.
+        val scoreStateDesc = if (loaded == null) stringResource(R.string.score_loading_state) else stringResource(R.string.score_total_bars_state, numbers.total(measures))
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(
                 factory = {
@@ -1085,6 +1207,7 @@ fun ScoreScreen(state: AppState) {
                 },
                 modifier = Modifier
                     .testTag(TestTags.SCORE_WEB)
+                    .semantics { stateDescription = scoreStateDesc }
                     .fillMaxSize()
                     .padding(horizontal = 4.dp)
                     .clip(RoundedCornerShape(t.radiusCard.coerceAtMost(22.dp))),
@@ -1108,54 +1231,122 @@ fun ScoreScreen(state: AppState) {
     }
 
     val isZh = context.isChineseLocale()
-    GlassSheet(showPieces, stringResource(R.string.score_pieces_title), { showPieces = false }) {
-        if (imports.isNotEmpty()) {
-            SheetSection(stringResource(R.string.score_section_imported))
-            PaperCard(padding = 0.dp) {
-                CardListGroup {
+    val piecesBook = piece?.course?.book ?: activeBook
+    val courseEntries = remember(piecesBook) { state.course(piecesBook) }
+    val currentKey = piece?.key
+    val sheetHeight = (LocalConfiguration.current.screenHeightDp * 0.65f).dp.coerceIn(240.dp, 520.dp)
+    GlassSheet(
+        show = showPieces,
+        title = stringResource(piecesBook.shortNameRes),
+        onDismiss = { showPieces = false },
+        scrollable = false,
+        endAction = { SoftPill(stringResource(R.string.action_done), { showPieces = false }) },
+    ) {
+        val courseListState = rememberLazyListState()
+        LaunchedEffect(showPieces, piecesBook) {
+            if (showPieces && currentKey != null) {
+                val idx = courseEntries.indexOfFirst { it.storeKey == currentKey }
+                if (idx >= 0) courseListState.scrollToItem((idx - 2).coerceAtLeast(0))
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().height(sheetHeight)) {
+            val leftWidth = (maxWidth * 0.36f).coerceIn(150.dp, 280.dp)
+            Row(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .width(leftWidth)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(stringResource(R.string.score_section_imported_short), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = t.secondary, fontSize = 13.sp)
                     for (imp in imports) {
-                        item {
-                            BasicComponent(
-                                title = imp.name,
-                                summary = imp.quarterBpm?.let { "♩=$it" } ?: stringResource(R.string.score_imported_musicxml),
-                                onClick = {
-                                    val xml = state.store.loadImportedXml(imp.key)
-                                    if (xml != null) {
-                                        showPieces = false
-                                        state.setPiece(Piece(imp.key, imp.name, xml, imp.quarterBpm))
-                                    } else {
-                                        error = context.getString(R.string.error_imported_score_missing)
+                        val selected = currentKey == imp.key
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (selected) t.accent.copy(alpha = 0.16f) else Color.Transparent)
+                                    .clickable {
+                                        val xml = state.store.loadImportedXml(imp.key)
+                                        if (xml != null) {
+                                            state.setPiece(Piece(imp.key, imp.name, xml, imp.quarterBpm))
+                                        } else {
+                                            error = context.getString(R.string.error_imported_score_gone)
+                                        }
                                     }
-                                },
-                                endActions = {
-                                    SoftPill(stringResource(R.string.action_delete), { state.store.deleteImport(imp.key) })
-                                },
-                            )
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                            ) {
+                                Text(imp.name, color = t.ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            SoftPill(stringResource(R.string.action_delete), { state.store.deleteImport(imp.key) })
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { picker.launch(arrayOf("*/*")) }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                    ) {
+                        Text(stringResource(R.string.score_import_button), color = t.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Text(stringResource(R.string.score_section_builtin), Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp), color = t.secondary, fontSize = 13.sp)
+                    for (p in pieces) {
+                        val selected = currentKey == "builtin:${p.file}"
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) t.accent.copy(alpha = 0.16f) else Color.Transparent)
+                                .clickable { state.setPiece(builtInPiece(context, p)) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text(p.localizedName(isZh), color = t.ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-            }
-            SheetSection(stringResource(R.string.score_section_builtin))
-        }
-        PaperCard(padding = 0.dp) {
-            CardListGroup {
-                for (p in pieces) {
-                    item {
-                        BasicComponent(
-                            title = p.localizedName(isZh),
-                            summary = if (isZh) "${p.title} · ♩=${p.bpm}" else "♩=${p.bpm}",
-                            onClick = {
-                                showPieces = false
-                                state.setPiece(builtInPiece(context, p))
-                            },
-                        )
+
+                Box(Modifier.width(1.dp).fillMaxHeight().background(t.hairline))
+
+                LazyColumn(
+                    state = courseListState,
+                    modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    itemsIndexed(courseEntries, key = { _, e -> e.storeKey }) { idx, e ->
+                        val selected = e.storeKey == currentKey
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) t.accent.copy(alpha = 0.16f) else Color.Transparent)
+                                .clickable { state.openCourse(piecesBook, idx) }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                "${idx + 1}",
+                                Modifier.width(26.dp),
+                                color = t.secondary,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.End,
+                            )
+                            Text(e.localizedLabel(isZh), Modifier.weight(1f), color = t.ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (selected) {
+                                Text("✓", color = t.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
-                }
-                item {
-                    BasicComponent(title = stringResource(R.string.score_open_musicxml), summary = ".musicxml / .xml / .mxl", onClick = {
-                        showPieces = false
-                        picker.launch(arrayOf("*/*"))
-                    })
                 }
             }
         }
@@ -1179,7 +1370,9 @@ fun ScoreScreen(state: AppState) {
                             followMode.ordinal,
                             {
                                 followMode = FollowMode.entries[it]
-                                jumpMeasure = null
+                                tracker.pendingJumpMeasure = null
+                                tracker.rangeStart = null
+                                tracker.tapRangeSet = false
                             },
                             Modifier.width(240.dp),
                             enabled = !busy,
@@ -1214,9 +1407,9 @@ fun ScoreScreen(state: AppState) {
                 item {
                     SwitchPreference(
                         loopOn,
-                        { loopOn = it },
+                        { setLoopOn(it) },
                         stringResource(R.string.score_loop_measures),
-                        summary = if (loopOn && measures > 1) stringResource(R.string.score_loop_measures_summary, loopRange.first + 1, loopRange.second + 1) else null,
+                        summary = if (loopOn && measures > 1) numbers.localizedSpan(context, loopRange.first, loopRange.second, dash = " – ") else null,
                         enabled = measures > 1 && !busy,
                     )
                 }
@@ -1225,7 +1418,7 @@ fun ScoreScreen(state: AppState) {
                         BasicComponent(bottomAction = {
                             RangeSlider(
                                 value = loopRange.first.toFloat()..loopRange.second.toFloat(),
-                                onValueChange = { r -> loopRange = r.start.roundToInt() to r.endInclusive.roundToInt() },
+                                onValueChange = { r -> setLoop(r.start.roundToInt(), r.endInclusive.roundToInt()) },
                                 valueRange = 0f..(measures - 1).toFloat(),
                                 steps = (measures - 2).coerceAtLeast(0),
                                 enabled = !busy,
@@ -1316,6 +1509,7 @@ fun ScoreScreen(state: AppState) {
         show = showHistory,
         attempts = record.attempts,
         measures = measures,
+        numbers = numbers,
         onReplay = { a ->
             showHistory = false
             replaying = a.recording

@@ -18,6 +18,7 @@
     <string name="action_stop">Stop</string>
     <string name="action_delete">Delete</string>
     <string name="action_replay">Replay</string>
+    <string name="action_done">Done</string>
 
     <!-- MIDI & Devices -->
     <string name="midi_disconnected_snackbar">%1$s disconnected. Plug back in to reconnect automatically.</string>
@@ -54,6 +55,7 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_note_naming">Note names</string>
     <string name="settings_score_zoom">Score zoom %</string>
+    <string name="settings_score_zoom_clamped">Score does not fit a full system at %1$d%%; scaled down to %2$d%%</string>
     <string name="settings_prefer_flat">Spell black keys as flats</string>
     <string name="settings_prefer_flat_summary">D♭ instead of C♯</string>
     <string name="settings_landmarks">Landmark guide lines</string>
@@ -240,7 +242,6 @@
     <string name="error_not_musicxml">Not a MusicXML file</string>
     <string name="error_archive_no_musicxml">No MusicXML file in archive</string>
     <string name="error_score_parse_failed">Failed to parse score</string>
-    <string name="error_imported_score_missing">Imported score file not found</string>
     <string name="score_exported_mid">Exported .mid</string>
     <string name="score_export_failed">Export failed: %1$s</string>
     <string name="score_pass_summary">This pass: %1$s</string>
@@ -248,7 +249,7 @@
     <string name="score_speed_up_target">"  → Tempo up to ♩ %1$d (target)"</string>
     <string name="score_reached_target">"  ✓ Target tempo reached"</string>
     <string name="score_hold">Hold</string>
-    <string name="score_loop_restart">Repeating from bar %1$d</string>
+    <string name="score_loop_restart">Repeating from %1$s</string>
     <string name="score_wrong_note">Wrong %1$s</string>
     <string name="score_wrong_note_expected">Wrong %1$s — play %2$s</string>
     <string name="score_not_together">Not together</string>
@@ -270,13 +271,8 @@
     <string name="score_hit_on_time">%1$s on time</string>
     <string name="score_hit_early">%1$s early %2$d ms</string>
     <string name="score_hit_late">%1$s late %2$d ms</string>
-    <string name="score_jumped_to_bar">Jumped to bar %1$d</string>
-    <string name="score_loop_cleared">Bar loop cleared</string>
-    <string name="score_loop_set_bar">Looping bar %1$d</string>
-    <string name="score_loop_set_bar_hint">Looping bar %1$d (long-press another bar to extend)</string>
-    <string name="score_loop_range_status">Loop: bars %1$d–%2$d</string>
-    <string name="score_hard_spot_none">No errors in recent passes — try another section</string>
-    <string name="score_hard_spot_set">Hard spot: bar %1$d had the most errors — loop set</string>
+    <string name="score_hard_spot_none">No errors or misses in recent passes — try another section</string>
+    <string name="score_hard_spot_set">Hard spot: %1$s had the most errors — loop set</string>
     <string name="score_pick_piece">Pieces</string>
     <string name="score_prev_piece">Previous piece</string>
     <string name="score_next_piece">Next piece</string>
@@ -288,7 +284,6 @@
     <string name="score_options_title">Practice Options</string>
     <string name="score_loading">Loading score…</string>
     <string name="score_count_in">Ready %1$d</string>
-    <string name="score_loop_pill">Loop %1$d–%2$d ×</string>
     <string name="score_next_piece_pill">Next →</string>
     <string name="score_stat_hits">✓ Hits</string>
     <string name="score_stat_misses">○ Missed</string>
@@ -297,11 +292,22 @@
     <string name="score_stat_pitch">Pitch</string>
     <string name="score_stat_rhythm">Rhythm</string>
     <string name="score_stat_overall">Score</string>
-    <string name="score_pieces_title">Pieces</string>
-    <string name="score_section_imported">Imported Scores</string>
-    <string name="score_imported_musicxml">Imported MusicXML</string>
+    <string name="score_section_imported_short">Imported scores</string>
+    <string name="score_import_button">+ Import score…</string>
+    <string name="error_imported_score_gone">This score is no longer available. Please import it again.</string>
+    <string name="score_loading_state">Loading</string>
+    <string name="score_total_bars_state">%1$d bars total</string>
+    <string name="measure_pickup">Pickup</string>
+    <string name="measure_pickup_bar">pickup bar</string>
+    <string name="measure_bar_n">bar %1$d</string>
+    <string name="measure_span_pickup_to">Pickup%1$sbar %2$d</string>
+    <string name="measure_span_bars">Bars %1$d%2$s%3$d</string>
+    <string name="measure_progress_pickup">Pickup / %1$d bars</string>
+    <string name="measure_progress_bar">Bar %1$d / %2$d</string>
+    <string name="measure_progress_spoken">%1$s of %2$d bars</string>
+    <string name="measure_loop_pill_pickup">Loop pickup ×</string>
+    <string name="measure_loop_pill_span">Loop %1$s–%2$s ×</string>
     <string name="score_section_builtin">Built-in Pieces</string>
-    <string name="score_open_musicxml">Open MusicXML file…</string>
     <string name="score_section_mode">Mode</string>
     <string name="score_follow_mode_title">Follow mode</string>
     <string name="score_follow_mode_wait_summary">Waits until you play the right notes</string>
@@ -313,7 +319,6 @@
     <string name="score_skip_note_summary">Advance one step when stuck (counted as missed)</string>
     <string name="score_section_loop">Section</string>
     <string name="score_loop_measures">Loop bars</string>
-    <string name="score_loop_measures_summary">Bars %1$d – %2$d</string>
     <string name="score_loop_slider_hint">Drag to select bars to loop</string>
     <string name="score_hard_spot">Practise hard spot</string>
     <string name="score_hard_spot_summary">Loop the bar with the most errors in recent passes</string>
@@ -340,7 +345,6 @@
     <string name="history_mode_tempo">Tempo %1$d%%</string>
     <string name="history_mode_elastic">Elastic %1$d%%</string>
     <string name="history_mode_wait">Wait mode</string>
-    <string name="history_loop_bars">" · Bars %1$d–%2$d"</string>
     <string name="result_pitch">Pitch %1$d</string>
     <string name="result_rhythm">" · Rhythm %1$d"</string>
     <string name="result_hold">" · Hold %1$d%%"</string>

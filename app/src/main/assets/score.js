@@ -9,12 +9,17 @@ let visibleAt = []; // OSMD cursor index shown for each full step
 let cur = 0;
 let osmdCur = 0;
 let teacherVisible = true;
+// The title block (title, subtitle, composer, lyricist). The app hides it on a short (compact-height)
+// screen, where the top bar already names the piece and the block would only push the music down or
+// be half scrolled off when the page follows the cursor.
+let titleShown = true;
 const tags = new Map(); // "kind:step" -> element
+const tagSpecs = new Map(); // "kind:step" -> { step, kind, text }, kept across re-renders
+const colorMarks = []; // { step, midis, color } in call order, kept across re-renders
 let INK = "#000000";
 let CURSOR = { color: "#2f5bd3", alpha: 0.3 };
-let press = null;
+let down = null;
 const MOVE_SLOP = 10;
-const LONG_PRESS_MS = 450;
 
 function midiOf(note) {
   const p = note && note.Pitch;
@@ -36,19 +41,19 @@ async function loadScore() {
         autoResize: false,
         backend: "svg",
         autoBeam: true,
-        drawTitle: true,
-        drawComposer: true,
         drawPartNames: false,
         followCursor: false,
         cursorsOptions: [{ type: 0, color: CURSOR.color, alpha: CURSOR.alpha, follow: false }],
         defaultColorMusic: INK,
       });
     }
-    clearTags();
+    clearMarks();
     await osmd.load(xml);
-    osmd.zoom = Number(Android.zoom()) || 1.0;
+    wantZoom = Number(Android.zoom()) || 1.0;
+    titleShown = Android.titleShown ? Android.titleShown() !== "0" : true;
+    applyTitle();
     applyTeacherVisibility();
-    osmd.render();
+    renderFitted();
     osmd.cursor.show();
     Android.onLoaded(JSON.stringify(extract()));
   } catch (e) {
@@ -155,6 +160,8 @@ function extract() {
     steps,
     end,
     measures: sm.length,
+    // The number each measure prints, by index: the XML number, so a pickup bar is 0.
+    nums: sm.map((m) => (m.getPrintedMeasureNumber ? m.getPrintedMeasureNumber() : m.MeasureNumber)),
     beats: ts ? ts.Numerator : 4,
     beatType: ts ? ts.Denominator : 4,
     bpm: osmd.Sheet.DefaultStartTempoInBpm || 0,
@@ -187,6 +194,25 @@ function applyTeacherVisibility() {
   osmd.setOptions({ drawPartNames: parts.length > 1 && teacherVisible });
 }
 
+const TITLELESS_TOP = 1; // OSMD units above the first system when the title block is hidden
+let pageTop = null; // OSMD's own top margin, for when the title block is drawn
+
+function applyTitle() {
+  osmd.setOptions({ drawTitle: titleShown, drawSubtitle: titleShown, drawComposer: titleShown, drawLyricist: titleShown });
+  // Without the title, OSMD's 5-unit page margin would still leave an empty band above the first line.
+  const rules = osmd.EngravingRules;
+  if (pageTop === null) pageTop = rules.PageTopMargin;
+  rules.PageTopMargin = titleShown ? pageTop : TITLELESS_TOP;
+}
+
+function setTitleShown(v) {
+  if (titleShown === !!v) return;
+  titleShown = !!v;
+  if (!osmd || !osmd.Sheet) return;
+  applyTitle();
+  rerender();
+}
+
 function setTeacherVisible(v) {
   teacherVisible = !!v;
   if (!osmd || !osmd.Sheet) return;
@@ -197,17 +223,128 @@ function setTeacherVisible(v) {
 function setZoom(z) {
   const v = Number(z);
   if (!Number.isFinite(v) || !osmd) return;
-  osmd.zoom = v;
+  wantZoom = v;
   if (osmd.Sheet) rerender();
+  else osmd.zoom = v;
+}
+
+// Fitting the score's height. A landscape phone shows a strip of score not much taller than one
+// grand staff: at a large zoom the bass staff, or the fingering over the treble staff, would sit
+// outside it, and the student could not see what to play. So the score is drawn only as large as
+// lets its tallest system (every staff drawn, the teacher's too when it is shown, with everything
+// printed above and below them) fit the page's height, down to FIT_FLOOR; a taller page (an iPad)
+// or a single-staff piece keeps more of the zoom asked for, up to all of it.
+const FIT_PAD = 4; // CSS px kept clear above and below a system
+const FIT_FLOOR = 0.4; // never drawn smaller than this, fitting or not (a shown Beyer teacher part makes four staves)
+const UNIT_PX = 10; // CSS px per OSMD unit at zoom 1 (a staff is 4 units tall)
+let wantZoom = 1.0; // the zoom the settings ask for
+let fitMemo = null; // { w, h, want, zoom }: where the last fit ended, to start the next one there
+
+// The zoom to draw at: `want`, or less when a system `units` tall would not fit `viewport` px with
+// `pad` px above and below it; in 0.05 steps, and not below `floor` (nor above `want`).
+function fitZoom(want, units, viewport, pad, floor) {
+  if (!(want > 0)) return want;
+  if (!(units > 0) || !(viewport > 0)) return want;
+  const fit = Math.floor(((viewport - 2 * pad) / (units * UNIT_PX)) * 20 + 1e-9) / 20;
+  return Math.round(Math.min(want, Math.max(floor, fit)) * 100) / 100;
+}
+
+// Top and bottom, in OSMD units from the top of the page, of each system's staves, with the sky
+// and bottom lines OSMD keeps for what is printed above and below them (fingering, measure numbers,
+// tempo marks, ledger lines, slurs). A hidden teacher part has no staves drawn, so only a shown one
+// counts.
+function systemSpans() {
+  const out = [];
+  const gs = osmd && osmd.GraphicSheet;
+  if (!gs || !osmd.Sheet) return out;
+  for (const page of gs.MusicPages || []) {
+    for (const sys of page.MusicSystems || []) {
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const line of sys.StaffLines || []) {
+        try {
+          const y = line.PositionAndShape.AbsolutePosition.y;
+          const calc = line.SkyBottomLineCalculator;
+          const height = line.StaffHeight || 4;
+          const sky = calc ? calc.getSkyLineMin() : 0;
+          const ground = calc ? calc.getBottomLineMax() : height;
+          top = Math.min(top, y + Math.min(0, Number.isFinite(sky) ? sky : 0));
+          bottom = Math.max(bottom, y + Math.max(height, Number.isFinite(ground) ? ground : height));
+        } catch (e) { /* a staff line OSMD did not lay out */ }
+      }
+      if (top < bottom) out.push({ top, bottom });
+    }
+  }
+  return out;
+}
+
+function tallestSpan() {
+  let units = 0;
+  for (const s of systemSpans()) units = Math.max(units, s.bottom - s.top);
+  return units;
+}
+
+function viewportHeight() {
+  return window.innerHeight || document.documentElement.clientHeight || 0;
+}
+
+// Renders at the largest zoom up to wantZoom whose tallest system fits the page's height. Starts
+// where the last fit for this page size ended, so a re-render usually draws once.
+function renderFitted() {
+  const w = window.innerWidth || 0;
+  const h = viewportHeight();
+  const want = wantZoom;
+  let z = fitMemo && fitMemo.w === w && fitMemo.h === h && fitMemo.want === want ? fitMemo.zoom : want;
+  let grown = false;
+  for (let i = 0; i < 6; i++) {
+    osmd.zoom = z;
+    osmd.render();
+    const next = fitZoom(want, tallestSpan(), h, FIT_PAD, FIT_FLOOR);
+    if (next < z - 0.001) {
+      z = next; // too tall: smaller (fewer measures a line may make it taller again, so check)
+    } else if (next > z + 0.001 && !grown) {
+      grown = true; // room to spare (another piece, a taller page): try once, then only shrink
+      z = next;
+    } else {
+      break;
+    }
+  }
+  fitMemo = { w, h, want, zoom: osmd.zoom };
+  if (Android.onZoom) Android.onZoom(osmd.zoom);
 }
 
 function rerender() {
   const keep = cur;
   clearTags();
-  osmd.render();
+  renderFitted();
   osmd.cursor.show();
   extract();
+  repaintMarks();
   gotoStep(keep);
+}
+
+// A re-render drops colours and tags; put back what the pass had marked so far.
+function repaintMarks() {
+  for (const op of colorMarks) paint(op.step, op.midis, op.color);
+  for (const spec of tagSpecs.values()) showTag(spec);
+}
+
+// The cursor's system, in CSS px from the top of the document.
+function cursorSpan(r) {
+  const host = document.getElementById("osmd");
+  if (!host || !osmd) return null;
+  const origin = host.getBoundingClientRect().top + window.scrollY;
+  const px = UNIT_PX * osmd.zoom;
+  const at = window.scrollY + r.top + Math.min(2, r.height / 2);
+  let best = null;
+  let bestDist = Infinity;
+  for (const s of systemSpans()) {
+    const top = origin + s.top * px;
+    const bottom = origin + s.bottom * px;
+    const d = at < top ? top - at : at > bottom ? at - bottom : 0;
+    if (d < bestDist) { bestDist = d; best = { top, bottom }; }
+  }
+  return best;
 }
 
 function ensureCursorVisible() {
@@ -215,12 +352,21 @@ function ensureCursorVisible() {
   if (!el) return;
   const r = el.getBoundingClientRect();
   if (r.height === 0 && r.width === 0) return;
-  const vh = window.innerHeight || document.documentElement.clientHeight;
+  const vh = viewportHeight();
   if (!vh) return;
-  if (r.bottom > vh * 0.62 || r.top < 24) {
-    const targetY = Math.max(0, window.scrollY + r.top - vh * 0.28);
-    window.scrollTo({ top: targetY, behavior: "smooth" });
+  let targetY = null;
+  if (r.bottom > vh * 0.62 || r.top < 24) targetY = Math.max(0, window.scrollY + r.top - vh * 0.28);
+  // Where the cursor's whole system fits, keep all of it in view: what is printed over its top
+  // staff as well as its bottom staff.
+  const span = cursorSpan(r);
+  if (span && span.bottom - span.top <= vh - 2 * FIT_PAD) {
+    let y = targetY == null ? window.scrollY : targetY;
+    y = Math.min(y, span.top - FIT_PAD);
+    targetY = Math.max(0, y, span.bottom + FIT_PAD - vh);
   }
+  // Jump rather than glide: while a smooth scroll is still running the page moves under
+  // the next finger, so that tap is seen as a drag and dropped by the pointer handlers.
+  if (targetY != null && Math.abs(targetY - window.scrollY) > 1) window.scrollTo(0, targetY);
 }
 
 function moveOsmdCursor(visIndex) {
@@ -253,7 +399,7 @@ function isStudent(note) {
   }
 }
 
-function colorNotes(step, midis, color) {
+function paint(step, midis, color) {
   for (const g of gnotes[step] || []) {
     // An empty list resets every note; otherwise only the student's part is marked.
     if (!g || !g.sourceNote) continue;
@@ -261,6 +407,11 @@ function colorNotes(step, midis, color) {
       try { g.setColor(color, { applyToNoteheads: true, applyToStem: true, applyToModifiers: true }); } catch (e) { /* rest, hidden, or unsupported */ }
     }
   }
+}
+
+function colorNotes(step, midis, color) {
+  colorMarks.push({ step, midis: [...midis], color });
+  paint(step, midis, color);
 }
 
 // Top and bottom of a step's notes, relative to the wrapper.
@@ -284,21 +435,31 @@ function anchor(step) {
 // Adds text above a step; repeated calls for the same step and kind append.
 function tag(step, kind, text) {
   const key = kind + ":" + step;
+  let spec = tagSpecs.get(key);
+  if (!spec) {
+    spec = { step, kind, text };
+    tagSpecs.set(key, spec);
+  } else if (!spec.text.split(" ").includes(text)) {
+    spec.text += " " + text;
+  }
+  showTag(spec);
+}
+
+function showTag(spec) {
+  const key = spec.kind + ":" + spec.step;
   let el = tags.get(key);
   if (!el) {
-    const a = anchor(step);
+    const a = anchor(spec.step);
     if (!a) return;
     el = document.createElement("div");
-    el.className = "tag " + kind;
+    el.className = "tag " + spec.kind;
     el.style.left = a.x + "px";
     // Wrong keys above the notes, missed ones below, so they do not overlap.
-    el.style.top = (kind === "missed" ? a.bottom + 4 : Math.max(0, a.top - 22)) + "px";
+    el.style.top = (spec.kind === "missed" ? a.bottom + 4 : Math.max(0, a.top - 22)) + "px";
     document.getElementById("wrap").appendChild(el);
     tags.set(key, el);
-    el.textContent = text;
-  } else if (!el.textContent.split(" ").includes(text)) {
-    el.textContent += " " + text;
   }
+  el.textContent = spec.text;
 }
 
 function clearTags() {
@@ -308,7 +469,9 @@ function clearTags() {
 
 function clearMarks() {
   clearTags();
-  gnotes.forEach((_, i) => colorNotes(i, [], INK));
+  tagSpecs.clear();
+  colorMarks.length = 0;
+  gnotes.forEach((_, i) => paint(i, [], INK));
 }
 
 // Paper, music ink and cursor from the app theme; re-renders a loaded score, which drops marks.
@@ -326,133 +489,121 @@ function setTheme(t) {
   if (osmd.Sheet) rerender();
 }
 
-function measureAtPoint(clientX, clientY) {
-  if (!osmd || !osmd.GraphicSheet) return -1;
-  const ml = osmd.GraphicSheet.MeasureList;
-  const container = document.getElementById("osmd");
-  if (ml && container) {
-    const scale = 10 * (osmd.zoom || 1.0);
-    const cRect = container.getBoundingClientRect();
-    let best = -1;
-    let bestDist = Infinity;
-    for (let m = 0; m < ml.length; m++) {
-      const staves = ml[m];
-      if (!staves || !staves.length) continue;
-      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-      for (const gm of staves) {
-        if (!gm || !gm.PositionAndShape) continue;
-        if (gm.ParentStaff && gm.ParentStaff.isVisible && !gm.ParentStaff.isVisible()) continue;
-        const ps = gm.PositionAndShape;
-        const abs = ps.AbsolutePosition;
-        if (!abs) continue;
-        const pageNum = gm.ParentMusicSystem && gm.ParentMusicSystem.Parent && gm.ParentMusicSystem.Parent.PageNumber;
-        const pageEl = pageNum ? document.getElementById("osmdCanvasPage" + pageNum) : null;
-        const origin = pageEl ? pageEl.getBoundingClientRect() : cRect;
-        const l = origin.left + (abs.x + (ps.BorderLeft || 0)) * scale;
-        const r = origin.left + (abs.x + (ps.BorderRight || 0)) * scale;
-        const t = origin.top + (abs.y + (ps.BorderTop || 0)) * scale;
-        const b = origin.top + (abs.y + (ps.BorderBottom || 0)) * scale;
-        if (l < left) left = l;
-        if (r > right) right = r;
-        if (t < top) top = t;
-        if (b > bottom) bottom = b;
-      }
-      if (!Number.isFinite(left)) continue;
-      if (clientX >= left && clientX <= right && clientY >= top - 12 && clientY <= bottom + 12) return m;
-      const dx = clientX < left ? left - clientX : clientX > right ? clientX - right : 0;
-      const dy = clientY < top ? top - clientY : clientY > bottom ? clientY - bottom : 0;
-      const d = Math.hypot(dx, dy);
-      if (d < bestDist) {
-        bestDist = d;
-        best = m;
-      }
-    }
-    if (best >= 0 && bestDist <= 28) return best;
+// OSMD measure groups are g.vf-measure#osmd-m<index>-<staff>. Extra graphical
+// measures (when OSMD draws them) use osmd-m<index>x-<staff>. Printed numbers
+// sit on the SVG root, and a pickup score prints the XML number, so the label
+// is looked up on SourceMeasures rather than treated as index + 1.
+function measureIndexFromId(id) {
+  const hit = /^osmd-m(\d+)x?-/.exec(id || "");
+  return hit ? Number(hit[1]) : -1;
+}
+
+function measureIndexForPrinted(printed, clientX, clientY) {
+  if (!Number.isFinite(printed) || !osmd || !osmd.Sheet) return -1;
+  const measures = osmd.Sheet.SourceMeasures || [];
+  const hits = [];
+  for (let i = 0; i < measures.length; i++) {
+    const src = measures[i];
+    const n = src.getPrintedMeasureNumber ? src.getPrintedMeasureNumber() : src.MeasureNumber;
+    if (n === printed) hits.push(i);
   }
+  if (hits.length === 1) return hits[0];
+  if (!hits.length) return -1;
+  let best = hits[0];
+  let bestDist = Infinity;
+  for (const i of hits) {
+    for (const g of document.querySelectorAll('g.vf-measure[id^="osmd-m' + i + '"]')) {
+      if (measureIndexFromId(g.getAttribute("id") || "") !== i) continue;
+      const r = g.getBoundingClientRect();
+      const dx = clientX < r.left ? r.left - clientX : clientX > r.right ? clientX - r.right : 0;
+      const dy = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist) { bestDist = d; best = i; }
+    }
+  }
+  return best;
+}
+
+function measureAtPoint(clientX, clientY) {
+  let el = document.elementFromPoint(clientX, clientY);
+  while (el && el.tagName) {
+    const cls = el.getAttribute && el.getAttribute("class") || "";
+    const id = el.getAttribute && el.getAttribute("id") || "";
+    if (cls.includes("osmd-measure-number")) {
+      const n = parseInt((el.textContent || "").replace(/[^0-9]/g, ""), 10);
+      const idx = measureIndexForPrinted(n, clientX, clientY);
+      if (idx >= 0) return idx;
+    }
+    const fromId = measureIndexFromId(id);
+    if (fromId >= 0) return fromId;
+    el = el.parentElement;
+  }
+  // Tap in the white space between staves: closest rendered measure box.
+  let best = -1;
+  let bestDist = Infinity;
+  for (const g of document.querySelectorAll('g.vf-measure[id^="osmd-m"]')) {
+    const m = measureIndexFromId(g.getAttribute("id") || "");
+    if (m < 0) continue;
+    const r = g.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) return m;
+    const dx = clientX < r.left ? r.left - clientX : clientX > r.right ? clientX - r.right : 0;
+    const dy = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
+    const d = Math.hypot(dx, dy);
+    if (d < bestDist) { bestDist = d; best = m; }
+  }
+  if (bestDist <= 60) return best;
+  // Last resort: a graphical note (e.g. a ledger line outside the measure box).
   let gnBest = -1;
   let gnDist = Infinity;
   for (let i = 0; i < gnotes.length; i++) {
     const m = stepMeasures[i];
     if (m == null) continue;
     for (const g of gnotes[i] || []) {
-      const el = g.getSVGGElement && g.getSVGGElement();
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
+      const e = g.getSVGGElement && g.getSVGGElement();
+      if (!e) continue;
+      const r = e.getBoundingClientRect();
       const dx = clientX < r.left ? r.left - clientX : clientX > r.right ? clientX - r.right : 0;
       const dy = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
       const d = Math.hypot(dx, dy);
-      if (d < gnDist) {
-        gnDist = d;
-        gnBest = m;
-      }
+      if (d < gnDist) { gnDist = d; gnBest = m; }
     }
   }
   return gnDist <= 36 ? gnBest : -1;
-}
-
-function cancelPress() {
-  if (!press) return;
-  clearTimeout(press.timer);
-  press = null;
 }
 
 (function attachPointerHandlers() {
   const wrap = document.getElementById("wrap");
   if (!wrap) return;
   wrap.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || e.button > 0 || press) {
-      cancelPress();
+    if (!e.isPrimary || e.button > 0) {
+      down = null;
       return;
     }
-    const state = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      scrollY: window.scrollY,
-      longFired: false,
-      moved: false,
-      timer: null,
-    };
-    state.timer = setTimeout(() => {
-      if (press !== state || state.moved) return;
-      if (Math.abs(window.scrollY - state.scrollY) > 4) {
-        cancelPress();
-        return;
-      }
-      const m = measureAtPoint(state.x, state.y);
-      if (m >= 0) {
-        state.longFired = true;
-        if (Android.onMeasureLongPress) Android.onMeasureLongPress(m);
-      }
-    }, LONG_PRESS_MS);
-    press = state;
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, scrollY: window.scrollY, moved: false };
   }, { passive: true });
 
   wrap.addEventListener("pointermove", (e) => {
-    if (!press || e.pointerId !== press.id) return;
-    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOVE_SLOP || Math.abs(window.scrollY - press.scrollY) > 4) {
-      press.moved = true;
-      clearTimeout(press.timer);
+    if (!down || e.pointerId !== down.id) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > MOVE_SLOP || Math.abs(window.scrollY - down.scrollY) > 4) {
+      down.moved = true;
     }
   }, { passive: true });
 
   wrap.addEventListener("pointerup", (e) => {
-    if (!press || e.pointerId !== press.id) return;
-    const state = press;
-    cancelPress();
-    if (state.longFired || state.moved) return;
+    if (!down || e.pointerId !== down.id) return;
+    const state = down;
+    down = null;
+    if (state.moved) return;
     if (Math.abs(window.scrollY - state.scrollY) > 4) return;
     if (Math.hypot(e.clientX - state.x, e.clientY - state.y) > MOVE_SLOP) return;
     const m = measureAtPoint(e.clientX, e.clientY);
     if (m >= 0 && Android.onMeasureTap) Android.onMeasureTap(m);
   }, { passive: true });
 
-  wrap.addEventListener("pointercancel", cancelPress, { passive: true });
+  wrap.addEventListener("pointercancel", () => { down = null; }, { passive: true });
   window.addEventListener("scroll", () => {
-    if (press && Math.abs(window.scrollY - press.scrollY) > 4) {
-      press.moved = true;
-      clearTimeout(press.timer);
-    }
+    if (down && Math.abs(window.scrollY - down.scrollY) > 4) down.moved = true;
   }, { passive: true });
   wrap.addEventListener("contextmenu", (e) => e.preventDefault());
 })();

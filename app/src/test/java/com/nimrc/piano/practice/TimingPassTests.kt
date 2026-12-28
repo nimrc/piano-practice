@@ -60,17 +60,17 @@ class TimingPassWaitTests {
     }
 
     @Test
-    fun chordThreeHundredMsApartWithTheFirstKeyAlreadyUpAdvancesAtOnce() {
+    fun chordWithTheFirstKeyAlreadyUpWaitsForIt() {
         val f = hold(chord())
         f.onNoteOn(60, at = 0.0)
         f.onNoteOff(60, at = 20.0)
         val done = f.onNoteOn(64, at = 300.0)
-        assertTrue(isApart(done))
-        assertTrue(done.contains(FollowEvent.Advanced(0, 1, wrapped = false)))
-        assertFalse(done.contains(FollowEvent.Holding(0)))
+        // A released key no longer counts: the chord waits for it instead of going apart.
+        assertTrue(done.contains(FollowEvent.Partial(0, setOf(60))))
+        assertFalse(done.contains(FollowEvent.Advanced(0, 1, wrapped = false)))
         assertFalse(f.holding)
-        assertEquals(1, f.position)
-        assertEquals(1, f.mistakes.count { it is FollowEvent.Apart })
+        assertEquals(0, f.position)
+        assertTrue(f.mistakes.isEmpty())
     }
 
     @Test
@@ -100,11 +100,11 @@ class TimingPassWaitTests {
     }
 
     @Test
-    fun nextKeyAtOneBeatOfThreeIsShortAndStartsTheNextHold() {
+    fun nextKeyAtOneBeatOfThreeStartsTheNextHoldWithoutAShort() {
         val f = hold(dotted())
         f.onNoteOn(60, at = 0.0)
         val events = f.onNoteOn(62, at = 500.0)
-        assertTrue(isShort(events))
+        assertFalse(isShort(events))
         assertTrue(events.contains(FollowEvent.Advanced(0, 1, wrapped = false)))
         assertTrue(events.contains(FollowEvent.Holding(1)))
         assertEquals(1, f.position)
@@ -116,17 +116,17 @@ class TimingPassWaitTests {
     }
 
     @Test
-    fun apartThenReleasedEarlyCountsOneMistake() {
+    fun apartThenReleasedAtWrittenDurationCountsOneMistakeAndHolds() {
         val f = hold(chord())
         f.onNoteOn(60, at = 0.0)
         val done = f.onNoteOn(64, at = 300.0)
         assertTrue(isApart(done))
+        assertTrue(done.contains(FollowEvent.Holding(0)))
         assertTrue(f.holding)
-        val released = f.onNoteOff(60, at = 320.0)
+        val released = f.onNoteOff(60, at = 820.0)
         assertFalse(isShort(released))
-        assertTrue(released.contains(FollowEvent.Advanced(0, 1, wrapped = false)))
-        assertEquals(1, f.position)
-        assertFalse(f.holding)
+        assertFalse(released.contains(FollowEvent.Advanced(0, 1, wrapped = false)))
+        assertEquals(0, f.position)
         assertEquals(1, f.mistakes.size)
         assertTrue(f.mistakes.any { it is FollowEvent.Apart })
     }
@@ -147,7 +147,7 @@ class TimingPassWaitTests {
     }
 
     @Test
-    fun lateRestrikeOfAKeyThatWasUpWhenTheStepPassedIsIgnored() {
+    fun releasedFirstKeyWaitsUntilPressedAgain() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.25), ScoreNote(64, Hand.RIGHT, duration = 0.25))),
@@ -158,16 +158,17 @@ class TimingPassWaitTests {
         val f = hold(score)
         f.onNoteOn(60, at = 0.0)
         f.onNoteOff(60, at = 10.0)
-        f.onNoteOn(64, at = 100.0)
-        assertEquals(1, f.position)
-        assertEquals(listOf(FollowEvent.Ignored), f.onNoteOn(60, at = 120.0))
-        assertEquals(1, f.position)
-        assertTrue(f.mistakes.none { it is FollowEvent.Wrong })
-        assertTrue(f.onNoteOn(67, at = 140.0).contains(FollowEvent.Holding(1)))
+        assertTrue(f.onNoteOn(64, at = 100.0).contains(FollowEvent.Partial(0, setOf(60))))
+        assertEquals(0, f.position)
+        val again = f.onNoteOn(60, at = 120.0)
+        assertTrue(again.contains(FollowEvent.Holding(0)))
+        assertTrue(f.mistakes.isEmpty())
+        assertTrue(f.holding)
+        assertEquals(0, f.position)
     }
 
     @Test
-    fun lateRestrikeIsIgnoredEvenWhenTheNextStepHasTheSameKeys() {
+    fun releasedFirstKeyWaitsEvenWhenTheNextStepHasTheSameKeys() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.25), ScoreNote(64, Hand.RIGHT, duration = 0.25))),
@@ -178,12 +179,12 @@ class TimingPassWaitTests {
         val f = hold(score)
         f.onNoteOn(60, at = 0.0)
         f.onNoteOff(60, at = 10.0)
-        f.onNoteOn(64, at = 100.0)
-        assertEquals(1, f.position)
-        assertEquals(listOf(FollowEvent.Ignored), f.onNoteOn(60, at = 120.0))
-        assertEquals(setOf(60, 64), f.remaining)
-        assertEquals(1, f.position)
-        assertFalse(f.holding)
+        assertTrue(f.onNoteOn(64, at = 100.0).contains(FollowEvent.Partial(0, setOf(60))))
+        assertEquals(0, f.position)
+        val again = f.onNoteOn(60, at = 120.0)
+        assertTrue(again.contains(FollowEvent.Holding(0)))
+        assertEquals(0, f.position)
+        assertTrue(f.holding)
     }
 
     @Test
@@ -235,9 +236,10 @@ class TimingPassWaitTests {
         up.onNoteOn(60, at = 0.0)
         up.onNoteOff(60, at = 10.0)
         val gone = up.onNoteOn(64, at = 300.0)
-        assertTrue(isApart(gone))
-        assertTrue(gone.contains(FollowEvent.Finished(0)))
-        assertTrue(up.finished)
+        assertTrue(gone.contains(FollowEvent.Partial(0, setOf(60))))
+        assertFalse(gone.contains(FollowEvent.Finished(0)))
+        assertFalse(up.finished)
+        assertEquals(0, up.position)
     }
 
     @Test
@@ -265,8 +267,9 @@ class TimingPassWaitTests {
         early.tick(500.0)
         early.onNoteOn(62, at = 500.0)
         early.onNoteOn(65, at = 520.0)
+        // The wrap key at any time finishes the hold and starts the new pass.
         val wrap = early.onNoteOn(60, at = 600.0)
-        assertTrue(isShort(wrap))
+        assertFalse(isShort(wrap))
         assertTrue(wrap.contains(FollowEvent.Advanced(1, 0, wrapped = true)))
         assertEquals(0, early.position)
         assertTrue(wrap.contains(FollowEvent.Holding(0)))
@@ -276,9 +279,14 @@ class TimingPassWaitTests {
         apart.tick(500.0)
         apart.onNoteOn(62, at = 500.0)
         apart.onNoteOff(62, at = 510.0)
-        val passed = apart.onNoteOn(65, at = 800.0)
-        assertTrue(isApart(passed))
-        assertTrue(passed.contains(FollowEvent.Advanced(1, 0, wrapped = true)))
+        val stayed = apart.onNoteOn(65, at = 800.0)
+        assertTrue(stayed.contains(FollowEvent.Partial(1, setOf(62))))
+        assertFalse(stayed.contains(FollowEvent.Advanced(1, 0, wrapped = true)))
+        assertEquals(1, apart.position)
+        apart.onNoteOff(65, at = 810.0)
+        apart.onNoteOn(62, at = 820.0)
+        assertTrue(apart.onNoteOn(65, at = 830.0).contains(FollowEvent.Holding(1)))
+        assertTrue(apart.tick(830.0 + 500).contains(FollowEvent.Advanced(1, 0, wrapped = true)))
         assertEquals(0, apart.position)
     }
 
@@ -317,7 +325,7 @@ class TimingPassWaitTests {
     }
 
     @Test
-    fun lateRestrikeAfterAnApartLoopWrapIsIgnored() {
+    fun releasedKeyOnLoopLastStepWaitsUntilPressedAgain() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.25))),
@@ -330,17 +338,15 @@ class TimingPassWaitTests {
         f.tick(500.0)
         f.onNoteOn(62, at = 500.0)
         f.onNoteOff(62, at = 510.0)
-        val passed = f.onNoteOn(65, at = 800.0)
-        assertTrue(isApart(passed))
-        assertTrue(passed.contains(FollowEvent.Advanced(1, 0, wrapped = true)))
-        assertEquals(0, f.position)
-        assertEquals(listOf(FollowEvent.Ignored), f.onNoteOn(62, at = 820.0))
-        assertEquals(0, f.position)
-        assertEquals(setOf(60), f.remaining)
+        assertTrue(f.onNoteOn(65, at = 800.0).contains(FollowEvent.Partial(1, setOf(62))))
+        assertEquals(1, f.position)
+        val again = f.onNoteOn(62, at = 820.0)
+        assertTrue(again != listOf(FollowEvent.Ignored))
+        assertEquals(1, f.position)
     }
 
     @Test
-    fun skipStillClearsLateIgnore() {
+    fun skipAdvancesPastAPartialChord() {
         val score = Score(
             steps = listOf(
                 ScoreStep(0, 0, 0.0, listOf(ScoreNote(60, Hand.RIGHT, duration = 0.25), ScoreNote(64, Hand.RIGHT, duration = 0.25))),
@@ -352,11 +358,11 @@ class TimingPassWaitTests {
         val f = hold(score)
         f.onNoteOn(60, at = 0.0)
         f.onNoteOff(60, at = 10.0)
-        f.onNoteOn(64, at = 100.0)
-        assertEquals(1, f.position)
+        assertTrue(f.onNoteOn(64, at = 100.0).contains(FollowEvent.Partial(0, setOf(60))))
+        assertEquals(0, f.position)
         f.skip()
-        assertEquals(2, f.position)
-        assertEquals(listOf(FollowEvent.Wrong(2, 60)), f.onNoteOn(60, at = 120.0))
+        assertEquals(1, f.position)
+        assertEquals(listOf(FollowEvent.Wrong(1, 60)), f.onNoteOn(60, at = 120.0))
     }
 
     @Test
@@ -430,7 +436,16 @@ class TimingPassWaitTests {
                 t += (rng.nextInt(400) + 1).toDouble()
                 val before = f.position
                 val events = f.onNoteOn(midi, at = t)
-                if (isApart(events) || isShort(events)) {
+                if (isApart(events)) {
+                    assertTrue("trial $trial apart holds its step and starts its hold", f.position == before && f.holding)
+                    t += 5
+                    for (key in score.expected(score.steps[f.position], HandSelection.RIGHT)) {
+                        f.onNoteOff(key, at = t)
+                    }
+                    assertAtMostOneTimingMistakePerStep(f, trial)
+                    continue
+                }
+                if (isShort(events)) {
                     assertTrue(
                         "trial $trial timing mistake left the cursor on $before",
                         f.finished || f.position != before || f.holding,

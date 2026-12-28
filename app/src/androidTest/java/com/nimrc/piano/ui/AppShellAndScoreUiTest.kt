@@ -169,15 +169,16 @@ class AppShellAndScoreUiTest {
             rule.onAllNodesWithText(wrongPrefix, substring = true).fetchSemanticsNodes().isEmpty()
         }
 
-        // Import a score into PracticeStore and verify it appears in the Pieces sheet.
+        // Import a score into PracticeStore and verify it appears in the two-column pieces sheet.
         val importName = "Test Imported Score"
         val imported = state.store.importScore(importName, "$twinkleXml<!-- ui-test -->", quarterBpm = 90)
         try {
             rule.onNodeWithText(twinkleName).performClick()
             rule.waitForIdle()
-            rule.onNodeWithText(str(R.string.score_section_imported)).assertExists()
+            rule.onNodeWithText(str(R.string.score_section_imported_short)).assertExists()
             rule.onNodeWithText(importName).assertExists()
-            dismissSheet()
+            rule.onNodeWithText(str(R.string.action_done)).performClick()
+            rule.waitForIdle()
         } finally {
             state.store.deleteImport(imported.key)
         }

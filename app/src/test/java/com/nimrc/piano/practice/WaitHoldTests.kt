@@ -44,13 +44,12 @@ class WaitHoldTests {
     }
 
     @Test
-    fun nextKeyTooEarlyIsShortCountsForTheNextStepAndIsNotAWrongKey() {
+    fun nextKeyTooEarlyStartsTheNextStepWithoutAShort() {
         val f = follower(quarters())
         f.onNoteOn(60, at = 0.0)
+        // The hold gate accepts the next step's key at any time; nothing was released early.
         assertEquals(
             listOf(
-                FollowEvent.Cut(0),
-                FollowEvent.Short(0, 62),
                 FollowEvent.Advanced(0, 1, wrapped = false),
                 FollowEvent.Holding(1),
             ),
@@ -87,8 +86,6 @@ class WaitHoldTests {
         f.onNoteOn(60, at = 0.0)
         assertEquals(
             listOf(
-                FollowEvent.Cut(0),
-                FollowEvent.Short(0, 62),
                 FollowEvent.Advanced(0, 2, wrapped = false),
                 FollowEvent.Holding(2),
             ),
@@ -116,8 +113,43 @@ class WaitHoldTests {
         assertEquals(listOf(FollowEvent.Holding(0)), f.onNoteOn(60, at = 0.0))
         f.tick(500.0)
         assertEquals(1, f.position)
-        assertEquals(listOf(FollowEvent.Short(0, 48)), f.onNoteOff(48, at = 600.0))
+        // The early release of the gate key locks it (step 2 is still inside its span);
+        // the short is marked on the step that owns the note.
+        assertTrue(f.onNoteOff(48, at = 600.0).contains(FollowEvent.Short(0, 48)))
+        assertTrue(f.gateLocked)
         assertEquals(1, f.position)
+    }
+
+    @Test
+    fun wrongKeyDuringAHoldIsAttributedToTheNextStep() {
+        val f = follower(quarters())
+        f.onNoteOn(60, at = 0.0)
+        assertTrue(f.holding)
+        assertEquals(listOf(FollowEvent.Wrong(1, 61)), f.onNoteOn(61, at = 100.0))
+        assertEquals(0, f.position)
+        assertTrue(f.holding)
+    }
+
+    @Test
+    fun releasingGateAfterAllGovernedStepsPlayedRecordsShortWithoutLocking() {
+        val score = Score(
+            steps = listOf(
+                ScoreStep(0, 0, 0.0, listOf(ScoreNote(48, Hand.LEFT, duration = 0.5), ScoreNote(60, Hand.RIGHT, duration = 0.25))),
+                ScoreStep(1, 0, 0.25, listOf(ScoreNote(62, Hand.RIGHT, duration = 0.25))),
+                ScoreStep(2, 0, 0.5, listOf(ScoreNote(64, Hand.RIGHT, duration = 0.25))),
+            ),
+            endTime = 0.75,
+        )
+        val f = WaitFollower(score, HandSelection.BOTH, toleranceMs = tol, holdFullBeats = true, msPerWhole = msPerWhole)
+        f.onNoteOn(48, at = 0.0)
+        f.onNoteOn(60, at = 0.0)
+        f.tick(500.0)
+        f.onNoteOn(62, at = 500.0)
+        // All steps in gate's span (steps 0 and 1) are now played; releasing 48 early marks Short without locking.
+        val released = f.onNoteOff(48, at = 550.0)
+        assertEquals(listOf(FollowEvent.Short(0, 48)), released)
+        assertFalse(f.gateLocked)
+        assertTrue(f.holding)
     }
 
     @Test

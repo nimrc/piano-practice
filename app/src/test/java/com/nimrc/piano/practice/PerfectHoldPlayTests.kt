@@ -63,22 +63,46 @@ class PerfectHoldPlayTests {
         var steps = 0
         val expected = score.steps.sumOf { score.expected(it, HandSelection.BOTH).size }
         var struck = 0
+        // Keys already struck for the step the follower sits on (the legato branch strikes
+        // the next step's keys ahead of the loop); re-striking them would cut the hold.
+        var struckFor = -2
+        var struckKeys = mutableSetOf<Int>()
         while (!f.finished) {
             steps++
             assertTrue("$name did not finish", steps < score.steps.size + 5)
             val pos = f.position
             assertTrue("$name position $pos", pos >= 0 && pos in score.steps.indices)
-            for (midi in f.remaining.sorted()) {
+            // Lift keys whose written note has ended before this step's keys are struck:
+            // remaining excludes keys still physically down, and a stale down-time would
+            // mark a clean chord apart.
+            val stepTime = score.steps[pos].time
+            for ((midi, end) in sounding.toList()) {
+                if (end <= stepTime + 1e-9) {
+                    f.onNoteOff(midi, at = t)
+                    sounding.remove(midi)
+                }
+            }
+            if (pos != struckFor) {
+                struckFor = pos
+                struckKeys = mutableSetOf()
+            }
+            val toStrike = score.expected(score.steps[pos], HandSelection.BOTH).sorted().filter { it !in struckKeys }
+            // Lift every colliding key BEFORE the first strike: a stale down-time left in
+            // the chord would mark it apart the moment the subset check passes.
+            for (midi in toStrike) {
                 if (sounding[midi] != null) {
                     f.onNoteOff(midi, at = t)
                     sounding.remove(midi)
                 }
+            }
+            for (midi in toStrike) {
                 val events = f.onNoteOn(midi, at = t)
                 assertTrue(
                     "$name step $pos midi $midi overlap $overlapMs: $events",
                     events.none { it is FollowEvent.Wrong || it is FollowEvent.Apart || it is FollowEvent.Short },
                 )
                 sounding[midi] = score.steps[pos].time + holdDuration(score, pos, midi)
+                struckKeys += midi
                 struck++
             }
             if (f.holding) {
@@ -88,11 +112,22 @@ class PerfectHoldPlayTests {
                 if (overlapMs > 0 && next != null && gate - overlapMs + 1e-9 >= window) {
                     t += gate - overlapMs
                     f.tick(t)
-                    for (midi in score.expected(score.steps[next], HandSelection.BOTH).sorted()) {
+                    for ((midi, end) in sounding.toList()) {
+                        if (end <= score.steps[next].time + 1e-9) {
+                            f.onNoteOff(midi, at = t)
+                            sounding.remove(midi)
+                        }
+                    }
+                    struckFor = next
+                    struckKeys = score.expected(score.steps[next], HandSelection.BOTH).toMutableSet()
+                    val legatoStrike = score.expected(score.steps[next], HandSelection.BOTH).sorted()
+                    for (midi in legatoStrike) {
                         if (sounding[midi] != null) {
                             f.onNoteOff(midi, at = t)
                             sounding.remove(midi)
                         }
+                    }
+                    for (midi in legatoStrike) {
                         val events = f.onNoteOn(midi, at = t)
                         assertTrue(
                             "$name legato step $pos: $events",

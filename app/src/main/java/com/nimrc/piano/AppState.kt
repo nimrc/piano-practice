@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class Source { MIDI, SCREEN }
 
@@ -90,6 +91,17 @@ data class Settings(
             otherHand = if (otherHandMuted) 0f else otherHandVolume / 100f,
             teacher = if (teacherSound) teacherVolume / 100f else 0f,
         )
+
+    companion object {
+        /**
+         * The line under 谱面大小 when the score page draws smaller than [asked] because a whole
+         * system of the piece would not fit this screen at that size; null when it draws at [asked].
+         */
+        fun zoomNote(asked: Int, shown: Int?): String? {
+            if (shown == null || shown >= asked) return null
+            return "屏幕放不下 ${asked}% 的一整行谱，已自动缩小到 ${shown}%"
+        }
+    }
 }
 
 /** Preference keys and defaults. Old teacher/duration keys are ignored so existing installs get the new defaults. */
@@ -132,7 +144,7 @@ object SettingsPrefs {
                 percent = i("passPercent", d.pass.percent),
                 score = i("passScore", d.pass.score),
             ),
-            scoreZoom = i("scoreZoom", d.scoreZoom).coerceIn(80, 140),
+            scoreZoom = i("scoreZoom", d.scoreZoom).coerceIn(80, 180),
             timingTolerance = runCatching { TimingTolerance.valueOf(string("timingTolerance")!!) }.getOrDefault(d.timingTolerance),
             checkDuration = b("holdFullBeats", d.checkDuration),
         )
@@ -252,11 +264,17 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var lastLoadedScore: LoadedScore? = null
         private set
 
+    /**
+     * The score size (%) the score page last drew at: `settings.scoreZoom`, or less where a whole
+     * system of the piece would not fit the page's height (a landscape phone). Null until a score is drawn.
+     */
+    private val _scoreZoomShown = MutableStateFlow<Int?>(null)
+    val scoreZoomShown: StateFlow<Int?> = _scoreZoomShown.asStateFlow()
+
     fun acquireScoreWeb(
         onLoaded: (LoadedScore) -> Unit,
         onError: (String) -> Unit,
         onMeasureTap: (Int) -> Unit = {},
-        onMeasureLongPress: (Int) -> Unit = {},
     ): ScoreWeb {
         scoreOnLoaded = onLoaded
         scoreOnError = onError
@@ -272,14 +290,13 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 scoreOnError(err)
             },
             onMeasureTap = onMeasureTap,
-            onMeasureLongPress = onMeasureLongPress,
+            onShownZoom = { z -> _scoreZoomShown.value = (z * 100.0).roundToInt() },
         ).also {
             it.setTeacherVisible(_settings.value.teacherShown)
             it.setZoom(_settings.value.scoreZoom / 100.0)
             retainedScoreWeb = it
         }
         web.onMeasureTap = onMeasureTap
-        web.onMeasureLongPress = onMeasureLongPress
         return web
     }
 
@@ -288,7 +305,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
         scoreOnError = {}
         retainedScoreWeb?.let {
             it.onMeasureTap = {}
-            it.onMeasureLongPress = {}
         }
     }
 
@@ -417,7 +433,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     // ---- Settings ----
 
     fun updateSettings(f: (Settings) -> Settings) {
-        val s = f(_settings.value)
+        val raw = f(_settings.value)
+        val s = raw.copy(scoreZoom = raw.scoreZoom.coerceIn(80, 180))
         _settings.value = s
         prefs.edit()
             .putString("naming", s.naming.name)

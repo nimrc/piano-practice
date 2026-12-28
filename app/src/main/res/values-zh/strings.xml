@@ -18,6 +18,7 @@
     <string name="action_stop">停止</string>
     <string name="action_delete">删除</string>
     <string name="action_replay">回放</string>
+    <string name="action_done">完成</string>
 
     <!-- MIDI & Devices -->
     <string name="midi_disconnected_snackbar">%1$s 已断开，插回后会自动重连</string>
@@ -54,6 +55,7 @@
     <string name="settings_appearance">外观</string>
     <string name="settings_note_naming">音名</string>
     <string name="settings_score_zoom">谱面大小 %</string>
+    <string name="settings_score_zoom_clamped">屏幕放不下 %1$d%% 的一整行谱，已自动缩小到 %2$d%%</string>
     <string name="settings_prefer_flat">黑键用降号拼写</string>
     <string name="settings_prefer_flat_summary">D♭ 而不是 C♯</string>
     <string name="settings_landmarks">锚点辅助线</string>
@@ -240,7 +242,6 @@
     <string name="error_not_musicxml">不是 MusicXML 文件</string>
     <string name="error_archive_no_musicxml">压缩包里没有 MusicXML</string>
     <string name="error_score_parse_failed">解析失败</string>
-    <string name="error_imported_score_missing">找不到已导入的乐谱文件</string>
     <string name="score_exported_mid">已导出 .mid</string>
     <string name="score_export_failed">导出失败：%1$s</string>
     <string name="score_pass_summary">这一遍：%1$s</string>
@@ -248,7 +249,7 @@
     <string name="score_speed_up_target">"  → 速度提到 ♩ %1$d（原速）"</string>
     <string name="score_reached_target">"  ✓ 已达原速"</string>
     <string name="score_hold">按住</string>
-    <string name="score_loop_restart">从第 %1$d 小节再来一遍</string>
+    <string name="score_loop_restart">从%1$s再来一遍</string>
     <string name="score_wrong_note">错音 %1$s</string>
     <string name="score_wrong_note_expected">错音 %1$s，应弹 %2$s</string>
     <string name="score_not_together">没同时按</string>
@@ -270,13 +271,8 @@
     <string name="score_hit_on_time">%1$s 准</string>
     <string name="score_hit_early">%1$s 快 %2$d ms</string>
     <string name="score_hit_late">%1$s 慢 %2$d ms</string>
-    <string name="score_jumped_to_bar">已跳到第 %1$d 小节</string>
-    <string name="score_loop_cleared">已取消小节循环</string>
-    <string name="score_loop_set_bar">已设为第 %1$d 小节循环</string>
-    <string name="score_loop_set_bar_hint">已循环第 %1$d 小节（长按其他小节可扩展范围）</string>
-    <string name="score_loop_range_status">循环范围：第 %1$d–%2$d 小节</string>
-    <string name="score_hard_spot_none">最近几遍没有错误，换个地方练吧</string>
-    <string name="score_hard_spot_set">练难点：最近几遍第 %1$d 小节错得最多，已设成循环</string>
+    <string name="score_hard_spot_none">最近几遍没有错音和漏弹，换个地方练吧</string>
+    <string name="score_hard_spot_set">练难点：最近几遍%1$s错得最多，已设成循环</string>
     <string name="score_pick_piece">选曲</string>
     <string name="score_prev_piece">上一首</string>
     <string name="score_next_piece">下一首</string>
@@ -288,7 +284,6 @@
     <string name="score_options_title">练习选项</string>
     <string name="score_loading">正在加载乐谱…</string>
     <string name="score_count_in">预备 %1$d</string>
-    <string name="score_loop_pill">循环 %1$d–%2$d ×</string>
     <string name="score_next_piece_pill">下一首 →</string>
     <string name="score_stat_hits">✓ 命中</string>
     <string name="score_stat_misses">○ 漏弹</string>
@@ -297,11 +292,22 @@
     <string name="score_stat_pitch">音准</string>
     <string name="score_stat_rhythm">节奏</string>
     <string name="score_stat_overall">总分</string>
-    <string name="score_pieces_title">曲目</string>
-    <string name="score_section_imported">已导入曲谱</string>
-    <string name="score_imported_musicxml">已导入 MusicXML</string>
+    <string name="score_section_imported_short">导入的乐谱</string>
+    <string name="score_import_button">+ 导入乐谱…</string>
+    <string name="error_imported_score_gone">这份乐谱已经不在了，请重新导入。</string>
+    <string name="score_loading_state">正在加载</string>
+    <string name="score_total_bars_state">共 %1$d 小节</string>
+    <string name="measure_pickup">弱起</string>
+    <string name="measure_pickup_bar">弱起小节</string>
+    <string name="measure_bar_n">第 %1$d 小节</string>
+    <string name="measure_span_pickup_to">弱起%1$s第 %2$d 小节</string>
+    <string name="measure_span_bars">第 %1$d%2$s%3$d 小节</string>
+    <string name="measure_progress_pickup">弱起 / %1$d 小节</string>
+    <string name="measure_progress_bar">第 %1$d / %2$d 小节</string>
+    <string name="measure_progress_spoken">%1$s，共 %2$d 小节</string>
+    <string name="measure_loop_pill_pickup">循环 弱起 ×</string>
+    <string name="measure_loop_pill_span">循环 %1$s–%2$s ×</string>
     <string name="score_section_builtin">内置曲目</string>
-    <string name="score_open_musicxml">打开 MusicXML 文件…</string>
     <string name="score_section_mode">模式</string>
     <string name="score_follow_mode_title">跟弹方式</string>
     <string name="score_follow_mode_wait_summary">等你弹对再往下走</string>
@@ -313,7 +319,6 @@
     <string name="score_skip_note_summary">卡住时往下走一步，记作漏弹</string>
     <string name="score_section_loop">段落</string>
     <string name="score_loop_measures">循环小节</string>
-    <string name="score_loop_measures_summary">第 %1$d – %2$d 小节</string>
     <string name="score_loop_slider_hint">拖动选择要循环的小节</string>
     <string name="score_hard_spot">练难点</string>
     <string name="score_hard_spot_summary">把最近几遍错得最多的小节设成循环</string>
@@ -340,7 +345,6 @@
     <string name="history_mode_tempo">按速度 %1$d%%</string>
     <string name="history_mode_elastic">弹性 %1$d%%</string>
     <string name="history_mode_wait">等待模式</string>
-    <string name="history_loop_bars">" · 第 %1$d–%2$d 小节"</string>
     <string name="result_pitch">音准 %1$d</string>
     <string name="result_rhythm">" · 节奏 %1$d"</string>
     <string name="result_hold">" · 保持 %1$d%%"</string>
