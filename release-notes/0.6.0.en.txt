@@ -1,0 +1,6 @@
+• Added John Thompson's Easiest Piano Course Part Two (小汤2, 91 scores) as a built-in course book, plus four beginner Christmas pieces (Jingle Bells, We Wish You a Merry Christmas, Santa Claus Is Comin' to Town, Rudolph the Red-Nosed Reindeer) and a chord fix in The Entertainer
+• Wait mode hold gates: long notes spanning later steps stay gated for their written duration, stray keys during holds are attributed to the next step (marking only unplayed keys wrong), and hiding the teacher part keeps the follow cursor aligned on student notes
+• Preserved wrong/missed score marks across re-renders, switched score and heat-map loop selection to two taps (third tap cancels while keeping marks), and added printed measure numbers with pickup bars reading Pickup / 弱起 plus a wait-mode measure progress counter
+• Raised score zoom up to 180% with automatic height fitting down to 40% (counting shown teacher staves), an auto-shrink note in Settings, and compact-height title hiding
+• Redesigned the piece picker as a two-column sheet showing imported/built-in pieces alongside the current course book
+• Added full English and Chinese localization with per-app locale support, and updated the app icon to the new piano-keys design (with Material You monochrome support)
