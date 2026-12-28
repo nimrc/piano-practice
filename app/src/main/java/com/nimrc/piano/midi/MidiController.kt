@@ -11,6 +11,7 @@ import android.media.midi.MidiReceiver
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.nimrc.piano.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,7 @@ data class MidiState(
  * the USB device.
  */
 class MidiController(context: Context, private val onMessage: (MidiMessage, Long) -> Unit) {
+    private val appContext = context.applicationContext
     private val manager: MidiManager? = context.getSystemService(MidiManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(MidiState(supported = manager != null))
@@ -106,7 +108,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
         _state.update { it.copy(status = ConnectionStatus.CONNECTING, error = null) }
         m.openBluetoothDevice(bt, { dev ->
             if (dev == null) {
-                _state.update { it.copy(status = ConnectionStatus.NO_DEVICE, error = "蓝牙 MIDI 连接失败") }
+                _state.update { it.copy(status = ConnectionStatus.NO_DEVICE, error = appContext.getString(R.string.midi_error_ble_connect_failed)) }
             } else {
                 attach(dev)
             }
@@ -147,7 +149,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
         m.openDevice(info, { dev ->
             connecting = null
             if (dev == null) {
-                _state.update { it.copy(status = ConnectionStatus.NO_DEVICE, error = "无法打开 ${nameOf(info)}") }
+                _state.update { it.copy(status = ConnectionStatus.NO_DEVICE, error = appContext.getString(R.string.midi_error_cannot_open, nameOf(info))) }
             } else {
                 attach(dev)
             }
@@ -159,7 +161,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
         val out = if (info.outputPortCount > 0) dev.openOutputPort(0) else null
         if (out == null) {
             dev.close()
-            _state.update { it.copy(status = ConnectionStatus.NO_DEVICE, error = "${nameOf(info)} 没有可读的 MIDI 输出") }
+            _state.update { it.copy(status = ConnectionStatus.NO_DEVICE, error = appContext.getString(R.string.midi_error_no_readable_output, nameOf(info))) }
             return
         }
         val parser = MidiParser()
@@ -211,7 +213,7 @@ class MidiController(context: Context, private val onMessage: (MidiMessage, Long
         val p = info.properties
         return p.getString(MidiDeviceInfo.PROPERTY_NAME)
             ?: listOfNotNull(p.getString(MidiDeviceInfo.PROPERTY_MANUFACTURER), p.getString(MidiDeviceInfo.PROPERTY_PRODUCT))
-                .joinToString(" ").ifBlank { "MIDI 设备" }
+                .joinToString(" ").ifBlank { appContext.getString(R.string.midi_device_default_name) }
     }
 
     companion object {

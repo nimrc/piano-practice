@@ -92,37 +92,65 @@ object StaffLayout {
     /** Steps of the bottom and top lines. */
     fun staffRange(clef: Clef): Pair<Int, Int> = if (clef == Clef.TREBLE) 2 to 10 else -10 to -2
 
+    enum class StaffZone { ON_STAFF, BELOW, ABOVE }
+
+    enum class StaffLandmark { MIDDLE_C, TREBLE_G, TREBLE_C, BASS_F, BASS_C }
+
+    data class StaffPosition(
+        val clef: Clef,
+        val zone: StaffZone,
+        val number: Int,
+        val isLine: Boolean,
+        val landmark: StaffLandmark?,
+    )
+
+    fun position(step: Int, clef: Clef): StaffPosition {
+        val (bottom, top) = staffRange(clef)
+        val landmark = when {
+            step == 0 -> StaffLandmark.MIDDLE_C
+            clef == Clef.TREBLE && step == 4 -> StaffLandmark.TREBLE_G
+            clef == Clef.TREBLE && step == 7 -> StaffLandmark.TREBLE_C
+            clef == Clef.BASS && step == -4 -> StaffLandmark.BASS_F
+            clef == Clef.BASS && step == -7 -> StaffLandmark.BASS_C
+            else -> null
+        }
+        return when {
+            step in bottom..top -> {
+                val offset = step - bottom
+                StaffPosition(clef, StaffZone.ON_STAFF, offset / 2 + 1, offset % 2 == 0, landmark)
+            }
+            step < bottom -> {
+                val below = bottom - step
+                StaffPosition(clef, StaffZone.BELOW, ceil(below / 2.0).toInt(), below % 2 == 0, landmark)
+            }
+            else -> {
+                val above = step - top
+                StaffPosition(clef, StaffZone.ABOVE, ceil(above / 2.0).toInt(), above % 2 == 0, landmark)
+            }
+        }
+    }
+
     /**
      * Where a note sits, in words a beginner uses: "高音谱表 · 第 2 线", "低音谱表 · 上加 1 线（中央 C）".
      */
     fun describe(step: Int, clef: Clef): String {
-        val clefName = if (clef == Clef.TREBLE) "高音谱表" else "低音谱表"
-        val (bottom, top) = staffRange(clef)
-        val anchor = landmarkTag(step, clef)
-        val position = when {
-            step in bottom..top -> {
-                val offset = step - bottom
-                "第 ${offset / 2 + 1} ${if (offset % 2 == 0) "线" else "间"}"
-            }
-            step < bottom -> {
-                val below = bottom - step
-                "下加 ${ceil(below / 2.0).toInt()} ${if (below % 2 == 0) "线" else "间"}"
-            }
-            else -> {
-                val above = step - top
-                "上加 ${ceil(above / 2.0).toInt()} ${if (above % 2 == 0) "线" else "间"}"
-            }
+        val pos = position(step, clef)
+        val clefName = if (pos.clef == Clef.TREBLE) "高音谱表" else "低音谱表"
+        val anchor = when (pos.landmark) {
+            StaffLandmark.MIDDLE_C -> "（中央 C）"
+            StaffLandmark.TREBLE_G -> "（高音 G 锚点）"
+            StaffLandmark.TREBLE_C -> "（高音 C 锚点）"
+            StaffLandmark.BASS_F -> "（低音 F 锚点）"
+            StaffLandmark.BASS_C -> "（低音 C 锚点）"
+            null -> ""
         }
-        return "$clefName · $position$anchor"
-    }
-
-    private fun landmarkTag(step: Int, clef: Clef): String = when {
-        step == 0 -> "（中央 C）"
-        clef == Clef.TREBLE && step == 4 -> "（高音 G 锚点）"
-        clef == Clef.TREBLE && step == 7 -> "（高音 C 锚点）"
-        clef == Clef.BASS && step == -4 -> "（低音 F 锚点）"
-        clef == Clef.BASS && step == -7 -> "（低音 C 锚点）"
-        else -> ""
+        val kind = if (pos.isLine) "线" else "间"
+        val positionText = when (pos.zone) {
+            StaffZone.ON_STAFF -> "第 ${pos.number} $kind"
+            StaffZone.BELOW -> "下加 ${pos.number} $kind"
+            StaffZone.ABOVE -> "上加 ${pos.number} $kind"
+        }
+        return "$clefName · $positionText$anchor"
     }
 
     /** Anchor notes drawn as faint guide lines, as on the web page. */

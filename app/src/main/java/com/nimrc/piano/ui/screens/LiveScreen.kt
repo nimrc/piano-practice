@@ -14,22 +14,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
+import com.nimrc.piano.R
 import com.nimrc.piano.midi.Onsets
 import com.nimrc.piano.music.SpelledNote
 import com.nimrc.piano.music.StaffLayout
-import com.nimrc.piano.music.nameChord
+import com.nimrc.piano.music.identifyChord
 import com.nimrc.piano.ui.GrandStaff
 import com.nimrc.piano.ui.Grow
 import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.TestTags
 import com.nimrc.piano.ui.Title
 import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.localizedDescribe
+import com.nimrc.piano.ui.localizedName
 import com.nimrc.piano.ui.theme.LocalTokens
 import io.github.suqi8.coui.kmp.basic.Text
 import com.nimrc.piano.ui.NoteKind
@@ -44,12 +49,13 @@ fun LiveScreen(state: AppState) {
     var onsets by remember { mutableStateOf(Onsets()) }
     OnInput(state) { onsets = onsets.on(it) }
 
+    val context = LocalContext.current
     val shown = onsets.latest
     val live = shown.any { it in sounding }
     val notes = shown.sorted().map { SpelledNote.fromMidi(it, settings.preferFlat) }
     val names = notes.joinToString("  ") { it.label(settings.naming) }
-    val chord = nameChord(shown, settings.naming, settings.preferFlat)
-    val position = notes.singleOrNull()?.let { StaffLayout.describe(it.diatonicStep, StaffLayout.autoClef(it.midi)) }
+    val chord = identifyChord(shown)?.localizedName(context, settings.naming, settings.preferFlat)
+    val position = notes.singleOrNull()?.let { StaffLayout.localizedDescribe(context, it.diatonicStep, StaffLayout.autoClef(it.midi)) }
 
     val chords = buildList {
         onsets.groups.dropLast(1).takeLast(3).forEachIndexed { i, keys ->
@@ -67,7 +73,7 @@ fun LiveScreen(state: AppState) {
         Grow()
         // Lit while the sustain pedal is down; a filled dot, not just a colour change.
         Text(
-            if (pedal) "● 延音踏板" else "○ 延音踏板",
+            stringResource(if (pedal) R.string.live_pedal_down else R.string.live_pedal_up),
             Modifier.testTag(TestTags.LIVE_PEDAL),
             color = if (pedal) t.accent else t.tertiary,
             fontSize = 17.sp,
@@ -89,12 +95,12 @@ fun LiveScreen(state: AppState) {
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    chord ?: position ?: if (shown.isEmpty()) "弹奏键盘，或点下方琴键" else "",
+                    chord ?: position ?: if (shown.isEmpty()) stringResource(R.string.live_prompt) else "",
                     color = if (chord != null) t.accent else t.text,
                     fontSize = if (compact) 18.sp else 24.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                if (chord != null && position == null) Text("${shown.size} 个音", color = t.secondary, fontSize = 15.sp)
+                if (chord != null && position == null) Text(stringResource(R.string.live_note_count, shown.size), color = t.secondary, fontSize = 15.sp)
             }
         }
         GrandStaff(chords, Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp), settings.showLandmarks)

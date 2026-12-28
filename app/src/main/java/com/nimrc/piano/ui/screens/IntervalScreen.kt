@@ -39,10 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
 import com.nimrc.piano.InputEvent
+import com.nimrc.piano.R
 import com.nimrc.piano.music.Interval
 import com.nimrc.piano.music.IntervalDirection
 import com.nimrc.piano.music.SpelledNote
@@ -57,6 +59,7 @@ import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.NoteKind
 import com.nimrc.piano.ui.StaffChord
 import com.nimrc.piano.ui.Stats
+import com.nimrc.piano.ui.labelRes
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -126,15 +129,23 @@ fun IntervalScreen(state: AppState) {
                 good = true
                 wrongKey = null
                 solved = r.question
-                feedback = "正确！${r.question.root.label(settings.naming)} → ${r.question.second.label(settings.naming)} 是${r.question.interval.zh}"
+                feedback = context.getString(
+                    R.string.interval_feedback_correct,
+                    r.question.root.label(settings.naming),
+                    r.question.second.label(settings.naming),
+                    context.getString(r.question.interval.labelRes),
+                )
             }
             is IntervalResult.Wrong -> {
                 good = false
                 wrongKey = r.played
                 feedback = when {
-                    r.played != null -> "错音：${midiLabel(r.played, settings.naming, settings.preferFlat)}"
-                    r.chosen != null -> "不是${r.chosen.zh}，" + if (mode == IntervalMode.EAR) "再听一次" else "再看一次"
-                    else -> "再试一次"
+                    r.played != null -> context.getString(R.string.interval_feedback_wrong_key, midiLabel(r.played, settings.naming, settings.preferFlat))
+                    r.chosen != null -> context.getString(
+                        if (mode == IntervalMode.EAR) R.string.interval_feedback_wrong_ear else R.string.interval_feedback_wrong_visual,
+                        context.getString(r.chosen.labelRes),
+                    )
+                    else -> context.getString(R.string.interval_feedback_retry)
                 }
             }
             else -> Unit
@@ -148,9 +159,13 @@ fun IntervalScreen(state: AppState) {
     LaunchedEffect(q, mode) { if (mode == IntervalMode.EAR) playQuestion(q) }
 
     val prompt = when (mode) {
-        IntervalMode.PLAY_SECOND -> "从 ${q.root.label(settings.naming)} ${q.direction.zh}弹一个 ${q.interval.zh}"
-        IntervalMode.NAME_SHOWN -> "谱上是什么音程？选出名称，或在键盘上弹出这两个音"
-        IntervalMode.EAR -> "听两个音，判断音程"
+        IntervalMode.PLAY_SECOND -> stringResource(
+            if (q.direction == IntervalDirection.UP) R.string.interval_prompt_play_up else R.string.interval_prompt_play_down,
+            q.root.label(settings.naming),
+            stringResource(q.interval.labelRes),
+        )
+        IntervalMode.NAME_SHOWN -> stringResource(R.string.interval_prompt_name)
+        IntervalMode.EAR -> stringResource(R.string.interval_prompt_ear)
     }
     val chords = buildList {
         solved?.let { s ->
@@ -181,11 +196,16 @@ fun IntervalScreen(state: AppState) {
     }
 
     TopBarActions {
-        Segments(IntervalMode.entries.map { it.zh }, IntervalMode.entries.indexOf(mode), { setMode(IntervalMode.entries[it]) }, Modifier.width(if (compact) 340.dp else 400.dp))
+        Segments(IntervalMode.entries.map { stringResource(it.labelRes) }, IntervalMode.entries.indexOf(mode), { setMode(IntervalMode.entries[it]) }, Modifier.width(if (compact) 340.dp else 400.dp))
         Grow()
-        SoftPill(if (compact) null else if (mode == IntervalMode.EAR) "重播" else "听一听", { playQuestion(q) }, icon = COUIIcons.VolumeUp, desc = "听一听")
-        PrimaryPill("下一题", ::next, icon = if (compact) null else COUIIcons.ChevronForward)
-        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "音程选项")
+        SoftPill(
+            if (compact) null else stringResource(if (mode == IntervalMode.EAR) R.string.interval_replay else R.string.interval_listen),
+            { playQuestion(q) },
+            icon = COUIIcons.VolumeUp,
+            desc = stringResource(R.string.interval_listen),
+        )
+        PrimaryPill(stringResource(R.string.interval_next), ::next, icon = if (compact) null else COUIIcons.ChevronForward)
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = stringResource(R.string.interval_options_title))
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -199,7 +219,12 @@ fun IntervalScreen(state: AppState) {
                 val f = feedback
                 if (f != null) FeedbackLine(f, if (good) Mark.CORRECT else Mark.WRONG, size = if (compact) 17.sp else 22.sp)
             }
-            Stats("✓ 正确" to "${quiz.correct}", "✗ 错误" to "${quiz.wrong}", "正确率" to percent(quiz.accuracy), "连对" to "${quiz.streak}")
+            Stats(
+                stringResource(R.string.stat_correct) to "${quiz.correct}",
+                stringResource(R.string.stat_wrong) to "${quiz.wrong}",
+                stringResource(R.string.stat_accuracy) to percent(quiz.accuracy),
+                stringResource(R.string.stat_streak) to "${quiz.streak}",
+            )
         }
         GrandStaff(
             chords,
@@ -215,7 +240,7 @@ fun IntervalScreen(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 for (iv in Interval.entries.filter { it in enabled }) {
-                    SoftPill(iv.zh, { onResult(quiz.answer(iv)) }, Modifier.widthIn(min = if (compact) 64.dp else 96.dp))
+                    SoftPill(stringResource(iv.labelRes), { onResult(quiz.answer(iv)) }, Modifier.widthIn(min = if (compact) 64.dp else 96.dp))
                 }
             }
         }
@@ -228,20 +253,20 @@ fun IntervalScreen(state: AppState) {
         if (mode != IntervalMode.EAR) Keyboard(state, marks = marks, glyphs = glyphs, height = 120.dp)
     }
 
-    GlassSheet(showOptions, "音程选项", { showOptions = false }) {
-        SheetSection("方向")
+    GlassSheet(showOptions, stringResource(R.string.interval_options_title), { showOptions = false }) {
+        SheetSection(stringResource(R.string.interval_section_direction))
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (d in IntervalDirection.entries) {
-                Toggle(d.zh, d in directions, { setDirections(if (d in directions && directions.size > 1) directions - d else directions + d) })
+                Toggle(stringResource(d.labelRes), d in directions, { setDirections(if (d in directions && directions.size > 1) directions - d else directions + d) })
             }
             if (mode != IntervalMode.PLAY_SECOND) {
-                Toggle("和声音程（同时响）", harmonic, { setHarmonic(!harmonic) })
+                Toggle(stringResource(R.string.interval_harmonic), harmonic, { setHarmonic(!harmonic) })
             }
         }
-        SheetSection("音程范围（${enabled.size}）")
+        SheetSection(stringResource(R.string.interval_section_range, enabled.size))
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (iv in Interval.entries) {
-                Toggle(iv.zh, iv in enabled, { setEnabled(if (iv in enabled && enabled.size > 1) enabled - iv else enabled + iv) })
+                Toggle(stringResource(iv.labelRes), iv in enabled, { setEnabled(if (iv in enabled && enabled.size > 1) enabled - iv else enabled + iv) })
             }
         }
     }

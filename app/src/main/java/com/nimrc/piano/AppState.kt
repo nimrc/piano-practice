@@ -21,6 +21,8 @@ import com.nimrc.piano.practice.TimingTolerance
 import com.nimrc.piano.score.LoadedScore
 import com.nimrc.piano.score.MusicXml
 import com.nimrc.piano.score.ScoreWeb
+import com.nimrc.piano.ui.isChineseLocale
+import com.nimrc.piano.ui.localizedLabel
 import com.nimrc.piano.update.UpdateChecker
 import java.io.File
 import kotlin.concurrent.thread
@@ -208,11 +210,13 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     /** Restores the last opened piece from [PracticeStore.lastOpenedPieceKey], or null if missing. */
     fun loadSavedPiece(builtInLoader: (String) -> Piece?): Piece? {
+        val app = getApplication<Application>()
+        val isZh = app.isChineseLocale()
         val key = store.lastOpenedPieceKey ?: return null
         if (key.startsWith("import:")) {
             val xml = store.loadImportedXml(key) ?: return null
             val meta = store.listImports().firstOrNull { it.key == key }
-            return Piece(key, meta?.name ?: "已导入曲谱", xml, meta?.quarterBpm)
+            return Piece(key, meta?.name ?: app.getString(R.string.imported_score_default_name), xml, meta?.quarterBpm)
         }
         if (key.startsWith("builtin:")) {
             return builtInLoader(key)
@@ -227,16 +231,16 @@ class AppState(app: Application) : AndroidViewModel(app) {
             if (idx >= 0) {
                 val e = entries[idx]
                 val xml = runCatching {
-                    MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
+                    MusicXml.decode(app.assets.open("scores/${e.file}").use { it.readBytes() })
                 }.getOrNull() ?: return null
-                return Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(b, idx))
+                return Piece(e.storeKey, e.localizedLabel(isZh), xml, e.bpm, e.studentHand, CourseRef(b, idx))
             }
         }
         val customBook = coursePacks.list().firstOrNull { it.id == bookId && it.builtin == null } ?: return null
         val entry = coursePacks.entries(customBook) { null }.firstOrNull { it.id == entryId } ?: return null
         val bytes = coursePacks.readScoreBytes(customBook, entry.file) { null } ?: return null
         val xml = runCatching { MusicXml.decode(bytes) }.getOrNull() ?: return null
-        return Piece(entry.storeKey, entry.label, xml, entry.bpm, entry.studentHand, null)
+        return Piece(entry.storeKey, entry.localizedLabel(isZh), xml, entry.bpm, entry.studentHand, null)
     }
 
     // Retained ScoreWeb across tab switches so OSMD does not reload on tab re-entry.
@@ -317,11 +321,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     /** Opens entry [index] of [book] in 跟弹; false when its file is missing. */
     fun openCourse(book: Book, index: Int): Boolean {
+        val app = getApplication<Application>()
         val e = course(book).getOrNull(index) ?: return false
         val xml = runCatching {
-            MusicXml.decode(getApplication<Application>().assets.open("scores/${e.file}").use { it.readBytes() })
+            MusicXml.decode(app.assets.open("scores/${e.file}").use { it.readBytes() })
         }.getOrNull() ?: return false
-        setPiece(Piece(e.storeKey, e.label, xml, e.bpm, e.studentHand, CourseRef(book, index)))
+        setPiece(Piece(e.storeKey, e.localizedLabel(app.isChineseLocale()), xml, e.bpm, e.studentHand, CourseRef(book, index)))
         store.saveCourse(book.id, store.course(book.id).copy(lastOpened = e.id))
         return true
     }

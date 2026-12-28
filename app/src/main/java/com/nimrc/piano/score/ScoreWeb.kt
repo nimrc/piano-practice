@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import com.nimrc.piano.R
 import com.nimrc.piano.practice.Hand
 import com.nimrc.piano.practice.Score
 import com.nimrc.piano.practice.ScoreNote
@@ -28,6 +29,7 @@ class ScoreWeb(
     var onMeasureTap: (Int) -> Unit = {},
     var onMeasureLongPress: (Int) -> Unit = {},
 ) {
+    private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
     private val queue = mutableListOf<String>()
@@ -104,7 +106,7 @@ class ScoreWeb(
         @JavascriptInterface
         fun onLoaded(json: String) {
             val parsed = runCatching { parse(json) }
-            main.post { parsed.fold(onLoaded) { onError(it.message ?: "解析失败") } }
+            main.post { parsed.fold(onLoaded) { onError(it.message ?: appContext.getString(R.string.error_score_parse_failed)) } }
         }
 
         @JavascriptInterface

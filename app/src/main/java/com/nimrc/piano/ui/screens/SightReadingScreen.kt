@@ -22,11 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
 import com.nimrc.piano.InputEvent
+import com.nimrc.piano.R
 import com.nimrc.piano.music.Clef
 import com.nimrc.piano.music.KeySignature
 import com.nimrc.piano.music.SpelledNote
@@ -52,6 +54,8 @@ import com.nimrc.piano.ui.StaffChord
 import com.nimrc.piano.ui.Stats
 import com.nimrc.piano.ui.Toggle
 import com.nimrc.piano.ui.TopBarActions
+import com.nimrc.piano.ui.labelRes
+import com.nimrc.piano.ui.localizedDescribe
 import com.nimrc.piano.ui.theme.LocalTokens
 import io.github.suqi8.coui.kmp.basic.RangeSlider
 import io.github.suqi8.coui.kmp.basic.Text
@@ -127,8 +131,12 @@ fun SightReadingScreen(state: AppState) {
     var wrongKey by remember(session) { mutableStateOf<Int?>(null) }
     var hitFlash by remember(session) { mutableStateOf<Pair<List<SpelledNote>, Clef>?>(null) }
     var message by remember(session) {
-        mutableStateOf(if (sightMode == SightMode.SINGLE) "看谱弹出第一个音" else "看谱弹出目标${sightMode.zh}")
+        mutableStateOf(
+            if (sightMode == SightMode.SINGLE) context.getString(R.string.sight_prompt_single)
+            else context.getString(R.string.sight_prompt_multi, context.getString(sightMode.labelRes)),
+        )
     }
+    var messageMark by remember(session) { mutableStateOf(Mark.INFO) }
 
     OnInput(state) { e ->
         if (e !is InputEvent.NoteOn) return@OnInput
@@ -137,15 +145,18 @@ fun SightReadingScreen(state: AppState) {
                 hitFlash = j.target.notes to j.target.clef
                 wrongKey = null
                 val names = j.target.notes.joinToString(" ") { it.label(settings.naming) }
-                message = "正确！$names · ${j.reactionMs} ms"
+                message = context.getString(R.string.sight_feedback_correct, names, j.reactionMs)
+                messageMark = Mark.CORRECT
             }
             is Judgement.Partial -> {
                 wrongKey = null
-                message = "已按对 ${j.played.size}/${j.target.notes.size} 个音，继续补齐"
+                message = context.getString(R.string.sight_feedback_partial, j.played.size, j.target.notes.size)
+                messageMark = Mark.CORRECT
             }
             is Judgement.Wrong -> {
                 wrongKey = j.played
-                message = "错音：你弹的是 ${midiLabel(j.played, settings.naming, keySignature.preferFlat || settings.preferFlat)}，再试一次"
+                message = context.getString(R.string.sight_feedback_wrong, midiLabel(j.played, settings.naming, keySignature.preferFlat || settings.preferFlat))
+                messageMark = Mark.WRONG
             }
         }
         version++
@@ -185,12 +196,12 @@ fun SightReadingScreen(state: AppState) {
     var showOptions by remember { mutableStateOf(false) }
 
     TopBarActions {
-        Segments(ClefChoice.entries.map { it.zh }, ClefChoice.entries.indexOf(clef), { setClef(ClefChoice.entries[it]) }, Modifier.width(if (compact) 220.dp else 300.dp))
-        Toggle("显示音名", hint, { setHint(!hint) })
+        Segments(ClefChoice.entries.map { stringResource(it.labelRes) }, ClefChoice.entries.indexOf(clef), { setClef(ClefChoice.entries[it]) }, Modifier.width(if (compact) 220.dp else 300.dp))
+        Toggle(stringResource(R.string.sight_show_names), hint, { setHint(!hint) })
         Grow()
-        SoftPill(if (compact) null else "听目标音", { state.playReference(target.notes.map { it.midi }) }, icon = COUIIcons.VolumeUp, desc = "听目标音")
-        SoftPill("跳过", { session.skip(); wrongKey = null; version++ })
-        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "识谱选项")
+        SoftPill(if (compact) null else stringResource(R.string.sight_listen_target), { state.playReference(target.notes.map { it.midi }) }, icon = COUIIcons.VolumeUp, desc = stringResource(R.string.sight_listen_target))
+        SoftPill(stringResource(R.string.sight_skip), { session.skip(); wrongKey = null; version++ })
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = stringResource(R.string.sight_options_title))
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -201,15 +212,17 @@ fun SightReadingScreen(state: AppState) {
         ) {
             FeedbackLine(
                 message,
-                when {
-                    wrongKey != null -> Mark.WRONG
-                    message.startsWith("正确") || message.startsWith("已按对") -> Mark.CORRECT
-                    else -> Mark.INFO
-                },
+                if (wrongKey != null) Mark.WRONG else messageMark,
                 Modifier.weight(1f),
                 size = if (compact) 18.sp else 26.sp,
             )
-            Stats("✓ 正确" to "${session.correct}", "✗ 错误" to "${session.wrong}", "正确率" to percent(session.accuracy), "连对" to "${session.streak}", "平均反应" to (session.averageReactionMs?.let { "%.1fs".format(it / 1000.0) } ?: "--"))
+            Stats(
+                stringResource(R.string.stat_correct) to "${session.correct}",
+                stringResource(R.string.stat_wrong) to "${session.wrong}",
+                stringResource(R.string.stat_accuracy) to percent(session.accuracy),
+                stringResource(R.string.stat_streak) to "${session.streak}",
+                stringResource(R.string.stat_avg_reaction) to (session.averageReactionMs?.let { "%.1fs".format(it / 1000.0) } ?: "--"),
+            )
         }
         GrandStaff(
             chords,
@@ -220,7 +233,7 @@ fun SightReadingScreen(state: AppState) {
         )
         if (hint) {
             Text(
-                target.notes.joinToString(" · ") { StaffLayout.describe(it.diatonicStep, target.clef) },
+                target.notes.joinToString(" · ") { StaffLayout.localizedDescribe(context, it.diatonicStep, target.clef) },
                 Modifier.padding(horizontal = 20.dp),
                 color = t.secondary,
                 fontSize = 16.sp,
@@ -241,25 +254,25 @@ fun SightReadingScreen(state: AppState) {
         Keyboard(state, low = minOf(36, allowed.first), high = maxOf(84, allowed.last).coerceAtMost(96), marks = marks, glyphs = glyphs)
     }
 
-    GlassSheet(showOptions, "识谱选项", { showOptions = false }) {
-        SheetSection("题型")
+    GlassSheet(showOptions, stringResource(R.string.sight_options_title), { showOptions = false }) {
+        SheetSection(stringResource(R.string.sight_section_mode))
         Segments(
-            SightMode.entries.map { it.zh },
+            SightMode.entries.map { stringResource(it.labelRes) },
             SightMode.entries.indexOf(sightMode),
             { setSightMode(SightMode.entries[it]) },
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
-        SheetSection("调号")
+        SheetSection(stringResource(R.string.sight_section_key))
         FlowRow(
             Modifier.padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (k in KeySignature.entries) {
-                Toggle(k.zh, keySignature == k, { setKeySignature(k) })
+                Toggle(stringResource(k.labelRes), keySignature == k, { setKeySignature(k) })
             }
         }
-        SheetSection("音域 ${midiLabel(range.first, settings.naming)} – ${midiLabel(range.second, settings.naming)}")
+        SheetSection(stringResource(R.string.sight_section_range, midiLabel(range.first, settings.naming), midiLabel(range.second, settings.naming)))
         RangeSlider(
             value = whites.indexOf(range.first).coerceAtLeast(0).toFloat()..whites.indexOf(range.second).coerceAtLeast(0).toFloat(),
             onValueChange = { r ->
@@ -271,7 +284,7 @@ fun SightReadingScreen(state: AppState) {
             valueRange = 0f..(whites.size - 1).toFloat(),
             steps = whites.size - 2,
         )
-        SheetSection("音符")
-        Row(Modifier.padding(horizontal = 16.dp)) { Toggle("含升降号", accidentals, { setAccidentals(!accidentals) }) }
+        SheetSection(stringResource(R.string.sight_section_notes))
+        Row(Modifier.padding(horizontal = 16.dp)) { Toggle(stringResource(R.string.sight_include_accidentals), accidentals, { setAccidentals(!accidentals) }) }
     }
 }

@@ -4,7 +4,7 @@
 
 A beginner piano practice app for Android. Plug in a USB (or Bluetooth) MIDI keyboard, or use the on-screen keyboard, and practise reading notes, playing along with scores, working through the Beyer and Thompson courses, training intervals and keeping time. Every input comes from MIDI or touch; there is no microphone pitch detection.
 
-> The app's interface is in Chinese. Tab names below are given as English (中文).
+> The app's interface supports English (default) and Chinese (`values-zh`), following the device language (or Android 13+ per-app language settings).
 
 ## Features
 
