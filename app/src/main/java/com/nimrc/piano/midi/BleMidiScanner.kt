@@ -12,6 +12,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import com.nimrc.piano.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,7 @@ data class BleScanState(val scanning: Boolean = false, val found: List<BleCandid
 
 /** Scans for BLE MIDI keyboards (MIDI service UUID); connecting goes through MidiManager. */
 class BleMidiScanner(context: Context) {
+    private val appContext = context.applicationContext
     private val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
     private val handler = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(BleScanState())
@@ -39,7 +41,7 @@ class BleMidiScanner(context: Context) {
         }
 
         override fun onScanFailed(errorCode: Int) {
-            _state.update { it.copy(scanning = false, error = "蓝牙扫描失败 ($errorCode)") }
+            _state.update { it.copy(scanning = false, error = appContext.getString(R.string.ble_error_scan_failed, errorCode)) }
         }
     }
 
@@ -47,7 +49,7 @@ class BleMidiScanner(context: Context) {
     fun start() {
         val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner
         if (scanner == null) {
-            _state.update { it.copy(error = "蓝牙未开启") }
+            _state.update { it.copy(error = appContext.getString(R.string.ble_error_disabled)) }
             return
         }
         _state.value = BleScanState(scanning = true)

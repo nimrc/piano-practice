@@ -79,8 +79,14 @@ class RepeatsAndMeterTest {
         val played = mutableListOf<Int>()
         repeat(8) {
             played += f.position
-            val e = f.onNoteOn(f.remaining.single())
-            if (it == 7) assertEquals(listOf(FollowEvent.Advanced(23, 16, wrapped = true)), e)
+            // Strike the step's keys and lift them: remaining now excludes keys still
+            // physically down, so a repeated note must be struck fresh.
+            val keys = f.remaining.sorted()
+            assertTrue("step ${f.position} has keys to strike", keys.isNotEmpty())
+            val events = mutableListOf<FollowEvent>()
+            for (midi in keys) events += f.onNoteOn(midi)
+            if (it == 7) assertEquals(listOf(FollowEvent.Advanced(23, 16, wrapped = true)), events)
+            for (midi in keys) f.onNoteOff(midi)
         }
         assertEquals((16..23).toList(), played)
     }
@@ -89,8 +95,12 @@ class RepeatsAndMeterTest {
     fun waitModeWithoutLoopGoesThroughEveryRepeat() {
         val f = WaitFollower(score, HandSelection.BOTH)
         var n = 0
-        while (!f.finished) {
-            f.onNoteOn(f.remaining.single())
+        while (!f.finished && n < 30) {
+            val keys = f.remaining.sorted()
+            assertTrue("step ${f.position} has keys to strike", keys.isNotEmpty())
+            if (keys.isEmpty()) break
+            for (midi in keys) f.onNoteOn(midi)
+            for (midi in keys) f.onNoteOff(midi)
             n++
         }
         assertEquals(24, n)

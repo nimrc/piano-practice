@@ -3,12 +3,18 @@ package com.nimrc.piano.score
 import java.io.ByteArrayInputStream
 import java.util.zip.ZipInputStream
 
+class MusicXmlException(val reason: Reason, message: String) : IllegalArgumentException(message) {
+    enum class Reason { NOT_MUSICXML, NO_MUSICXML_IN_ARCHIVE }
+}
+
 /** Reads .musicxml/.xml text or a compressed .mxl into MusicXML text. */
 object MusicXml {
     fun decode(bytes: ByteArray): String {
         if (bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) return unzip(bytes)
         val text = bytes.toString(Charsets.UTF_8).removePrefix("﻿")
-        require(text.contains("<score-partwise") || text.contains("<score-timewise")) { "不是 MusicXML 文件" }
+        if (!text.contains("<score-partwise") && !text.contains("<score-timewise")) {
+            throw MusicXmlException(MusicXmlException.Reason.NOT_MUSICXML, "Not a MusicXML file")
+        }
         return text
     }
 
@@ -27,7 +33,7 @@ object MusicXml {
             ?: entries.entries.firstOrNull { (name, _) ->
                 !name.startsWith("META-INF/") && (name.endsWith(".xml") || name.endsWith(".musicxml"))
             }?.value
-            ?: throw IllegalArgumentException("压缩包里没有 MusicXML")
+            ?: throw MusicXmlException(MusicXmlException.Reason.NO_MUSICXML_IN_ARCHIVE, "No MusicXML file in archive")
         return decode(data)
     }
 }

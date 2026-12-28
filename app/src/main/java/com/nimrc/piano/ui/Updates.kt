@@ -16,10 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimrc.piano.AppState
+import com.nimrc.piano.R
 import com.nimrc.piano.ui.theme.LocalTokens
 import com.nimrc.piano.update.UpdateInfo
 import com.nimrc.piano.update.UpdateState
@@ -57,8 +59,8 @@ fun UpdateSheet(state: AppState) {
     val info = shown ?: return
     val language = LocalConfiguration.current.locales[0].language
     val download = rememberOpenDownload()
-    GlassSheet(offered != null, "钢琴练习 ${info.versionName} 可以更新了", onDismiss = { closed = info.versionCode }) {
-        info.sizeText()?.let { Text("下载后由系统安装器覆盖安装 · $it", Modifier.padding(horizontal = RowInset), color = t.secondary, fontSize = 14.sp) }
+    GlassSheet(offered != null, stringResource(R.string.update_available_title, info.versionName), onDismiss = { closed = info.versionCode }) {
+        info.sizeText()?.let { Text(stringResource(R.string.update_size_hint, it), Modifier.padding(horizontal = RowInset), color = t.secondary, fontSize = 14.sp) }
         info.notesFor(language).takeIf { it.isNotEmpty() }?.let { notes ->
             PaperCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(notes, color = t.text, fontSize = 16.sp, lineHeight = 24.sp)
@@ -69,32 +71,32 @@ fun UpdateSheet(state: AppState) {
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SoftPill("跳过此版本", { state.updates.skip(info) })
-            PrimaryPill("下载", { download(info); closed = info.versionCode })
+            SoftPill(stringResource(R.string.update_skip), { state.updates.skip(info) })
+            PrimaryPill(stringResource(R.string.update_download), { download(info); closed = info.versionCode })
         }
     }
 }
 
-/** The settings sheet's 关于 section: the installed version and a manual check, which downloads once one is found. */
+/** The settings sheet's About section: the installed version and a manual check, which downloads once one is found. */
 @Composable
 fun AboutSection(state: AppState) {
     val context = LocalContext.current
     val update by state.updates.state.collectAsStateWithLifecycle()
     val download = rememberOpenDownload()
     val installed = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-    SheetSection("关于")
+    SheetSection(stringResource(R.string.about_section))
     PaperCard(padding = 0.dp) {
         CardListGroup {
-            item { BasicComponent(title = "版本", endActions = { Text(installed, color = LocalTokens.current.secondary, fontSize = 15.sp) }) }
+            item { BasicComponent(title = stringResource(R.string.about_version), endActions = { Text(installed, color = LocalTokens.current.secondary, fontSize = 15.sp) }) }
             item {
                 BasicComponent(
-                    title = "检查更新",
+                    title = stringResource(R.string.about_check_updates),
                     summary = when (val u = update) {
                         UpdateState.Idle -> null
-                        UpdateState.Checking -> "正在检查…"
-                        UpdateState.UpToDate -> "已是最新版本"
-                        UpdateState.Failed -> "检查失败，请稍后再试"
-                        is UpdateState.Available -> "发现新版本 ${u.info.versionName}，点按下载"
+                        UpdateState.Checking -> stringResource(R.string.about_checking)
+                        UpdateState.UpToDate -> stringResource(R.string.about_up_to_date)
+                        UpdateState.Failed -> stringResource(R.string.about_check_failed)
+                        is UpdateState.Available -> stringResource(R.string.about_new_version_available, u.info.versionName)
                     },
                     onClick = {
                         when (val u = update) {

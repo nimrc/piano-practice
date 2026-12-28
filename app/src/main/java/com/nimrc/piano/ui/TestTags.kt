@@ -21,6 +21,7 @@ object TestTags {
     const val LOOP_PILL = "loop_pill"
     const val NEXT_PIECE_PILL = "next_piece_pill"
     const val SCORE_WEB = "score_web"
+    const val SCORE_PROGRESS = "score_progress"
     const val ROBOT_HANDS = "robot_hands"
     const val FEEDBACK_LINE = "feedback_line"
     const val LIVE_NOTE_TITLE = "live_note_title"

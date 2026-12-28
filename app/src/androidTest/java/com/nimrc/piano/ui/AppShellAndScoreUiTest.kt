@@ -1,5 +1,6 @@
 package com.nimrc.piano.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -12,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nimrc.piano.AppState
 import com.nimrc.piano.MainActivity
 import com.nimrc.piano.Piece
+import com.nimrc.piano.R
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -25,14 +27,17 @@ class AppShellAndScoreUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    private fun str(@StringRes id: Int, vararg args: Any): String = rule.activity.getString(id, *args)
+
     private fun navigateTo(tab: Tab) {
         rule.onNodeWithTag(TestTags.railTab(tab.name)).performClick()
         rule.waitForIdle()
     }
 
     private fun waitForScoreLoaded() {
+        val loading = str(R.string.score_loading)
         rule.waitUntil(timeoutMillis = 15_000L) {
-            rule.onAllNodesWithText("正在加载乐谱…").fetchSemanticsNodes().isEmpty()
+            rule.onAllNodesWithText(loading).fetchSemanticsNodes().isEmpty()
         }
         rule.waitForIdle()
     }
@@ -64,23 +69,23 @@ class AppShellAndScoreUiTest {
         navigateTo(Tab.SCORE)
         waitForScoreLoaded()
 
-        // Switch follow mode to 弹性 via 练习选项 sheet.
-        rule.onNodeWithContentDescription("练习选项").performClick()
+        // Switch follow mode to Elastic via Practice Options sheet.
+        rule.onNodeWithContentDescription(str(R.string.score_options_title)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("弹性").performClick()
+        rule.onNodeWithText(str(R.string.follow_mode_elastic)).performClick()
         rule.waitForIdle()
         dismissSheet()
 
-        rule.onNodeWithText("开始").assertExists()
+        rule.onNodeWithText(str(R.string.action_start)).assertExists()
 
-        // Switch away to 节拍器 and return to 跟弹: state and loaded score must survive.
+        // Switch away to Metronome and return to Score: state and loaded score must survive.
         navigateTo(Tab.METRONOME)
         navigateTo(Tab.SCORE)
 
-        rule.onNodeWithText("开始").assertExists()
+        rule.onNodeWithText(str(R.string.action_start)).assertExists()
         assertTrue(
             "Expected retained ScoreWeb to avoid reloading",
-            rule.onAllNodesWithText("正在加载乐谱…").fetchSemanticsNodes().isEmpty(),
+            rule.onAllNodesWithText(str(R.string.score_loading)).fetchSemanticsNodes().isEmpty(),
         )
     }
 
@@ -89,12 +94,12 @@ class AppShellAndScoreUiTest {
         rule.onNodeWithTag(TestTags.SETTINGS_BTN).performClick()
         rule.waitForIdle()
 
-        rule.onNodeWithText("教程过关标准").assertExists()
+        rule.onNodeWithText(str(R.string.settings_section_pass)).assertExists()
         rule.onNodeWithText("拜厄过关标准").assertDoesNotExist()
-        rule.onNodeWithText("谱面大小 %").assertExists()
-        rule.onNodeWithText("判定松紧度").assertExists()
-        rule.onNodeWithText("按足拍数").assertExists()
-        rule.onNodeWithText("练琴统计").assertExists()
+        rule.onNodeWithText(str(R.string.settings_score_zoom)).assertExists()
+        rule.onNodeWithText(str(R.string.settings_timing_tolerance)).assertExists()
+        rule.onNodeWithText(str(R.string.settings_check_duration)).assertExists()
+        rule.onNodeWithText(str(R.string.settings_section_stats)).assertExists()
 
         dismissSheet()
     }
@@ -107,8 +112,9 @@ class AppShellAndScoreUiTest {
 
         // Ensure Twinkle (90 bpm, starts on C3+C4) is active for deterministic assertions.
         val twinkleXml = rule.activity.assets.open("scores/twinkle.musicxml").bufferedReader().use { it.readText() }
+        val twinkleName = if (rule.activity.isChineseLocale()) "小星星" else "Twinkle, Twinkle, Little Star"
         rule.runOnUiThread {
-            state.setPiece(Piece("builtin:twinkle.musicxml", "小星星", twinkleXml, 90))
+            state.setPiece(Piece("builtin:twinkle.musicxml", twinkleName, twinkleXml, 90))
         }
 
         navigateTo(Tab.SCORE)
@@ -136,22 +142,23 @@ class AppShellAndScoreUiTest {
             readoutText().contains(if (initialSpeed.contains("60")) "60" else "90"),
         )
 
-        // Switch follow mode across 弹性 -> 按速度 -> 等待 in 练习选项.
-        rule.onNodeWithContentDescription("练习选项").performClick()
+        // Switch follow mode across Elastic -> Tempo -> Wait in Practice Options.
+        rule.onNodeWithContentDescription(str(R.string.score_options_title)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("弹性").performClick()
+        rule.onNodeWithText(str(R.string.follow_mode_elastic)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("按速度").performClick()
+        rule.onNodeWithText(str(R.string.follow_mode_tempo)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("等待").performClick()
+        rule.onNodeWithText(str(R.string.follow_mode_wait)).performClick()
         rule.waitForIdle()
         dismissSheet()
 
         // Inject a wrong MIDI note then the expected first-step chord (C3=48, C4=60) in Wait mode.
+        val wrongPrefix = str(R.string.score_wrong_note, "C♯4")
         state.injectMidi(byteArrayOf(0x90.toByte(), 61.toByte(), 90.toByte()))
         state.injectMidi(byteArrayOf(0x80.toByte(), 61.toByte(), 0.toByte()))
         rule.waitUntil(timeoutMillis = 3_000L) {
-            rule.onAllNodesWithText("错音", substring = true).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText(wrongPrefix, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
 
         state.injectMidi(byteArrayOf(0x90.toByte(), 48.toByte(), 90.toByte()))
@@ -159,18 +166,19 @@ class AppShellAndScoreUiTest {
         state.injectMidi(byteArrayOf(0x80.toByte(), 48.toByte(), 0.toByte()))
         state.injectMidi(byteArrayOf(0x80.toByte(), 60.toByte(), 0.toByte()))
         rule.waitUntil(timeoutMillis = 3_000L) {
-            rule.onAllNodesWithText("错音", substring = true).fetchSemanticsNodes().isEmpty()
+            rule.onAllNodesWithText(wrongPrefix, substring = true).fetchSemanticsNodes().isEmpty()
         }
 
-        // Import a score into PracticeStore and verify it appears in the 曲目 sheet.
-        val importName = "测试导入曲谱"
+        // Import a score into PracticeStore and verify it appears in the two-column pieces sheet.
+        val importName = "Test Imported Score"
         val imported = state.store.importScore(importName, "$twinkleXml<!-- ui-test -->", quarterBpm = 90)
         try {
-            rule.onNodeWithText("小星星").performClick()
+            rule.onNodeWithText(twinkleName).performClick()
             rule.waitForIdle()
-            rule.onNodeWithText("已导入曲谱").assertExists()
+            rule.onNodeWithText(str(R.string.score_section_imported_short)).assertExists()
             rule.onNodeWithText(importName).assertExists()
-            dismissSheet()
+            rule.onNodeWithText(str(R.string.action_done)).performClick()
+            rule.waitForIdle()
         } finally {
             state.store.deleteImport(imported.key)
         }

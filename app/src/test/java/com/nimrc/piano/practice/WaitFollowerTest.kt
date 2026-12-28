@@ -45,7 +45,7 @@ class WaitFollowerTest {
     }
 
     @Test
-    fun chordOutsideToleranceIsApartAndStillPasses() {
+    fun chordOutsideToleranceIsApartAndTheStepGoesOn() {
         val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0)
         f.onNoteOn(60)
         f.onNoteOn(64)
@@ -59,18 +59,18 @@ class WaitFollowerTest {
     }
 
     @Test
-    fun firstChordKeyReleasedBeforeTheSecondIsApartAndStillPasses() {
+    fun firstChordKeyReleasedBeforeTheSecondSimplyWaitsForIt() {
         val f = WaitFollower(score, HandSelection.RIGHT, toleranceMs = 180.0)
         f.onNoteOn(60)
         f.onNoteOn(64)
         f.onNoteOn(72, at = 0.0)
         f.onNoteOff(72, at = 20.0)
-        assertEquals(
-            listOf(FollowEvent.Apart(2), FollowEvent.Advanced(2, 4, wrapped = false)),
-            f.onNoteOn(67, at = 40.0),
-        )
+        // A released key no longer counts: the chord waits for it instead of going apart.
+        assertEquals(listOf(FollowEvent.Partial(2, setOf(72))), f.onNoteOn(67, at = 40.0))
+        assertEquals(2, f.position)
+        assertTrue(f.mistakes.isEmpty())
+        assertEquals(listOf(FollowEvent.Advanced(2, 4, wrapped = false)), f.onNoteOn(72, at = 50.0))
         assertEquals(4, f.position)
-        assertEquals(1, f.mistakes.size)
     }
 
     @Test

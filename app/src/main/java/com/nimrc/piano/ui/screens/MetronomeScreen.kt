@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,11 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nimrc.piano.AppState
 import com.nimrc.piano.InputEvent
+import com.nimrc.piano.R
 import com.nimrc.piano.practice.Rhythm
 import com.nimrc.piano.practice.RhythmHit
 import com.nimrc.piano.practice.TapTempo
 import com.nimrc.piano.ui.LocalCompact
 import com.nimrc.piano.ui.TestTags
+import com.nimrc.piano.ui.localizedVerdict
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.text.TextStyle
@@ -167,8 +170,8 @@ fun MetronomeScreen(state: AppState) {
             Toggle("$b/$u", beats == b && unit == u, { setTimeSig(b, u) })
         }
         Grow()
-        PrimaryPill(if (running) "停止" else "开始", { running = !running }, icon = if (running) COUIIcons.Pause else COUIIcons.Play)
-        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = "节拍器选项")
+        PrimaryPill(stringResource(if (running) R.string.action_stop else R.string.action_start), { running = !running }, icon = if (running) COUIIcons.Pause else COUIIcons.Play)
+        SoftPill(null, { showOptions = true }, icon = COUIIcons.More, desc = stringResource(R.string.metronome_options_title))
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -226,7 +229,7 @@ fun MetronomeScreen(state: AppState) {
                 if (detect) {
                     val last = hits.lastOrNull()
                     FeedbackLine(
-                        last?.verdict ?: if (running) "跟着拍子弹任意键" else "开始节拍器后弹键",
+                        last?.localizedVerdict(context) ?: stringResource(if (running) R.string.metronome_prompt_running else R.string.metronome_prompt_idle),
                         when {
                             last == null -> Mark.INFO
                             abs(last.deviationMs) <= Rhythm.ON_TIME_MS -> Mark.CORRECT
@@ -238,33 +241,55 @@ fun MetronomeScreen(state: AppState) {
                     if (hits.isNotEmpty()) {
                         val mean = hits.map { it.deviationMs }.average()
                         val spread = hits.map { abs(it.deviationMs) }.average()
-                        Text("最近 ${hits.size} 次：平均 ${if (mean < 0) "快" else "慢"} ${abs(mean).roundToInt()} ms，平均偏差 ${spread.roundToInt()} ms", color = t.secondary, fontSize = 16.sp)
+                        Text(
+                            stringResource(
+                                if (mean < 0) R.string.metronome_stats_early else R.string.metronome_stats_late,
+                                hits.size,
+                                abs(mean).roundToInt(),
+                                spread.roundToInt(),
+                            ),
+                            color = t.secondary,
+                            fontSize = 16.sp,
+                        )
                         DeviationStrip(hits)
                     }
                 } else {
-                    Text("节奏检测已关闭（选项里可开）", color = t.secondary, fontSize = 16.sp)
+                    Text(stringResource(R.string.metronome_detect_off), color = t.secondary, fontSize = 16.sp)
                 }
             }
         }
         Keyboard(state, low = 48, high = 72, height = 110.dp)
     }
 
-    GlassSheet(showOptions, "节拍器选项", { showOptions = false }) {
+    GlassSheet(showOptions, stringResource(R.string.metronome_options_title), { showOptions = false }) {
         PaperCard(padding = 0.dp) {
             CardListGroup {
-                item { StepperPreference(beats, ::setBeats, "每小节拍数", minValue = 1, maxValue = 12) }
+                item { StepperPreference(beats, ::setBeats, stringResource(R.string.metronome_beats_per_bar), minValue = 1, maxValue = 12) }
                 item {
-                    BasicComponent(title = "以几分音符为一拍", endActions = {
-                        Segments(listOf("2 分", "4 分", "8 分"), listOf(2, 4, 8).indexOf(unit).coerceAtLeast(0), { setUnit(listOf(2, 4, 8)[it]) }, Modifier.width(220.dp))
+                    BasicComponent(title = stringResource(R.string.metronome_beat_unit), endActions = {
+                        Segments(
+                            listOf(
+                                stringResource(R.string.metronome_unit_half),
+                                stringResource(R.string.metronome_unit_quarter),
+                                stringResource(R.string.metronome_unit_eighth),
+                            ),
+                            listOf(2, 4, 8).indexOf(unit).coerceAtLeast(0),
+                            { setUnit(listOf(2, 4, 8)[it]) },
+                            Modifier.width(250.dp),
+                        )
                     })
                 }
-                item { SwitchPreference(accent, ::setAccent, "首拍重音") }
-                item { SwitchPreference(detect, ::setDetect, "节奏检测", summary = "比较按键和拍点，显示快慢多少毫秒") }
+                item { SwitchPreference(accent, ::setAccent, stringResource(R.string.metronome_accent_downbeat)) }
+                item { SwitchPreference(detect, ::setDetect, stringResource(R.string.metronome_rhythm_check), summary = stringResource(R.string.metronome_rhythm_check_summary)) }
                 if (detect) {
                     item {
-                        BasicComponent(title = "对齐到", endActions = {
-                            val subs = listOf(1 to "每拍", 2 to "半拍", 4 to "1/4 拍")
-                            Segments(subs.map { it.second }, subs.indexOfFirst { it.first == subdivision }.coerceAtLeast(0), { setSubdivision(subs[it].first) }, Modifier.width(240.dp))
+                        BasicComponent(title = stringResource(R.string.metronome_align_to), endActions = {
+                            val subs = listOf(
+                                1 to stringResource(R.string.metronome_sub_beat),
+                                2 to stringResource(R.string.metronome_sub_half),
+                                4 to stringResource(R.string.metronome_sub_quarter),
+                            )
+                            Segments(subs.map { it.second }, subs.indexOfFirst { it.first == subdivision }.coerceAtLeast(0), { setSubdivision(subs[it].first) }, Modifier.width(260.dp))
                         })
                     }
                 }
@@ -283,12 +308,13 @@ private fun DeviationStrip(hits: List<RhythmHit>) {
     val off = t.wrong
     val early = t.missed
     val axis = t.tertiary
+    val desc = stringResource(R.string.metronome_deviation_desc, hits.size)
     androidx.compose.foundation.Canvas(
         Modifier
             .fillMaxWidth()
             .height(60.dp)
             .testTag(TestTags.DEVIATION_STRIP)
-            .semantics { contentDescription = "节奏偏移 ${hits.size} 次" },
+            .semantics { contentDescription = desc },
     ) {
         val mid = size.width / 2
         drawLine(axis, androidx.compose.ui.geometry.Offset(mid, 0f), androidx.compose.ui.geometry.Offset(mid, size.height), 2f)

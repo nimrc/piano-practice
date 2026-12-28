@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import com.nimrc.piano.R
 import com.nimrc.piano.music.Clef
 import com.nimrc.piano.music.KeySignature
 import com.nimrc.piano.music.NoteNaming
@@ -84,9 +86,11 @@ fun GrandStaff(
     val bottom = maxOf(staffBottom + 30, (ys.maxOrNull() ?: staffBottom) + margin)
     val keySigCount = kotlin.math.abs(keySignature.fifths)
     val noteAreaStart = if (keySigCount == 0) M.NOTE_AREA_START else maxOf(M.NOTE_AREA_START, M.LEFT_X + 68f + (keySigCount - 1) * 14f + 32f)
+    val staffLabel = stringResource(R.string.staff_content_desc)
+    val keySigLabel = if (keySignature != KeySignature.C) stringResource(keySignature.labelRes) else null
     val desc = buildString {
-        append("五线谱")
-        if (keySignature != KeySignature.C) append(" ${keySignature.zh}")
+        append(staffLabel)
+        if (keySigLabel != null) append(" $keySigLabel")
         val visible = chords.filter { it.kind == NoteKind.TARGET || it.kind == NoteKind.LIVE }.flatMap { it.notes }
         if (visible.isNotEmpty()) {
             append(": ")
